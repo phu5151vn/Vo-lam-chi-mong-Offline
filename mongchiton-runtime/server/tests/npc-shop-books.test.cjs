@@ -15,9 +15,10 @@ test('merchant quest menu keeps the shop, shop sends its defs, skill books teach
  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'mct-shopbook-')),port=41893,state=path.join(dir,'state.json');let child,ws;
  const bag=[51011,51012,51022,52001].map((id,i)=>({slot:100+i,id,count:1}));
  bag.push({slot:104,id:30101,count:2},{slot:105,id:30201,count:1}); // Quy Đơn (HP 250), Ninh Hoàn (MP 100)
+ bag.push({slot:106,id:2001,count:1},{slot:107,id:2010,count:1},{slot:108,id:2007,count:1}); // Sơ Tu Đơn (lv 50), Chân Khí Đơn, Lệnh Ân Sư
  // Level 10 Thiếu Lâm next to Lưu Thủ Nghĩa (drug merchant, 20001), on quest 4061 Mua Thuốc.
  await fs.writeFile(state,JSON.stringify({roles:[{id:100001,name:'Mot',account:'mot',party:1,head:10,sex:0,body:158,level:10,copper:5000,scene:20001,x:64,y:58,combat:{hp:5,mp:1,cooldowns:{},castUntil:0},
-  inventory:{pages:1,slots:bag},tasks:{active:{4061:{counts:[0]}},completed:{4060:1,4050:1}}},
+  inventory:{pages:1,slots:bag,originalCatalogVersion:2},tasks:{active:{4061:{counts:[0]}},completed:{4060:1,4050:1}}},
   {id:100002,name:'Hai',account:'mot',party:1,head:10,sex:0,body:158,level:10,copper:5000,scene:20002,x:108,y:20,tasks:{active:{5400:{counts:[0]}},completed:{5300:1}}}],next:100003}));
  try{
   child=spawn(process.execPath,['server/index.cjs'],{env:{...process.env,OPEN_LOGIN:'1',MYSQL_URL:'',REDIS_URL:'',PORT:String(port),STATE_FILE:state,
@@ -58,6 +59,9 @@ test('merchant quest menu keeps the shop, shop sends its defs, skill books teach
   assert.ok((await useQuiet(bag[4])).some(m=>m[0]===245),'HP pill cooldown pushed');
   await useQuiet(bag[4]);                          // inside the cooldown: not used
   await useQuiet(bag[5]);
+  assert.match(await use(bag[6]),/Cần đạt cấp 50/);          // Sơ Tu Đơn needs level 50: kept
+  assert.match(await use(bag[7]),/\+500 chân khí/);
+  await useQuiet(bag[8]);                                     // Lệnh Ân Sư: the mentor panel spends it
   ws.close();await delay(200);
 
   // A merchant that is not type 3: Giả Ý Bính (Tiểu Nhị, Tương Dương) sells Đùi Gà for quest 5400. The
@@ -79,6 +83,7 @@ test('merchant quest menu keeps the shop, shop sends its defs, skill books teach
   const left=id=>saved.inventory.slots.filter(it=>it.id===id).reduce((n,it)=>n+it.count,0);
   assert.equal(left(30101),1,'one Quy Đơn left');
   assert.equal(left(30201),0,'Ninh Hoàn used');
+  assert.equal(left(2001),1,'Sơ Tu Đơn kept below level 50');assert.equal(left(2010),0,'Chân Khí Đơn used');assert.equal(left(2007),1,'Lệnh Ân Sư not spent by a double-click');
   assert.ok(saved.combat.hp>=250,'HP restored by Quy Đơn');
   assert.ok(saved.combat.mp>=100,'MP restored by Ninh Hoàn');
  }finally{ws?.terminate();if(child&&child.exitCode===null){const exit=once(child,'exit');child.kill();await exit;}await fs.rm(dir,{recursive:true,force:true});}

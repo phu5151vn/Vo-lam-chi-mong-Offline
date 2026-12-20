@@ -6,7 +6,7 @@
 //
 // Packets
 //   C 300 Talk          i32 npcId                      open the NPC menu (answered with S 320)
-//   C 301 Transfer      i32 npcId, i32 func            NPC teleport row (not handled here)
+//   C 301 Transfer      i32 npcId, i32 sceneId         NPC teleport row (captured trans records)
 //   C 302 TaskAccept    i32 npcId, i32 taskId
 //   C 303 TaskTalk      i32 npcId, i32 taskId          finish a kind-2 "Tìm" objective at that NPC
 //   C 304 TaskComplete  i32 npcId, i32 taskId
@@ -107,7 +107,7 @@ function loadCatalog(layer=require('./volamcm-layer.cjs').read('tasks.json')){
 function midnight(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
 // onComplete(ws, definition) runs after a hand-in is recorded: the side quests whose reward is a
 // system rather than an item (508 Ám khí, 509 Cung, 510 Đan điền, all rewards:[]) are paid there.
-module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inventory,definitions,now=Date.now,random=Math.random}){
+module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inventory,definitions,transfer=null,now=Date.now,random=Math.random}){
  const defs=validate(definitions||loadCatalog());
  const byId=new Map(defs.map(d=>[d.id,d]));
  const notice=(ws,text)=>send(ws,112,w=>w.u8(1).str(text));
@@ -168,10 +168,19 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
  }
  const NPC_MENUS=require('../data/npc-menus.cjs').load();
  function handle(ws,id,b){
-  if(![300,302,303,304,305,306,307].includes(id))return false;
-  const length=({300:4,302:8,303:8,304:8,305:4,306:5,307:0})[id];if(b.length!==length)throw Error('task packet length');
+  if(![300,301,302,303,304,305,306,307].includes(id))return false;
+  const length=({300:4,301:8,302:8,303:8,304:8,305:4,306:5,307:0})[id];if(b.length!==length)throw Error('task packet length');
   if(!ws.ready)return true;const r=ws.role,s=init(r);
   if(id===307){sync(ws);return true;}
+  // C301 Transfer (i32 npc, i32 sceneId): a transfer row's destination from the NPC's captured trans
+  // records, with their level range and copper cost (f64; lvMax 0 = no cap). The client sends the scene id.
+  if(id===301){const npc=near(r,b.readInt32BE(0)),sceneId=b.readInt32BE(4);if(!npc)return true;
+   const t=NPC_MENUS.trans(npc.id).find(t=>t.sceneId===sceneId);if(!t)return true;
+   if(t.open===false){notice(ws,'Nơi này hiện chưa mở.');return true;}
+   const lv=r.level||1;if(lv<(t.lvMin||0)||(t.lvMax&&lv>t.lvMax)){notice(ws,`Cần cấp ${t.lvMin||1}${t.lvMax?` - ${t.lvMax}`:''} để tới ${t.name}.`);return true;}
+   if((r.copper||0)<(t.cost||0)){notice(ws,`Cần ${t.cost} đồng để tới ${t.name}.`);return true;}
+   if(!transfer?.(ws,sceneId)){notice(ws,'Không truyền tống được lúc này.');return true;}
+   if(t.cost){r.copper-=t.cost;onChange(ws);}save();return true;}
   if(id===306){notice(ws,'Không mở lệnh bỏ qua nhiệm vụ.');return true;}
   if(id===300){const npc=near(r,b.readInt32BE());if(!npc)return false;
    const rows=menu(ws,npc),shop=inventory?.merchantMenu?.(npc);
@@ -182,7 +191,7 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
    // A merchant keeps its shop row and shopType next to its quest rows: quests such as 4061 Mua Thuốc are
    // done by buying from the very NPC that lists them.
    const funcs=shop?[shop.row,...NPC_MENUS.rows(npc.id)]:NPC_MENUS.rows(npc.id);
-   send(ws,320,w=>{w.i32(npc.id).i32(npc.icon||0).i32(shop?shop.type:0).u8(funcs.length);for(const f of funcs)w.i32(f.id).str(f.name).u8(f.kind);w.u8(rows.length);for(const [d,st] of rows)w.i32(d.id).u8(st);w.u8(0).u8(1).u8(0);});return true;
+   send(ws,320,w=>{w.i32(npc.id).i32(npc.icon||0).i32(shop?shop.type:0).u8(funcs.length);for(const f of funcs)w.i32(f.id).str(f.name).u8(f.kind);w.u8(rows.length);for(const [d,st] of rows)w.i32(d.id).u8(st);NPC_MENUS.writeTrans(w,npc.id);w.u8(1).u8(0);});return true;
   }
   const npc=id===305?0:b.readInt32BE(),tid=b.readInt32BE(id===305?0:4),d=byId.get(tid);
   const act=({302:ACT.accept,303:ACT.talk,304:ACT.complete,305:ACT.abandon})[id];

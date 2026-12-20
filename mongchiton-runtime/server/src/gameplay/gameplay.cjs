@@ -95,7 +95,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         mounts.gain(ws,require("../../data/mount-rules.json").killExp);
         const gainedExp = d.exp * itemBuffRules.expMultiplier(ws.role);
         const levels = reward(ws.role, gainedExp, d.copper);
-        if (levels) { ws.role.combat.hp = stats(ws.role).hp; ws.role.combat.mp = stats(ws.role).mp; state(ws); }
+        if (levels && currentHp(ws.role) > 0) { ws.role.combat.hp = stats(ws.role).hp; ws.role.combat.mp = stats(ws.role).mp; state(ws); }
         sheet(ws); self(ws);
         notice(ws, `Hạ ${d.name}: +${gainedExp} EXP, +${d.copper} đồng.${levels ? ` Đạt cấp ${ws.role.level}, +${levels * 5} điểm tiềm năng!` : ""}`);
         drops.killed(ws, d);
@@ -166,6 +166,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     // Skill books (bí kíp): the skill window's "học" button uses the book from the bag (C260; main.js
     // `learn` -> store.use(bagSlotOf(book))). A skill whose `book` is this item is learned at level 1.
     useBook: (ws,item,notify) => learnFromBook(ws,item,notify),
+    useDrug: (ws,item,d,notify) => useDrug(ws,item,d,notify),
     useBuff: (ws,item,def,desc,count,notice) => require('../movement/jump-appearance.cjs').use(ws,item,count,{notify:notice,save,changed:syncJumpAppearance}) || itemBuffs.use(ws,item,def,desc,count,notice),
     transfer,
     resources,
@@ -197,7 +198,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     onChange:ws=>{sheet(ws);self(ws);resources(ws);jump.state(ws);send(ws,614,w=>w.u16(movementSpeed(ws)));if(ws.entity)for(const peer of world.observers(ws.entity)){send(peer,116,w=>{w.u32(ws.role.id);require("./appearance.cjs").write(w,ws.role)});}}
   });
   // Side quests whose reward is a system: 508 Ám khí, 509 Cung (weapon.cjs), 510 Đan điền (dantian.cjs).
-  const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,onChange:ws=>{sheet(ws);self(ws);},
+  const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,transfer:(ws,scene)=>transfer?.(ws,scene),onChange:ws=>{sheet(ws);self(ws);},
     onComplete:(ws,d)=>{weapon.questDone(ws,d.id);dantian.questDone(ws,d.id);}});
   const drops = require("./drops.cjs")({send,world,save,collision,notice,members:ws=>social.members(ws),grant:(r,id,n)=>inventory.grant(r,id,n),changed:ws=>{self(ws);inventory.snapshot(ws);},questDrops:require("../data/publisher.cjs").questDrops});
   // Systems read out of the original client; each one's protocol and provenance is in docs/PROTOCOL-*.md.
@@ -641,6 +642,37 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Book -> skill (skills.json `book`; 55 books, each the id of the skill it teaches). Conditions are the
   // ones the client's skill tooltip lists: sect, character level, and for guild skills (bangGong) the
   // member's bang cống. The book is used up only when the skill is learned.
+  // Original drugs other than HP/MP/PP (inventory handles those), by the client's drugType ("Mt" table in
+  // chunk-JDZN5XQZ): 12 EXP (Tu Đơn 2001-2005), 14 chân khí (2010), 10 potential points (9114; the item
+  // text caps what items may give at 40000 in all), 19 mount food (Cỏ Khô; LOCAL: this server has no mount
+  // vigor, so it feeds mount EXP like 900020). One per use; limitGrade gates it.
+  function useDrug(ws, item, d, notify) {
+    const r = ws.role;
+    // 2007 Lệnh Ân Sư (drugType 12) is spent by the mentor panel; drugType 10 is also Cường Hóa Đơn-Cung
+    // (9683, the bow panel), so only Đào Thực Tinh Túy gives potential points here.
+    if (![10, 12, 14, 19].includes(d.drugType) || !(d.drugValue > 0) || d.id === 2007 || (d.drugType === 10 && d.id !== 9114)) return false;
+    if ((r.level || 1) < (d.limitGrade || 0)) { notify(`Cần đạt cấp ${d.limitGrade} để dùng ${d.name}.`); return true; }
+    if (d.drugType === 12) {
+      const levels = reward(r, d.drugValue, 0);
+      if (levels) { r.combat.hp = stats(r).hp; r.combat.mp = stats(r).mp; state(ws); }
+      notify(`Dùng ${d.name}: +${d.drugValue} EXP.${levels ? ` Đạt cấp ${r.level}, +${levels * 5} điểm tiềm năng!` : ''}`);
+    } else if (d.drugType === 14) {
+      const q = r.zhenqi ||= { now: 1000, max: 1000000 };
+      if (q.now >= q.max) { notify('Chân khí đã đầy.'); return true; }
+      q.now = Math.min(q.max, q.now + d.drugValue); meridian.qi(ws);
+      notify(`Dùng ${d.name}: +${d.drugValue} chân khí.`);
+    } else if (d.drugType === 10) {
+      const given = r.itemPotential || 0;
+      if (given + d.drugValue > 40000) { notify('Đã đạt giới hạn điểm tiềm năng nhận từ vật phẩm.'); return true; }
+      r.itemPotential = given + d.drugValue; r.free = (r.free ?? 10) + d.drugValue;
+      notify(`Dùng ${d.name}: +${d.drugValue} điểm tiềm năng.`);
+    } else {
+      const copy = { ...item, id: 900020, count: 1 };
+      if (!mounts.use(ws, copy)) return false;
+      if (copy.count === 1) return true;            // refused (no mount, max grade): its notice was sent
+    }
+    item.count--; save(); sheet(ws); self(ws); return true;
+  }
   const bookSkills = new Map(definitions.filter(d => d.book).map(d => [d.book, d]));
   function learnFromBook(ws, item, notify) {
     const d = bookSkills.get(item.id), r = ws.role;
@@ -662,12 +694,23 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   function notice(ws, text) {
     send(ws, 112, (w) => w.u8(1).str(text));
   }
+  // Panels whose packets this server has no backend for (found by clicking every NPC row): the client
+  // opens them and waits, so a click did nothing at all. Answer with a notice instead. 1592 Tàng Long Đàm
+  // entry (Ngự Sứ), 1948/1950 Tiền Trang Ngầm (Lục Tiểu Phụng), 1240 Thời hạn đổi thưởng, 1100 Thu thập
+  // đồ cổ, 1108-1119 Trò Quả Thông / hammer gifts, 2245 Đổi tên nhân vật, 658 Mê Cung EXP.
+  const UNOPENED = new Set([1592, 1948, 1950, 1240, 1100, 2245, 658, ...Array.from({ length: 12 }, (_, i) => 1108 + i)]);
+  const unopenedAt = new WeakMap();
   function handle(ws, id, b) {
     const r = ws.role;
     init(r);
     if (death.handle(ws,id,b)) return true;
     // A dead player can only choose how to revive.
     if (death.dead(ws) && [6,200,819,351,1120].includes(id)) return true;
+    if (UNOPENED.has(id)) {
+      const now = Date.now();
+      if (now - (unopenedAt.get(ws) || 0) > 2000) { unopenedAt.set(ws, now); notice(ws, "Chức năng này chưa mở trên máy chủ, mời quay lại sau."); }
+      return true;
+    }
     if (guild.handle(ws,id,b)) return true;
     if (social.handle(ws,id,b)) return true;
     if (pvp.handle(ws,id,b)) return true;
@@ -765,6 +808,9 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       if (b.length !== 5) throw Error("upgrade length");
       let skill = b.readInt32BE(),
         k = r.known[skill];
+      // Basic attacks and the Giáng Long chưởng (88001-88003: their level is the thức count, gl18.cjs)
+      // are not raised with copper; damage scales with skill level, so a paid level there was an exploit.
+      if ([50000, 50001, 88001, 88002, 88003].includes(skill)) { notice(ws, "Võ công này không nâng cấp bằng tiền đồng."); return true; }
       if (k && k.level < r.level && r.copper >= 100 * k.level) {
         r.copper -= 100 * k.level;
         k.level++;
@@ -847,15 +893,20 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       // Giáng Long tổ hợp: the skills in its open slots ride a cast of the learned chưởng.
       const mix=gl18.mix(r,skill),drains=skill===52001||mix.includes(52001);
       const procDef=mix.includes(53010)?{...def,party:r.party,showOrder:2}:def;
-      const land=d=>{
-      // The cast may have outlived its caster or target: a closed socket, a target gone, dead or respawned.
-      if(!ws.role||ws.role.scene!==r.scene)return;
-      if(d.player?(!d.player.role||currentHp(d.player.role)<=0):(d.hp<=0||d.respawning||dummies.get(where(ws))?.get(d.id)!==d))return;
+      // The cast may outlive its caster or target by the flight time: a closed socket (detach nulls
+      // ws.entity, keeps ws.role), a scene or dungeon change, a target gone, dead or respawned, a PvP
+      // victim now out of reach (scene, safe map, duel over). Such a landing does nothing. It runs from a
+      // timer, outside the socket's promise chain: an exception there would take the whole process down.
+      const castScene=r.scene,castPlace=where(ws),castEntity=ws.entity;
+      const land=d=>{try{
+      if(!ws.ready||ws.entity!==castEntity||ws.role!==r||r.scene!==castScene||where(ws)!==castPlace)return;
+      if(d.player?(!d.player.role||!d.player.entity||currentHp(d.player.role)<=0||pvp.reason(ws,d.player,{ignoreAuto:true})!==""):(d.hp<=0||d.respawning||dummies.get(where(ws))?.get(d.id)!==d))return;
+      const alive=currentHp(r)>0;
       const utility = runtime.direct(r,d.entity,skill);
       if(utility && ![53019,53021,53023,53025].includes(skill))return;
       let damage = Math.floor((stats(r).atk + skillLevel(r,skill) * 10)*runtime.beforeHit(r,d.entity,def)*runtime.mix(r,d.entity,mix));
       if(d.player){const removed=pvp.hit(ws,d.player,damage,skill);
-        if(drains){r.combat.hp=Math.min(stats(r).hp,currentHp(r)+drainAmount(r,d.player.role,removed));self(ws);}
+        if(drains&&alive){r.combat.hp=Math.min(stats(r).hp,currentHp(r)+drainAmount(r,d.player.role,removed));self(ws);}
         if(currentHp(d.player.role)>0&&removed){if(runtime.onHit(r,d.entity,def))pvp.hit(ws,d.player,damage,skill);
           const proc=acupoint({caster:r,target:d.entity,skill:procDef,definitions:byId});
           if(proc&&currentHp(d.player.role)>0){effects.apply(d.entity,proc);broadcast(d,216,w=>w.u32(d.id).i32(53010));}}
@@ -864,7 +915,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       monsterAI.engage(d,ws);
       const removedHp = Math.min(d.hp, damage);
       d.hp = Math.max(0, d.hp - damage);
-      if (drains) {
+      if (drains && alive) {
         r.combat.hp = Math.min(
           stats(r).hp,
           currentHp(r) + drainAmount(r, d.entity.peer?.role, removedHp),
@@ -888,10 +939,12 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         }
       }
       if (d.hp === 0) killed(d,r.id);
-      if (d === victims[0]) anqiProc(ws,d);
       save();
-      };
+      }catch(e){console.error('[combat] landing failed',e);}};
       victims.forEach((d,i)=>schedule(()=>land(d),landing[i]));
+      // Ám khí rides the cast once, as before the hits waited for their landing, at the first one.
+      const primary=d;
+      schedule(()=>{try{if(ws.ready&&ws.entity===castEntity&&ws.role===r&&where(ws)===castPlace)anqiProc(ws,primary);}catch(e){console.error('[combat] ám khí failed',e);}},landing[0]);
       save();
       return true;
     }

@@ -141,7 +141,7 @@ function writeInstanceTail(w,it){
   const gems=Array.isArray(it.gems)?it.gems:[];w.u8(gems.length);for(const g of gems)w.i32(g.id||0).u8((g.type||0)&0xff).i32(g.val||0);
   w.u8((it.cvType||0)&0x3f).u8(it.cvVal||0).u8(it.ascend||0);
 }
-module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useMount, useWeapon, transfer, resources, look, publisherShops }) {
+module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useDrug, useMount, useWeapon, transfer, resources, look, publisherShops }) {
   const valid = (r, slot) => Number.isInteger(slot) && slot >= 100 && slot < 100 + r.inventory.pages * 30;
   // Ids the local catalog once used and later had to give back to the originals. Each bump remaps
   // what a saved character is carrying, or the item silently becomes whatever now owns that id.
@@ -295,6 +295,16 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
   // differently: Tương Dương's weapon seller is "Vũ Khí", and its grocer (Chủ Tiệm Tạp Hóa) has none.
   const NPC_MENUS=require('../data/npc-menus.cjs').load();
   const KIND_ALIAS={'Vũ Khí':'Thợ Rèn'};
+  // Double-clicking an item that works in a panel or NPC (or a feature this server lacks) says where it
+  // is used instead of the generic "chưa được triển khai" text. Hints follow the item descriptions.
+  const USE_HINTS=[
+    [d=>(d.id>=31101&&d.id<=31306)||d.id===57001||d.id===9683,'Dùng trong giao diện Cung tiễn.'],
+    [d=>d.id===1015,'Dùng tại giao diện Bế quan.'],
+    [d=>d.id===2007,'Dùng trong giao diện Sư đồ.'],
+    [d=>d.id>=1201&&d.id<=1206,'Hoa hồng được dùng khi hồi sinh tại chỗ.'],
+    [d=>d.id>=2031&&d.id<=2034,'Dùng tại giao diện Bang hội.'],
+    [d=>[3004,3005,3006,3100,3200,3300].includes(d.id),'Chức năng mở quà này chưa có trên máy chủ.'],
+  ];
   function merchantKind(n){
     if(!n)return null;
     const kind=KIND_ALIAS[n.nickname]||n.nickname||(/Tạp Hóa/.test(n.name||'')?'Tạp Hóa':'');
@@ -320,7 +330,8 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     'Tiểu Nhị':['food'],'Bí Kíp':['book'],'Luyện Ngựa':['mount'],'Thú Cưỡi':['mount']};
   const CONSUMABLE_CATS=new Set(['drug','food','book','consumable']);
   function shopCategory(d){
-    if((d.kind||1)!==2) return d.kind===3?'drug':d.kind===13?'food':d.kind===5?'book':'consumable';
+    // Cỏ Khô (drugType 19, mount food) belongs to the mount seller.
+    if((d.kind||1)!==2) return d.drugType===19?'mount':d.kind===3?'drug':d.kind===13?'food':d.kind===5?'book':'consumable';
     const p=d.position||0;
     if(p>=21&&p<=31) return 'mount';
     if(p>=1&&p<=2) return 'weapon';
@@ -340,27 +351,36 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     const firstConsum=nicks.find(n=>['Tạp Hóa','Thuốc','Tiểu Nhị','Bí Kíp'].includes(n));
     const firstMount=nicks.find(n=>['Luyện Ngựa','Thú Cưỡi'].includes(n));
     for(const id of ids){ const d=defById.get(id); if(!d) continue; const cat=shopCategory(d);
-      let nick=present(cat) || (CONSUMABLE_CATS.has(cat)?firstConsum:cat==='mount'?firstMount:firstEquip) || nicks[0];
+      let nick=present(cat) || (CONSUMABLE_CATS.has(cat)?firstConsum:cat==='mount'?(firstMount||((d.kind||1)!==2?firstConsum:undefined)):firstEquip) || nicks[0];
       if(nick) byNick.get(nick).add(id);
     }
     shopAssign.set(scene,byNick); return byNick;
   }
   const publisherScene=scene=>!!publisherShops?.has(scene);
-  function publisherGoods(scene,nickname){ const set=publisherAssignment(scene).get(nickname); return set?[...set].map(id=>defById.get(id)).filter(Boolean):[]; }
+  // LOCAL fallback: a merchant whose scene's publisher list holds nothing of its kind (Tạ Đỉnh Thiên, the
+  // Tạp Hóa of the newbie village 20001: its capture has only drugs and gear) sells what the same kind of
+  // merchant sells in Tương Dương 20002, instead of opening an empty shop.
+  const FALLBACK_SCENE=20002;
+  function publisherGoods(scene,nickname){ const ids=set=>set?[...set].map(id=>defById.get(id)).filter(Boolean):[];
+    const own=ids(publisherAssignment(scene).get(nickname));
+    return own.length||scene===FALLBACK_SCENE?own:ids(publisherAssignment(FALLBACK_SCENE).get(nickname)); }
   // A merchant's shop row in the S320 menu (funcs kind 1 opens the shop; the client then sends C266) and
   // its shopType. tasks.cjs uses the same row when the merchant also has quest rows, so the shop never
   // disappears from a menu that lists a quest (e.g. 4061 Mua Thuốc at Lưu Thủ Nghĩa's drug store).
   // Tiểu Nhị and Bí Kíp use the shopType the original server sent for them (captured: 0 and 5).
-  const MERCHANT_TYPES={'Thuốc':4,'Tạp Hóa':5,'Thợ Rèn':1,'Gấm Vóc':3,'Trang Sức':3,'Luyện Ngựa':6,'Thú Cưỡi':6,'Tiểu Nhị':0,'Bí Kíp':5};
+  // The captured shopType wins (npc-menus.json); this table covers merchants not captured, with the
+  // captured value of their kind (Gấm Vóc 2: the client's gender tabs; Thú Cưỡi 5).
+  const MERCHANT_TYPES={'Thuốc':4,'Tạp Hóa':5,'Thợ Rèn':1,'Gấm Vóc':2,'Trang Sức':3,'Luyện Ngựa':5,'Thú Cưỡi':5,'Tiểu Nhị':0,'Bí Kíp':5};
+  const shopTypeOf=(npc,kind)=>NPC_MENUS.shopType(npc.id)??MERCHANT_TYPES[kind];
   const SHOP_ROW=Object.freeze({id:1,name:'Mua bán vật phẩm',kind:1});
-  function merchantMenu(npc){const kind=merchantKind(npc);return kind?{type:MERCHANT_TYPES[kind],row:SHOP_ROW}:null;}
+  function merchantMenu(npc){const kind=merchantKind(npc);return kind?{type:shopTypeOf(npc,kind),row:SHOP_ROW}:null;}
   function shop(ws,id,b) {
     const sizes={300:4,266:4,267:12,268:14};
     if(b.length!==sizes[id]) throw Error('shop packet length');
     const r=ws.role, npc=merchant(r,b.readInt32BE());
     const notice=text=>send(ws,112,w=>w.u8(1).str(text));
     if(!npc) { notice('Hãy đến gần tiệm Thuốc hoặc Tạp Hóa để mua bán.'); return true; }
-    const kind=merchantKind(npc),type=MERCHANT_TYPES[kind];
+    const kind=merchantKind(npc),type=shopTypeOf(npc,kind);
     const petIds=new Set([900020,900021,900022,900023,900024,1007,1008,1009,1011,1227,1230,1218,1224,9120]);
     const pub=publisherScene(r.scene);
     const goods=pub?publisherGoods(r.scene,kind)
@@ -525,8 +545,11 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
         self(ws);sheet(ws);resources?.(ws);
         inv.slots=inv.slots.filter(it=>it.count>0);save();snapshot(ws);return true;
       }
+      if(d&&useDrug?.(ws,item,d,notice)){inv.slots=inv.slots.filter(it=>it.count>0);snapshot(ws);return true;}
+      const hint=d&&USE_HINTS.find(([test])=>test(d));
+      if(hint){notice(hint[1]);return true;}
       if(originalIds.has(item.id)){notice('Vật phẩm gốc đã có trong túi; hiệu ứng sử dụng này chưa được triển khai trên server local.');return true;}
-      if(!d || ![900001,900002].includes(d.id) || !d.drugType || b.readInt32BE(0)!==item.id || count<1 || count>item.count) return true;
+      if(!d || ![900001,900002,900025].includes(d.id) || !d.drugType || b.readInt32BE(0)!==item.id || count<1 || count>item.count) return true;
       if(inv.cooldown>Date.now()) return true;
       const max=stats(r), key=d.drugType===16?'hp':'mp';
       const current=key==='mp'?mana(ws):Math.min(max.hp,r.combat.hp??max.hp);

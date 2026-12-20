@@ -85,7 +85,7 @@ test('NPC Truyền Tống offers the instance function and lists the catalog in 
   const a=h.player('A');
   h.game.handle(a,300,body(w=>w.i32(1656)));
   const menu=h.last(a,320).b;
-  assert.equal(menu.readInt32BE(0),1656);assert.equal(menu[12],1);assert.equal(menu.readInt32BE(13),16);
+  assert.equal(menu.readInt32BE(0),1656);assert.ok(menu[12]>=1,'its rows: the instance function first, then its captured transfer rows');assert.equal(menu.readInt32BE(13),16);
   h.game.handle(a,650,body(w=>w.i32(1656)));
   const list=h.last(a,670).b;assert.equal(list.readInt32BE(0),1656);assert.equal(list[4],catalog.dungeons.length);
   assert.equal(list.readInt32BE(5),2);assert.equal(list.readInt32BE(9),20038);

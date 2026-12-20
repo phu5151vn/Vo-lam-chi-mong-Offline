@@ -18,6 +18,7 @@
 // The protocol scene id never changes; each copy is a world place key `<scene>#<run>` (world.cjs).
 // Catalog and every number in it: server/data/instances.json (local rules are marked there).
 const catalog = require('../../data/instances.json');
+const NPC_MENUS = require('../data/npc-menus.cjs').load();
 const OP = { list: 650, enter: 651, reply: 652, portal: 654, talk: 300, portalCore: 10051, travel: 2041 };
 const S = { menu: 320, list: 670, ask: 671, status: 672, countdown: 673, fail: 674, state: 675, ports: 678, notice: 112 };
 const MODE_LENH = 3, GUARDS = new Set([2456, 2457]);
@@ -405,7 +406,9 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
       if (b.length !== 4 || b.readInt32BE(0) !== npc.id || r.scene !== npc.scene) return false;
       const row = scenes.get(npc.scene)?.npcs?.find(n => n.id === npc.id);
       if (!ws.ready || !row || !near(r, row.x, row.y, 8)) return false;
-      send(ws, S.menu, w => w.i32(npc.id).i32(row.icon || 0).i32(0).u8(1).i32(npc.func).str(npc.funcName).u8(0).u8(0).u8(0).u8(1).u8(0));
+      // Its own "Truyền tống phó bản" row, plus the captured transfer rows (Cổ Mộ Mật Thất, Viên Nguyệt; C301 in tasks.cjs).
+      const moves = NPC_MENUS.rows(npc.id).filter(f => f.kind === 2), funcs = [{ id: npc.func, name: npc.funcName, kind: 0 }, ...moves];
+      send(ws, S.menu, w => { w.i32(npc.id).i32(row.icon || 0).i32(0).u8(funcs.length); for (const f of funcs) w.i32(f.id).str(f.name).u8(f.kind); w.u8(0); NPC_MENUS.writeTrans(w, npc.id); w.u8(1).u8(0); });
       return true;
     }
     if (id === OP.list) { if (ws.ready) list(ws, b.readInt32BE(0)); return true; }
