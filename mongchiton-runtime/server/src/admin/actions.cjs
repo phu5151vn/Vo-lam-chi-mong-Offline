@@ -129,7 +129,9 @@ function int(value, min, max, label) {
   if (!Number.isSafeInteger(n) || n < min || n > max) throw new AdminError(`${label}: cần số nguyên từ ${min.toLocaleString('vi-VN')} đến ${max.toLocaleString('vi-VN')}.`);
   return n;
 }
-const pointsAllowance = level => 10 + 5 * (level - 1);
+// Level points plus the extra points a role earned outside levelling: Đào Thực Tinh Túy (itemPotential)
+// and curio-collection rewards (shouji.points), so a reset hands those back too.
+const pointsAllowance = (level, r) => 10 + 5 * (level - 1) + (r?.itemPotential || 0) + (r?.shouji?.points || 0);
 const bagEnd = r => 100 + r.inventory.pages * 30;
 function freeSlot(r) {
   for (let s = 100; s < bagEnd(r); s++) if (!r.inventory.slots.some(it => it.slot === s)) return s;
@@ -176,7 +178,7 @@ function basic(r, b, ctx) {
       r.level = level;
       // Potential points follow the level: 10 at level 1, +5 per level. Spent points survive unless the
       // new level cannot pay for them.
-      const spent = r.points.reduce((a, n) => a + n, 0), allowance = pointsAllowance(level);
+      const spent = r.points.reduce((a, n) => a + n, 0), allowance = pointsAllowance(level, r);
       if (spent > allowance) { r.points = [0, 0, 0, 0]; r.free = allowance; done.push('điểm tiềm năng đã phân bổ được trả lại'); }
       else r.free = allowance - spent;
       done.push(`cấp → ${level}`);
@@ -201,14 +203,14 @@ function basic(r, b, ctx) {
 
 function resetPoints(r) {
   r.points = [0, 0, 0, 0];
-  r.free = pointsAllowance(r.level);
+  r.free = pointsAllowance(r.level, r);
   return `Đã trả lại toàn bộ điểm tiềm năng (${r.free} điểm).`;
 }
 
 // Spend the four potential points directly instead of only handing them back.
 function setPoints(r, b) {
   if (!Array.isArray(b.points) || b.points.length !== 4) throw new AdminError('Cần đủ 4 giá trị điểm tiềm năng.');
-  const allowance = pointsAllowance(r.level);
+  const allowance = pointsAllowance(r.level, r);
   const values = b.points.map((v, i) => int(v, 0, allowance, `Điểm ${POINT_NAMES[i]}`));
   const total = values.reduce((a, n) => a + n, 0);
   if (total > allowance) throw new AdminError(`Cấp ${r.level} chỉ có ${allowance} điểm tiềm năng, đã phân bổ ${total}.`);

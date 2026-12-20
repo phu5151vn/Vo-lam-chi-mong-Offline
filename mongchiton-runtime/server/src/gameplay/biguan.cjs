@@ -105,8 +105,9 @@ module.exports = function createBiguan({
         return;
       }
     }
-    const exp = base.exp * mult,
-      zhenqi = base.zhenqi * mult;
+    const boost = require("./item-buffs.cjs").meditationMultiplier(r);
+    const exp = base.exp * mult * boost.exp,
+      zhenqi = base.zhenqi * mult * boost.qi;
     // Cultivation reward goes through the existing paths: exp via progression.reward (handles
     // leveling), chân khí into r.zhenqi.now the way meridian/weapon spend and refill it.
     if (exp > 0) reward(r, exp, 0);

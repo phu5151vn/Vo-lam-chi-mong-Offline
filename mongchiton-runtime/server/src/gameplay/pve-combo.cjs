@@ -32,7 +32,8 @@ function createCombo({send, now = Date.now, changed = () => {}}) {
     if ((ws.role.combat?.hp ?? 1) <= 0) return;
     const state = ws.pveCombo ||= {count: 0, scene: ws.role.scene, until: 0};
     state.count = Math.min(0xffffffff, state.count + 1);
-    state.until = now() + WINDOW_MS;
+    // Liên Trảm Đơn (item buff 1111) keeps the chain open for as long as the buff lasts.
+    state.until = Math.max(now() + WINDOW_MS, require('./item-buffs.cjs').until(ws.role, 1111));
     const first = !ws.role.pveComboUntil || ws.role.pveComboUntil <= now();
     ws.role.pveComboUntil = state.until;
     ws.role.pveBestCombo = Math.max(ws.role.pveBestCombo || 0, state.count);

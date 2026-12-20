@@ -301,9 +301,10 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     [d=>(d.id>=31101&&d.id<=31306)||d.id===57001||d.id===9683,'Dùng trong giao diện Cung tiễn.'],
     [d=>d.id===1015,'Dùng tại giao diện Bế quan.'],
     [d=>d.id===2007,'Dùng trong giao diện Sư đồ.'],
+    [d=>d.id===722151,'Đến gặp Thu Hương ở Tương Dương để đổi tên nhân vật.'],
+    [d=>d.id===1012,'Chọn kênh Loa trong khung chat (hoặc gõ "!# " trước nội dung) để dùng Loa Nhỏ.'],
     [d=>d.id>=1201&&d.id<=1206,'Hoa hồng được dùng khi hồi sinh tại chỗ.'],
     [d=>d.id>=2031&&d.id<=2034,'Dùng tại giao diện Bang hội.'],
-    [d=>[3004,3005,3006,3100,3200,3300].includes(d.id),'Chức năng mở quà này chưa có trên máy chủ.'],
   ];
   function merchantKind(n){
     if(!n)return null;
@@ -544,6 +545,16 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
         send(ws,245,w=>{w.u8(1+peers.length).i32(d.id).i32(Math.max(d.coolingTime||0,d.publicType?d.publicTime||0:0));for(const id of peers)w.i32(id).i32(d.publicTime||0);});
         self(ws);sheet(ws);resources?.(ws);
         inv.slots=inv.slots.filter(it=>it.count>0);save();snapshot(ws);return true;
+      }
+      // Bó Hoa Hồng: 10 each of the six roses 1201-1206 (red, yellow, blue, green, white, black), per its text.
+      if(item.id===7003){
+        const roses=[1201,1202,1203,1204,1205,1206],bag=slots.filter(it=>it.slot>=100);
+        const need=roses.filter(id=>!bag.some(it=>it.id===id&&it.count+10<=(defById.get(id)?.stack||99))).length;
+        const free=inv.pages*30-bag.length+(item.count===1?1:0);
+        if(need>free){notice('Túi đồ không đủ chỗ trống để mở Bó Hoa Hồng.');return true;}
+        item.count--;inv.slots=inv.slots.filter(it=>it.count>0);
+        for(const id of roses)add(r,defById.get(id),10);
+        notice('Nhận được 60 hoa hồng (mỗi màu 10 bông).');save();snapshot(ws);return true;
       }
       if(d&&useDrug?.(ws,item,d,notice)){inv.slots=inv.slots.filter(it=>it.count>0);snapshot(ws);return true;}
       const hint=d&&USE_HINTS.find(([test])=>test(d));

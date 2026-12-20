@@ -109,3 +109,19 @@ LOCAL rules:
 ## Stamina (thể lực) regeneration (`movement/jump.cjs`, LOCAL)
 
 A Khinh công jump (Shift + left click) costs 20 PP. PP never refilled, so after a few jumps the client refused with "Thể lực không đủ, không thể nhảy". PP now refills on the ground by 1% of max per second, and at least 5 per second. S822 is sent only when the value changes.
+
+## Tương Dương function rows with a backend
+
+Each module's header comment holds the packet layouts and lists which rules are sourced and which are LOCAL.
+
+| NPC (function) | Packets | Module | LOCAL parts |
+|---|---|---|---|
+| Thu Hương (1007 Đổi tên) | C2245 → S2262 | `gameplay/rename.cjs` | one Thẻ Đổi Tên per rename, 2–12 characters, unique names, kept old name reserved |
+| Thu thập đồ cổ (17) | C1100 → S1101/S1102 | `gameplay/shouji.cjs` | 25 % drop of a needed good from its named monster, set grade = level needed, points split evenly |
+| Trò Quả Thông (18), items 3003–3006, 3011–3015, 3100–3300 | C260 → S1308/S1305, C1108–C1118 → S1300–S1312 | `gameplay/twitchgift.cjs` | prize pools and weights, hammer success rates, +10 % attribute step capped at 5× |
+| Ngự Sứ (22 Tàng Long Đàm) | C1592 → transfer to 20037 | `gameplay/tasks.cjs` | open at any time (no siege runs) |
+| Thời hạn đổi thưởng (1002) | C1240 → S1260 | `gameplay/gameplay.cjs` | empty list: the only captured events are over |
+
+Still refused with a "chưa mở" notice: Tiền Trang Ngầm (C1948/C1950, needs the Thích Khách system), Mê Cung EXP (C658) and the lock-box packets C1109/C1111/C1115/C1119.
+
+Items: Bó Hoa Hồng 7003 opens into 10 of each rose 1201–1206. Loa Nhỏ 1012 is spent by chat channel 6 (the client's "Loa"), heard by the whole server, level 50. The 1-hour Chân Khí x2 (1102, doubles Bế Quan chân khí) and Exp Thú Cưỡi x2 (1103), Liên Trảm Đơn 1111 (the kill-chain window lasts the 30-minute buff), Võ Lâm Lệnh 80000 (7 days: doubled Bế Quan EXP and chân khí, free world travel) and Ảo Ảnh Phù 990501 (3 days, a trail the client draws for buff 990501) are buffs in `gameplay/item-buffs.cjs`. Võ Lâm Lệnh's other perks (extra dungeon entries, doubled escort and dungeon rewards) are not applied.

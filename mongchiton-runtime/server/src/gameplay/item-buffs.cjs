@@ -8,6 +8,13 @@ const rules = Object.freeze({
   2020: { duration: 180000 },
   2021: { duration: 180000 },
   1101: { duration: 3600000 },
+  // Durations from the item/mall texts: 1 hour (x2 pills), 30 minutes (Liên Trảm Đơn), 7 days (Võ Lâm
+  // Lệnh Tuần), 3 days (Ảo Ảnh Phù). None of them stacks: a second use while active is refused.
+  1102: { duration: 3600000 },              // Chân Khí x2: chân khí from meditation (Bế Quan)
+  1103: { duration: 3600000 },              // Exp Thú Cưỡi x2: ridden and fighting mounts' EXP
+  1111: { duration: 1800000 },              // Liên Trảm Đơn: the kill-chain window lasts the buff
+  80000: { duration: 7 * 86400000 },        // Võ Lâm Lệnh: meditation x2, free world travel (client: buff 80000)
+  990501: { duration: 3 * 86400000 },      // Ảo Ảnh Phù: projectile trail, drawn by the client for buff 990501
 });
 function active(role,id,now=Date.now()) {return (role.combat?.effects?.[id]?.until || 0)>now;}
 function modify(role,s,now=Date.now()) {
@@ -18,6 +25,11 @@ function modify(role,s,now=Date.now()) {
   return s;
 }
 function expMultiplier(role,now=Date.now()) {return active(role,1101,now)?2:1;}
+// Meditation (Bế Quan) rewards: Chân Khí x2 or Võ Lâm Lệnh doubles chân khí, Võ Lâm Lệnh doubles its EXP.
+// LOCAL simplification: the buff counts when the reward is claimed, not per second meditated.
+function meditationMultiplier(role,now=Date.now()) {const vl=active(role,80000,now);return {exp:vl?2:1,qi:vl||active(role,1102,now)?2:1};}
+function mountExpMultiplier(role,now=Date.now()) {return active(role,1103,now)?2:1;}
+function until(role,id) {return role.combat?.effects?.[id]?.until||0;}
 function create({effects,stats,mana,save,now=Date.now}) {
   function use(ws,item,def,desc,count,notice) {
     const rule=rules[item.id];if(!rule)return false;
@@ -51,4 +63,4 @@ function recover(ws,e,elapsed,{stats,mana,now=Date.now}) {
   const current=key==='mp'?mana(ws):Math.min(max[key],r.combat[key]??max[key]);
   r.combat[key]=Math.min(max[key],current+n);return true;
 }
-module.exports={rules,active,modify,expMultiplier,create,recover};
+module.exports={rules,active,until,modify,expMultiplier,meditationMultiplier,mountExpMultiplier,create,recover};

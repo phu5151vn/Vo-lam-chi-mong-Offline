@@ -658,7 +658,9 @@ wss.on("connection", (ws) => {
             notice("Không thể dịch chuyển khi đã tử vong.");
             continue;
           }
-          if (!Number.isFinite(r.wallet?.gold) || r.wallet.gold < 1) {
+          // Võ Lâm Lệnh (buff 80000) makes world travel free; the client checks the same buff.
+          const freeTravel = require("./gameplay/item-buffs.cjs").active(r, 80000);
+          if (!freeTravel && (!Number.isFinite(r.wallet?.gold) || r.wallet.gold < 1)) {
             notice("Không đủ tpoint để dịch chuyển (cần 1 tpoint).");
             continue;
           }
@@ -666,8 +668,10 @@ wss.on("connection", (ws) => {
             notice("Hiện không thể dịch chuyển tới bản đồ này.");
             continue;
           }
-          r.wallet.gold -= 1;
-          send(ws, 850, w => w.f64(r.wallet.gold).f64(r.wallet.locked || 0).f64(0));
+          if (!freeTravel) {
+            r.wallet.gold -= 1;
+            send(ws, 850, w => w.f64(r.wallet.gold).f64(r.wallet.locked || 0).f64(0));
+          }
           save();
           continue;
         }
@@ -713,6 +717,22 @@ wss.on("connection", (ws) => {
         if (id === 4) {
           let channel = b[p++],
             text = str().slice(0, 300);
+          // Channel 6 is the client's "Loa" (Loa Nhỏ): one 1012 per message, heard by the whole server.
+          if (channel === 6) {
+            const notice = t => send(ws, 112, w => w.u8(1).str(t));
+            if (!ws.ready || !text.trim()) continue;
+            if ((r.level || 1) < 50) { notice("Cần đạt cấp 50 mới dùng được Loa Nhỏ."); continue; }
+            const horn = (r.inventory?.slots || []).find(it => it.id === 1012 && it.slot >= 100 && it.count > 0);
+            if (!horn || !gameplay.inventory.take(r, [{ slot: horn.slot, id: 1012, count: 1 }])) {
+              notice("Trong túi không có Loa Nhỏ.");
+              continue;
+            }
+            gameplay.inventory.snapshot(ws);
+            save();
+            for (const peer of clients)
+              if (peer.ready && peer.role) send(peer, 108, w => w.u8(6).u32(r.id).str(r.name).str(text));
+            continue;
+          }
           for (const peer of clients)
             // Same world key, so a private dungeon copy does not hear the shared scene or other copies.
             if (peer.role?.scene === r.scene && (peer.entity?.place ?? peer.role.scene) === (ws.entity?.place ?? r.scene))

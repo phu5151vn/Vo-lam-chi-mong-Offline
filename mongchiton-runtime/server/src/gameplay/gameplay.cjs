@@ -92,7 +92,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       if (ws) {
         combo.kill(ws,d.id);
         tasks.event(ws,1,d.cfgId||d.id,d.entity.scene);
-        mounts.gain(ws,require("../../data/mount-rules.json").killExp);
+        shouji.kill(ws,d.name,d.entity.scene);
+        mounts.gain(ws,require("../../data/mount-rules.json").killExp*itemBuffRules.mountExpMultiplier(ws.role));
         const gainedExp = d.exp * itemBuffRules.expMultiplier(ws.role);
         const levels = reward(ws.role, gainedExp, d.copper);
         if (levels && currentHp(ws.role) > 0) { ws.role.combat.hp = stats(ws.role).hp; ws.role.combat.mp = stats(ws.role).mp; state(ws); }
@@ -289,6 +290,12 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const amulet = require("./amulet.cjs")({send,save,inventory,onChange:refreshAll});
   const feast = require("./feast.cjs")({send,save,roles,wedding,reward,onChange:ws=>{sheet(ws);self(ws);},onZhenqi:ws=>meridian.qi(ws)});
   // Thủ Khố item depot (NPC function 8): C 1480-1487 / S 1470-1474, docs/NPC-FUNCTIONS.md.
+  // Trò Quả Thông / Thông Vàng / Chùy (function 18, items 3003-3006, 3011-3015, 3100-3300): twitchgift.cjs.
+  const twitchgift = require("./twitchgift.cjs")({send,save,inventory,defs:require("./inventory.cjs").itemDefinitions});
+  // Thu thập đồ cổ (function 17): C 1100 / S 1101-1102, shouji.cjs.
+  const shouji = require("./shouji.cjs")({send,save,inventory,onPoints:ws=>{sheet(ws);self(ws);}});
+  // Đổi tên nhân vật (Thu Hương, function 1007): C 2245 / S 2262, rename.cjs.
+  const rename = require("./rename.cjs")({send,save,roles,world,inventory});
   const depot = require("./depot.cjs")({send,save,inventory,defs:new Map(require("./inventory.cjs").itemDefinitions.map(d=>[d.id,d])),onChange:ws=>{sheet(ws);self(ws);}});
   const luckycard = require("./luckycard.cjs")({send,save,inventory,onChange:ws=>inventory.snapshot(ws)});
   // Rèn trang bị: cường hóa / khảm ngọc / tẩy luyện / thiên sinh / thăng cấp on an equipped item.
@@ -695,10 +702,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     send(ws, 112, (w) => w.u8(1).str(text));
   }
   // Panels whose packets this server has no backend for (found by clicking every NPC row): the client
-  // opens them and waits, so a click did nothing at all. Answer with a notice instead. 1592 Tàng Long Đàm
-  // entry (Ngự Sứ), 1948/1950 Tiền Trang Ngầm (Lục Tiểu Phụng), 1240 Thời hạn đổi thưởng, 1100 Thu thập
-  // đồ cổ, 1108-1119 Trò Quả Thông / hammer gifts, 2245 Đổi tên nhân vật, 658 Mê Cung EXP.
-  const UNOPENED = new Set([1592, 1948, 1950, 1240, 1100, 2245, 658, ...Array.from({ length: 12 }, (_, i) => 1108 + i)]);
+  // opens them and waits, so a click did nothing at all. Answer with a notice instead. 1948/1950 Tiền Trang
+  // Ngầm (Lục Tiểu Phụng; needs the Thích Khách system), 658 Mê Cung EXP.
+  // Of the twitchgift packets only the lock-box ones (1109, 1111, 1115, 1119) have no backend.
+  const UNOPENED = new Set([1948, 1950, 658, 1109, 1111, 1115, 1119]);
   const unopenedAt = new WeakMap();
   function handle(ws, id, b) {
     const r = ws.role;
@@ -706,6 +713,15 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (death.handle(ws,id,b)) return true;
     // A dead player can only choose how to revive.
     if (death.dead(ws) && [6,200,819,351,1120].includes(id)) return true;
+    // Thời hạn đổi thưởng / Hoạt Động panel (NPC function 1002, HUD event button): C1240 i32 tab ->
+    // S1260 {i32 tab, str desc, u16 n events, u16 m npc links} (chunk-HGOYDMSI `zt`). The only captured
+    // events are the publisher's December 2026 ones, already over, so the panel opens with no event.
+    if (id === 1240) {
+      if (b.length !== 4) throw Error("1240 length");
+      const tab = b.readInt32BE(0);
+      send(ws, 1260, w => w.i32(tab).str("Hiện chưa có hoạt động đổi thưởng nào đang diễn ra. Mời quay lại sau.").u16(0).u16(0));
+      return true;
+    }
     if (UNOPENED.has(id)) {
       const now = Date.now();
       if (now - (unopenedAt.get(ws) || 0) > 2000) { unopenedAt.set(ws, now); notice(ws, "Chức năng này chưa mở trên máy chủ, mời quay lại sau."); }
@@ -740,6 +756,9 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (feast.handle(ws, id, b)) return true;
     if (luckycard.handle(ws, id, b)) return true;
     if (depot.handle(ws, id, b)) return true;
+    if (rename.handle(ws, id, b)) return true;
+    if (shouji.handle(ws, id, b)) return true;
+    if (twitchgift.handle(ws, id, b)) return true;
     if (drops.handle(ws, id, b)) return true;
     if (economy.handle(ws, id, b)) return true;
     if (flying.handle(ws, id, b)) return true;

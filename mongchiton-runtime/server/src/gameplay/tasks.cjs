@@ -181,6 +181,12 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
    if((r.copper||0)<(t.cost||0)){notice(ws,`Cần ${t.cost} đồng để tới ${t.name}.`);return true;}
    if(!transfer?.(ws,sceneId)){notice(ws,'Không truyền tống được lúc này.');return true;}
    if(t.cost){r.copper-=t.cost;onChange(ws);}save();return true;}
+  // Tàng Long Đàm (Ngự Sứ, function 22): C1592 i32 npcId, then the client waits for the scene change.
+  // LOCAL: the original opens it only for the Sunday 20:00-21:00 siege, which this server does not run,
+  // so the map is open to visit at any time (no siege battle inside).
+  if(id===1592){if(b.length!==4)throw Error('1592 length');const npc=near(r,b.readInt32BE(0));
+   if(!npc||!NPC_MENUS.rows(npc.id).some(f=>f.id===22))return true;
+   if(!transfer?.(ws,20037))notice(ws,'Không truyền tống được lúc này.');else save();return true;}
   if(id===306){notice(ws,'Không mở lệnh bỏ qua nhiệm vụ.');return true;}
   if(id===300){const npc=near(r,b.readInt32BE());if(!npc)return false;
    const rows=menu(ws,npc),shop=inventory?.merchantMenu?.(npc);
