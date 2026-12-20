@@ -13,7 +13,7 @@ test("PvP over the wire: mode packet, hits in a PvP scene, refusal in a safe sce
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "mct-pvp-")), port = 41100, state = path.join(dir, "state.json");
   await fs.writeFile(state, JSON.stringify({ next: 5, roles: [
     role(1, "a", 20003, 122, 11), role(2, "b", 20003, 124, 11), role(3, "c", 20001, 85, 92), role(4, "d", 20001, 86, 92)] }));
-  const child = spawn(process.execPath, ["server/index.cjs"], { env: { ...process.env, OPEN_LOGIN: "1", MYSQL_URL: "", REDIS_URL: "",
+  const child = spawn(process.execPath, ["server/index.cjs"], { env: { ...process.env, OPEN_LOGIN: "1", HIT_LANDING: "0", MYSQL_URL: "", REDIS_URL: "",
     PORT: String(port), STATE_FILE: state, SAVE_INTERVAL_MS: "60000" }, stdio: ["ignore", "pipe", "pipe"] });
   const sockets = [];
   try {

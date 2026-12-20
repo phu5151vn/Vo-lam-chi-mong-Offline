@@ -33,3 +33,13 @@ test('mobile stationary jump still respects insufficient PP, no-jump and solid l
  for(const type of ['lock','pp','solid']){const s=setup();try{if(type==='lock')s.lock(true);if(type==='pp')s.ws.role.combat.pp=19;if(type==='solid')s.grid.cells[10*50+10]=1;const before=s.jump.pp(s.ws);s.command(10,10);assert.equal(s.jump.flying(s.ws),false);assert.equal(s.jump.pp(s.ws),before);assert.ok(s.packets.includes(823));}finally{s.jump.close();}}
 });
 test('PP refills 1% of max per second (at least 5) on the ground, not in the air, and regen pushes S822',()=>{const s=setup();try{s.ws.role.combat.pp=0;s.jump.pp(s.ws);s.time(6000);assert.equal(s.jump.pp(s.ws),25,'5 s x 5');s.command(14,10);assert.equal(s.ws.role.combat.pp,5);const f=s.jump.flights.get(s.ws);s.time(f.end-1);assert.equal(s.jump.pp(s.ws),5,'no refill while airborne');s.time(f.end);s.callbacks[0]();s.packets.length=0;s.time(f.end+2000);s.jump.regen(s.ws);assert.equal(s.ws.role.combat.pp,15);assert.deepEqual(s.packets,[822]);s.packets.length=0;s.jump.regen(s.ws);assert.deepEqual(s.packets,[],'no push without change');s.time(f.end+100000);assert.equal(s.jump.pp(s.ws),100,'capped at max');}finally{s.jump.close();}});
+test('a chained jump from the landing tile that arrives just before the deadline lands the flight and is accepted',()=>{
+ const s=setup();try{
+  s.command(24,10);const f=s.jump.flights.get(s.ws);
+  s.time(f.end-300);s.packets.length=0;s.command(30,14,1,24,10);
+  assert.equal(s.packets.includes(823),false);assert.equal(s.packets.includes(107),false);
+  assert.equal(s.ws.role.x,24,'first flight landed');assert.equal(s.jump.flights.get(s.ws).x,30);assert.equal(s.ws.role.combat.pp,60);
+ }finally{s.jump.close();}
+ const early=setup();try{early.command(24,10);const f=early.jump.flights.get(early.ws);early.time(f.start+100);early.command(30,14,1,24,10);
+  assert.ok(early.packets.includes(823),'far from the deadline it is still refused');assert.equal(early.ws.role.combat.pp,80);}finally{early.jump.close();}
+});

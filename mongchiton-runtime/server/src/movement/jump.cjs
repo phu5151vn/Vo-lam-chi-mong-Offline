@@ -37,7 +37,13 @@ class Jump {
   handle(ws,b){
     if(b.length!==10)throw Error('jump length');this.settle(ws);
     if(!this.allowed(ws)){this.refuse(ws,1);return;}
-    const r=ws.role,sx=b.readInt16BE(0),sy=b.readInt16BE(2),x=b.readInt16BE(4),y=b.readInt16BE(6),kind=b[8],old=this.flights.get(ws),second=kind===2;
+    const r=ws.role,sx=b.readInt16BE(0),sy=b.readInt16BE(2),x=b.readInt16BE(4),y=b.readInt16BE(6),kind=b[8],second=kind===2;
+    // A chained jump (khinh công mode re-jumps the moment the client lands) is sent on the client's clock,
+    // so with network jitter it can reach the server shortly before this flight's deadline. Rooted on the
+    // landing tile, it lands the flight now instead of being refused with an S107 back to the old take-off.
+    const prev=this.flights.get(ws);
+    if(prev&&kind===1&&sx===prev.x&&sy===prev.y&&prev.end-this.now()<=600)this.land(ws,prev);
+    const old=this.flights.get(ws);
     const progress=old?Math.max(0,Math.min(1,(this.now()-old.start)/old.duration)):0;
     const px=old?old.sx+(old.x-old.sx)*progress:r.x,py=old?old.sy+(old.y-old.sy)*progress:r.y;
     // Second jumps start at the client's current airborne tile, not the first

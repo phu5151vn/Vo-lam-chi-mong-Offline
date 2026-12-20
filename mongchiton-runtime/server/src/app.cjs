@@ -277,6 +277,11 @@ const server = http.createServer(async (req, res) => {
       if (p.endsWith("/random-name"))
         return json({ ok: true, name: "Thiếu Hiệp" + db.next });
       if (p.endsWith("/role/create")) {
+        // Only sects 1-4 have their skills on this server (skills.json); a Bạch Đà (5) or Minh Giáo (6)
+        // character could only use the basic attack. The client shows b.error to the player.
+        const party = b.party === undefined ? 1 : Number(b.party);
+        if (![1, 2, 3, 4].includes(party))
+          return json({ ok: false, error: "Môn phái này chưa mở trên máy chủ, hãy chọn môn phái khác." });
         const role = createRole({ account: a || "local", name: b.name, party: b.party, head: b.head, sex: b.sex });
         save();
         await checkpoint.flush();
@@ -423,7 +428,7 @@ const walkGuard = speedGuard || process.env.WALK_GUARD === "1"
   : require("./movement/walk-guard.cjs").createTerrainGuard({ collision, send });
 // Dead-actor packet policy: while a player is dead, gameplay mutations are rejected. docs/PROTOCOL-DEAD-ACTOR.md.
 const deadPolicy = require("./gameplay/dead-policy.cjs")({ send });
-const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole });
+const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole, landHits: process.env.HIT_LANDING !== "0" });
 // Walkable tile nearest the scene's first NPC (or its centre): where transfers and town revives land.
 function landingPoint(sceneId) {
   const dest=scenes.get(sceneId),map=collision.maps.get(sceneId);

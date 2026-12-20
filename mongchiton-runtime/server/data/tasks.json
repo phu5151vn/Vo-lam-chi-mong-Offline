@@ -1087,7 +1087,7 @@
     "level": 20,
     "upLevel": 0,
     "endLevel": 0,
-    "canAbandon": false,
+    "canAbandon": true,
     "premise": 0,
     "acceptNpc": {
       "id": 1727,
@@ -1185,7 +1185,8 @@
         ]
       }
     ],
-    "source": "publisher"
+    "source": "publisher",
+    "abandonNote": "LOCAL: the hammer it needs is sold nowhere on this server, so it can be abandoned"
   },
   {
     "id": 602,
@@ -1194,7 +1195,7 @@
     "level": 20,
     "upLevel": 0,
     "endLevel": 0,
-    "canAbandon": false,
+    "canAbandon": true,
     "premise": 601,
     "acceptNpc": {
       "id": 1727,
@@ -1285,7 +1286,8 @@
         ]
       }
     ],
-    "source": "publisher"
+    "source": "publisher",
+    "abandonNote": "LOCAL: the hammer it needs is sold nowhere on this server, so it can be abandoned"
   },
   {
     "id": 603,
@@ -26857,7 +26859,14 @@
         "sceneName": "Chung Nam Sơn 1",
         "x": 22,
         "y": 31,
-        "dis": 1
+        "dis": 1,
+        "drop": {
+          "monsters": [
+            1700
+          ],
+          "chance": 0.5,
+          "local": "Thăm Dò Tin Tức: no source in the publisher data; Thích Khách Giang Hồ near the target"
+        }
       }
     ],
     "publishDes": "Ngươi đến Tương Dương thăm dò hành tung của Bành Trưởng Lão, gặp được tiểu nhị {link#scene:0,x:0,y:0,dis:0,npc:1090}Giả Ý Bính{/link}, xem có tìm được manh mối gì không.",
@@ -36627,7 +36636,14 @@
         "sceneName": "Cổ Mộ Thất",
         "x": 69,
         "y": 18,
-        "dis": 1
+        "dis": 1,
+        "drop": {
+          "monsters": [
+            1800
+          ],
+          "chance": 1,
+          "local": "quest text: Đánh bại Cơ Quan Hung Thú nhận được"
+        }
       }
     ],
     "publishDes": "Ngươi tìm thấy Tiểu Long Nữ ở Cổ Mộ, nói rõ mục đích ngươi đến, xem {link#scene:0,x:0,y:0,dis:0,npc:1470}Tiểu Long Nữ{/link} biết Hàn Ngọc Sàng ở đâu không.",

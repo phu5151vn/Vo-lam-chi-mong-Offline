@@ -27,7 +27,10 @@ module.exports=({world,collision,effects,send,alive,hurt,random=Math.random})=>{
    const home={x:d.spawnX,y:d.spawnY};
    let target=players.find(p=>p.id===ai.target);
    if(target&&(distance(target,home)>12||distance(target,d)>12))target=null;
-   if(!target){ai.target=0;if(distance(d,home)>5){step(d,home);continue;}}
+   if(!target){if(ai.target)ai.leashed=true;ai.target=0;if(distance(d,home)>5){step(d,home);continue;}
+    // Back home after losing its target: it heals to full, so a pulled-and-dropped monster is not left
+    // weakened for the next player (LOCAL rule; the original's leash behaviour is not captured).
+    if(ai.leashed){ai.leashed=false;if(d.hp<d.maxHp){d.hp=d.maxHp;for(const ws of world.observers(d.entity))send(ws,110,w=>w.u32(d.id).i32(d.hp).i32(d.maxHp));}}}
    if(target){
     if(distance(d,target)>1){step(d,target);continue;}
     if(!collision.canStep(d.entity.scene,d.x,d.y,target.x,target.y)||now<ai.attack)continue;

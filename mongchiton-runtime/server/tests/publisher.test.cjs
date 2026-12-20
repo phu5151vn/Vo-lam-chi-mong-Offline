@@ -92,8 +92,11 @@ test('a publisher scene sells exactly its shop-items list, split across its merc
     const { openGoods } = invWithShops(role);
     for (const id of openGoods(npc.id)) union.add(id);
   }
-  assert.deepEqual([...union].sort((a, b) => a - b), [...publisher.shops.get(scene)].sort((a, b) => a - b),
-    'the union across the scene merchants is exactly the publisher list');
+  // Every listed item is on sale; anything else is the LOCAL fallback of a merchant whose own share is empty
+  // (Tạ Đỉnh Thiên, Tạp Hóa) borrowing the same kind of merchant's goods in Tương Dương 20002.
+  const own = new Set(publisher.shops.get(scene)), fallback = new Set(publisher.shops.get(20002));
+  for (const id of own) assert.ok(union.has(id), `listed item ${id} on sale`);
+  for (const id of union) assert.ok(own.has(id) || fallback.has(id), `item ${id} comes from the list or the Tương Dương fallback`);
 });
 
 test('a preset-star/opt weapon bought from a publisher shop arrives with its presets on the instance', { skip: !present }, () => {
