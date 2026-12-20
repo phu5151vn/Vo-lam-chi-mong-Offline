@@ -18,7 +18,7 @@ const byId = new Map(definitions.map((d) => [d.id, d]));
 const CHUONG = new Set(require("./gl18.cjs").rows.map((v) => v.skill).filter(Boolean));
 const chuongMp = (id, level) =>
   CHUONG.has(id) ? Math.round(10 + ((byId.get(id)?.depValue || 0) * (level || 0)) / 10) : null;
-module.exports = function gameplay({ send, clients, save, world, collision, roles = () => [...clients].map(p=>p.role).filter(Boolean), scenes = new Map(), transfer, landing = () => null, trainingDummy = !scenes.size, createRole = null }) {
+module.exports = function gameplay({ send, clients, save, world, collision, roles = () => [...clients].map(p=>p.role).filter(Boolean), scenes = new Map(), transfer, landing = () => null, trainingDummy = !scenes.size, createRole = null, landHits = false }) {
   const dummies = new Map();
   // Monsters are kept per world place: the scene ID, or a private dungeon copy (instances.cjs).
   const where = ws => ws.place?.scene === ws.role.scene ? ws.place.key : ws.role.scene;
@@ -163,6 +163,9 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     useMount:(ws,item)=>mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item),
     // A bow / Động Tiêu (kind 2, position 19) activated from the bag arrives as C261 equip.
     useWeapon:(ws,item)=>weapon.use(ws,item),
+    // Skill books (bí kíp): the skill window's "học" button uses the book from the bag (C260; main.js
+    // `learn` -> store.use(bagSlotOf(book))). A skill whose `book` is this item is learned at level 1.
+    useBook: (ws,item,notify) => learnFromBook(ws,item,notify),
     useBuff: (ws,item,def,desc,count,notice) => require('../movement/jump-appearance.cjs').use(ws,item,count,{notify:notice,save,changed:syncJumpAppearance}) || itemBuffs.use(ws,item,def,desc,count,notice),
     transfer,
     resources,
@@ -208,6 +211,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Ám khí rides every attack its owner lands (weapon.fire): S792, then one S109 + S110 per target
   // with the row's skill id (2001-2028), its status effects, and the kill counters of achievements
   // 61/62. Guards and training dummies are never picked as extra targets.
+  // landHits (the server sets it; HIT_LANDING=0 turns it off): hits wait for S214's landing time.
+  // Without it, as in the factory's unit tests, a cast resolves at once.
+  const schedule=(fn,ms)=>{if(!landHits)return fn();const t=setTimeout(fn,ms);t.unref?.();};
+  function landingMs(r,d){return Math.min(65535,Math.round(1235+Math.hypot(d.x-r.x,d.y-r.y)*25/0.714));}
   function anqiProc(ws, primary) {
     const r=ws.role,visible=e=>!!e?.entity&&(!ws.entity?.visible||ws.entity.visible.has(e.entity));
     const monsters=[...(dummies.get(where(ws))?.values()||[])].filter(a=>a.cfgId&&![2456,2457].includes(a.cfgId)&&!a.respawning&&visible(a));
@@ -395,16 +402,21 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     send(ws,212,w=>w.i32(mana(ws)).i32(stats(ws.role).mp));
     send(ws,822,w=>w.i32(jump.pp(ws)).i32(stats(ws.role).pp));
   }
+  const itemDefs=new Map(require('./inventory.cjs').itemDefinitions.map(d=>[d.id,d]));
   function supply(ws,c) {
     const r=ws.role,max=stats(r);
     if(currentHp(r)<=0 || effects.blocked(ws.entity))return;
     const plans=[['hp','isSupplyHP','hpCount','hpType',[[900001,300],[2014,30000]]],
       ['mp','isSupplyMP','mpCount','mpType',[[900002,150],[2015,30000]]],
       ['pp','isSupplySP','spCount','spType',[[2016,1000]]]];
-    for(const [key,flag,threshold,order,choices] of plans){
+    for(let [key,flag,threshold,order,choices] of plans){
       const current=key==='hp'?currentHp(r):key==='mp'?mana(ws):jump.pp(ws);
       if(!c[flag] || !c[threshold] || current*100>=max[key]*c[threshold])continue;
       if(choices.some(([id])=>itemBuffRules.active(r,id)))continue;
+      // Plus the original drugs in the bag for this resource (drugType 16 HP / 17 MP / 18 PP), usable at
+      // the role's level; inventory C260 applies their own amounts and cooldowns.
+      const drug={hp:16,mp:17,pp:18}[key],held=new Set(r.inventory.slots.filter(it=>it.slot>=100&&it.count>0).map(it=>it.id));
+      for(const id of held){const d=itemDefs.get(id);if(d&&d.kind===3&&d.drugType===drug&&d.drugValue>0&&(d.limitGrade||0)<=(r.level||1)&&!choices.some(([c])=>c===id))choices=[...choices,[id,d.drugValue]];}
       const ordered=[...choices].sort((a,b)=>c[order]===1?a[1]-b[1]:b[1]-a[1]);
       const item=ordered.map(([id])=>r.inventory.slots.find(it=>it.id===id&&it.slot>=100&&it.count>0)).find(Boolean);
       if(!item)continue;
@@ -626,6 +638,27 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     for (const row of (place !== r.scene && instances.spawns(r.scene)) || require("./monsters.cjs").spawns(r.scene, grid)) spawn(row);
   }
 
+  // Book -> skill (skills.json `book`; 55 books, each the id of the skill it teaches). Conditions are the
+  // ones the client's skill tooltip lists: sect, character level, and for guild skills (bangGong) the
+  // member's bang cống. The book is used up only when the skill is learned.
+  const bookSkills = new Map(definitions.filter(d => d.book).map(d => [d.book, d]));
+  function learnFromBook(ws, item, notify) {
+    const d = bookSkills.get(item.id), r = ws.role;
+    if (!d) return false;
+    if (r.known[d.id]) { notify(`Đã học ${d.name} rồi.`); return true; }
+    if (d.party && d.party !== r.party) { notify('Bí kíp này không thuộc môn phái của ngươi.'); return true; }
+    if ((r.level || 1) < (d.needLevel || 1)) { notify(`Cần đạt cấp ${d.needLevel} để học ${d.name}.`); return true; }
+    if (d.bangGong > 0) {
+      const g = roles().map(v => v.guildData).filter(Boolean).find(g => g.members.some(m => m.id === r.id));
+      const gong = g?.members.find(m => m.id === r.id)?.gong || 0;
+      if (gong < d.bangGong) { notify(`Cần ${d.bangGong} bang cống để học ${d.name}.`); return true; }
+    }
+    r.known[d.id] = { level: 1, slot: 0 };
+    item.count--;
+    save(); state(ws); self(ws); sheet(ws);
+    notify(`Đã học được ${d.name}.`);
+    return true;
+  }
   function notice(ws, text) {
     send(ws, 112, (w) => w.u8(1).str(text));
   }
@@ -805,20 +838,28 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       send(ws, 213, (w) => w.u8(1).i32(skill).u32(cooldown).u32(cooldown));
       const viewers=new Set([ws]);
       for(const victim of victims)for(const peer of world.observers(victim.entity))viewers.add(peer);
-      for(const peer of viewers)send(peer,214,w=>{w.u32(r.id).i32(skill).u8(victims.length);for(const victim of victims)w.u32(victim.id).u16(200)});
+      // S214 carries, per target, when the blow lands (ms). The client plays the windup and flies the
+      // projectile, but applies S109 the moment it arrives, so the hit itself waits for that time. The
+      // original server sent 1235-1356 ms here (full-capture.json, basic attacks and skills alike): a
+      // 1235 ms base plus the flight over the distance (the client's projectile speed, 25 px per tile).
+      const landing=victims.map(v=>landingMs(r,v));
+      for(const peer of viewers)send(peer,214,w=>{w.u32(r.id).i32(skill).u8(victims.length);victims.forEach((victim,i)=>w.u32(victim.id).u16(landing[i]))});
       // Giáng Long tổ hợp: the skills in its open slots ride a cast of the learned chưởng.
       const mix=gl18.mix(r,skill),drains=skill===52001||mix.includes(52001);
       const procDef=mix.includes(53010)?{...def,party:r.party,showOrder:2}:def;
-      for(const d of victims){
+      const land=d=>{
+      // The cast may have outlived its caster or target: a closed socket, a target gone, dead or respawned.
+      if(!ws.role||ws.role.scene!==r.scene)return;
+      if(d.player?(!d.player.role||currentHp(d.player.role)<=0):(d.hp<=0||d.respawning||dummies.get(where(ws))?.get(d.id)!==d))return;
       const utility = runtime.direct(r,d.entity,skill);
-      if(utility && ![53019,53021,53023,53025].includes(skill))continue;
+      if(utility && ![53019,53021,53023,53025].includes(skill))return;
       let damage = Math.floor((stats(r).atk + skillLevel(r,skill) * 10)*runtime.beforeHit(r,d.entity,def)*runtime.mix(r,d.entity,mix));
       if(d.player){const removed=pvp.hit(ws,d.player,damage,skill);
         if(drains){r.combat.hp=Math.min(stats(r).hp,currentHp(r)+drainAmount(r,d.player.role,removed));self(ws);}
         if(currentHp(d.player.role)>0&&removed){if(runtime.onHit(r,d.entity,def))pvp.hit(ws,d.player,damage,skill);
           const proc=acupoint({caster:r,target:d.entity,skill:procDef,definitions:byId});
           if(proc&&currentHp(d.player.role)>0){effects.apply(d.entity,proc);broadcast(d,216,w=>w.u32(d.id).i32(53010));}}
-        continue;}
+        save();return;}
       damage = combo.damage(ws,d,damage);
       monsterAI.engage(d,ws);
       const removedHp = Math.min(d.hp, damage);
@@ -847,8 +888,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         }
       }
       if (d.hp === 0) killed(d,r.id);
-      }
-      anqiProc(ws,d);
+      if (d === victims[0]) anqiProc(ws,d);
+      save();
+      };
+      victims.forEach((d,i)=>schedule(()=>land(d),landing[i]));
       save();
       return true;
     }

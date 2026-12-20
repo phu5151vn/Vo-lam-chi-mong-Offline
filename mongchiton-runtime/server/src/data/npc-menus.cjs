@@ -21,6 +21,8 @@ function load(file = CAPTURED, local = require('../../data/npc-functions.json'))
     if (m && Array.isArray(m.funcs)) return m.funcs.filter(f => f && f.kind === 0 && Number.isInteger(f.id) && typeof f.name === 'string');
     return (local[id] || []).map(f => ({ id: f.id, name: f.name, kind: 0 }));
   };
-  return { rows, captured: id => Boolean(captured[id]), count: Object.keys(captured).length };
+  // The original server gave this NPC a shop row (kind 1): it is a merchant, whatever its type.
+  const shop = id => Boolean(captured[id]?.funcs?.some?.(f => f && f.kind === 1));
+  return { rows, shop, captured: id => Boolean(captured[id]), count: Object.keys(captured).length };
 }
 module.exports = { load, CAPTURED };
