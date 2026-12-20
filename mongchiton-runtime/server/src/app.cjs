@@ -277,6 +277,11 @@ const server = http.createServer(async (req, res) => {
       if (p.endsWith("/random-name"))
         return json({ ok: true, name: "Thiếu Hiệp" + db.next });
       if (p.endsWith("/role/create")) {
+        // Only sects 1-4 have their skills on this server (skills.json); a Bạch Đà (5) or Minh Giáo (6)
+        // character could only use the basic attack. The client shows b.error to the player.
+        const party = b.party === undefined ? 1 : Number(b.party);
+        if (![1, 2, 3, 4].includes(party))
+          return json({ ok: false, error: "Môn phái này chưa mở trên máy chủ, hãy chọn môn phái khác." });
         const role = createRole({ account: a || "local", name: b.name, party: b.party, head: b.head, sex: b.sex });
         save();
         await checkpoint.flush();

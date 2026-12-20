@@ -443,7 +443,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     )
       return;
     if(mana(ws)<cost){notice(ws,"Không đủ nội lực: kỹ năng cần "+cost+" NL.");return;}
-    if (rule.kind === "heal" && currentHp(r) >= stats(r).hp) return;
+    if (rule.kind === "heal" && currentHp(r) >= stats(r).hp) { notice(ws, "Sinh lực đã đầy."); return; }
     r.combat.mp -= cost;
     r.combat.castUntil = now + timing.actionDelay(r);
     const cd = timing.cooldown(r,d);

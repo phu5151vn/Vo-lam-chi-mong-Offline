@@ -62,8 +62,9 @@ module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice
       return true;
     }
     stop(ws); restore(r); announce(ws);
-    // Town revive moves the player to Tương Dương; if a transfer is impossible right now, stay revived in place.
-    if (r.scene !== TOWN || !ws.entity) transfer(ws, TOWN);
+    // Town revive moves the player to Tương Dương's revive point, also when they died inside Tương Dương;
+    // if a transfer is impossible right now, stay revived in place.
+    transfer(ws, TOWN);
     refresh(ws, false); save();
     return true;
   }

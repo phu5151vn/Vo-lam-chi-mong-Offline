@@ -35,7 +35,11 @@ const skillById = new Map(skills.map(s => [s.id, s]));
 const itemById = new Map(itemDefinitions.map(d => [d.id, d]));
 // Icon URL (every catalog item has its small icon in the mirror) and the client's quality colour.
 const itemAssets = require('../data/items.cjs');
-const itemLook = d => ({ iconUrl: itemAssets.iconUrl(d), color: d?.quality ? itemAssets.assets.qualityColors[d.quality] : '' });
+// ICON_VERSION is appended to icon URLs: bump it to make browsers refetch icons they cached as missing
+// (a proxy that once answered /cdn/ with 404 left admins with broken icons that a reload did not fix).
+const ICON_VERSION = '2';
+const versioned = url => url ? `${url}${url.includes('?') ? '&' : '?'}v=${ICON_VERSION}` : url;
+const itemLook = d => ({ iconUrl: versioned(itemAssets.iconUrl(d)), color: d?.quality ? itemAssets.assets.qualityColors[d.quality] : '' });
 
 module.exports = function createAdmin({
   token, allowRemote = false, local = false, roles, save, flush, init, grant, online, refresh, kick, notice,
