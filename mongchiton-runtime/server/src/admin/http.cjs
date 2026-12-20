@@ -263,6 +263,8 @@ module.exports = function createAdmin({
     try {
       if (req.method === 'GET' && route === 'me') return json({ ok: true, open });
       if (req.method === 'GET' && route === 'catalog') return json({ ok: true, ...catalog });
+      // Ids of the roles online now (the bot runner uses it to play only while real players are on).
+      if (req.method === 'GET' && route === 'online') return json({ ok: true, ids: roles().filter(r => online(r)).map(r => r.id) });
       if (req.method === 'GET' && route === 'roles') {
         const q = String(new URL(req.url, 'http://x').searchParams.get('q') || '').trim().toLowerCase();
         const list = roles().filter(r => !q || String(r.id) === q || r.name.toLowerCase().includes(q) || String(r.account).toLowerCase().includes(q));
