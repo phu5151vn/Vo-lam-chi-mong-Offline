@@ -45,7 +45,10 @@ const HARD_LOCKED = new Set(PK_RULES.hardLockedScenes.ids);
 const FLAG = PK_RULES.guildFlagBuffs;
 
 module.exports = function pvp({ send, clients, world, scenes, roles, save, notice, members = () => [],
-  hp, maxHp, def, flying = () => false, died, refresh, now = Date.now, locked = () => false,
+  hp, maxHp, def, flying = () => false, died, refresh, now = Date.now, locked = () => false, arenaSide = () => null,
+  // Combat rolls and warpaint, wired by gameplay.cjs; the defaults leave a blow as it is.
+  roll = () => ({ miss: false, crit: false, multiplier: 1 }), paint = () => ({ ignoreDefPct: 0, reducePct: 0, reflectPct: 0 }),
+  deflect = () => false, struck = () => {},
   duelOpp = () => false, arenaMatch = () => false, duelMatch = () => false, onDuelDeath = () => {} }) {
   const role = id => roles().find(r => r.id === id);
   const guildOf = id => roles().map(r => r.guildData).filter(Boolean).find(g => g.members.some(m => m.id === id))?.id || 0;
@@ -86,6 +89,9 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
   function reason(ws, victim, opts = {}) {
     const a = ws.role, v = victim?.role;
     if (!v || victim === ws || !victim.ready || !victim.entity || v.scene !== a.scene || (victim.entity.place ?? v.scene) !== (ws.entity?.place ?? a.scene) || hp(v) <= 0) return "Mục tiêu không hợp lệ.";
+    // A live arena match knows friend from foe by side only; team, guild and PK mode do not count there.
+    const side = arenaSide(ws, victim);
+    if (side !== null) return side ? "" : "Không thể tấn công đồng đội trong Liên Đấu.";
     // pkExempt: a duel opponent, an assassination target or a revenge target is hit regardless of the rest.
     if (exemptKind(ws, v.id)) return "";
     if (scenes.get(a.scene)?.permitPvp === false && !flagOpensPk(ws, victim)) return NO_PK_MAP;
@@ -161,18 +167,36 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
   // Applies one hit of `raw` skill damage; returns the HP actually removed. `pure` skips the defence
   // term: an ám khí hit is "N% lực tấn công của nhân vật" on the panel, a share of the attacker's
   // attack, so it lands as computed (weapon.fire).
+  // `pure` (ám khí) skips the roll and the victim's defence.
   function hit(ws, peer, raw, skill, { pure = false } = {}) {
     const v = peer.role;
     if (flying(peer) || hp(v) <= 0) return 0;
     engage(ws, peer);
-    const damage = Math.max(1, Math.floor(pure ? raw : raw - def(v) * 0.2)), before = hp(v), left = Math.max(0, before - damage);
-    v.combat.hp = left;
     const viewers = new Set(world.observers(peer.entity));
     viewers.add(ws); viewers.add(peer);
+    const blow = pure ? { miss: false, crit: false, multiplier: 1 } : roll(ws, peer);
+    if (blow.miss) {
+      for (const p of viewers) send(p, 109, w => writeAttack(w, { attacker: ws.role.id, target: v.id, skill, flags: HIT.MISS, hp: hp(v) }));
+      return 0;
+    }
+    const mine = paint(ws.role), theirs = paint(v);
+    let damage = pure ? raw : (raw - def(v) * 0.2 * Math.max(0, 1 - mine.ignoreDefPct / 100)) * blow.multiplier;
+    damage = Math.max(1, Math.floor(damage * Math.max(0, 1 - theirs.reducePct / 100)));
+    if (!pure && deflect(peer, damage)) return 0;
+    const before = hp(v), left = Math.max(0, before - damage);
+    v.combat.hp = left;
+    struck(peer);
     for (const p of viewers) {
-      send(p, 109, w => writeAttack(w, { attacker: ws.role.id, target: v.id, skill, dmg: before - left, hp: left }));
+      send(p, 109, w => writeAttack(w, { attacker: ws.role.id, target: v.id, skill, dmg: before - left, flags: blow.crit ? HIT.CRIT : 0, hp: left }));
       send(p, 110, w => w.u32(v.id).i32(left).i32(maxHp(v)));
       if (left === 0) send(p, 111, w => w.u32(v.id).u32(ws.role.id));
+    }
+    // Phản đòn warpaint hands a share back; it never kills (LOCAL).
+    const back = Math.min(hp(ws.role) - 1, Math.floor((before - left) * theirs.reflectPct / 100));
+    if (!pure && back > 0 && ws.entity) {
+      ws.role.combat.hp = hp(ws.role) - back;
+      for (const p of new Set([...world.observers(ws.entity), ws])) send(p, 110, w => w.u32(ws.role.id).i32(ws.role.combat.hp).i32(maxHp(ws.role)));
+      refresh(ws);
     }
     if (left === 0) fell(ws, peer);
     refresh(peer);

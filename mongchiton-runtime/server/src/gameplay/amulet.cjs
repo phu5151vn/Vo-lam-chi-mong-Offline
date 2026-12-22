@@ -38,6 +38,8 @@ const OP = { QUERY: 1, EMBED: 2, REMOVE: 3, PLACE: 4, PERFORM: 5 };
 const KIND = { AMULET: 1, RELIC: 2, RESET: 3, THANLONG: 4 };
 // Local: a short progress animation so the client's bar has something to show before the result.
 const PROGRESS_MS = 300;
+// ShenLongFuLianZiPanel: the frame takes a Thánh Long Phù and shows the Thần Long Phù it becomes.
+const THANH_LONG = 113501, THAN_LONG = 113601, THANH_LONG_GRADE = AMULET_IDS.get(THANH_LONG);
 
 // The item definitions the catalog lacks. The ids and grades are real (amulet.json); the client
 // capture shipped no name string for them (item-assets.json has only grade/position/kind), so the
@@ -56,9 +58,29 @@ const items = [
   })),
 ];
 
+// A Hộ Thân Phù is a normal item: it is worn in slot 13 and refined from the bag, which is the only
+// place the client's panel can pick it from. Its Xá Lợi, luck and legend live on that item as
+// `it.amulet`. `role.amulet` is the older character-wide state; it counts only with no amulet worn.
+const WORN = 13;
+const wornAmulet = (r) => (r.inventory?.slots || []).find((it) => it.slot === WORN && AMULET_IDS.has(it.id));
+// The state of one amulet item. The grade is the item id, whichever side changed last.
+function itemState(it) {
+  const a = it.amulet ||= { grade: AMULET_IDS.get(it.id), legend: false, luck: 0, relics: [] };
+  if (AMULET_IDS.has(it.id) && a.grade !== a.was) {
+    if (a.was === undefined) a.grade = AMULET_IDS.get(it.id);
+    else it.id = AMULET_BY_GRADE.get(Math.max(1, Math.min(MAX_GRADE, a.grade | 0)));
+  }
+  clean(a);
+  a.grade = a.was = AMULET_IDS.get(it.id);
+  return a;
+}
 function init(r) {
+  const it = wornAmulet(r);
+  if (it) return itemState(it);
   r.amulet ||= { grade: 0, legend: false, luck: 0, relics: [] };
-  const a = r.amulet;
+  return clean(r.amulet);
+}
+function clean(a) {
   a.grade = Math.max(0, Math.min(MAX_GRADE, a.grade | 0));
   a.legend = !!a.legend && a.grade >= MAX_GRADE;
   a.luck = Math.max(0, a.luck | 0);
@@ -82,7 +104,8 @@ function add(r) {
   const out = [0, 0, 0, 0, 0, 0, 0];
   if (a.grade <= 0) return out;
   const g = rules.stat.perGrade;
-  const base = [g.atk, g.def, g.crit, g.dodge, g.hp, g.mp, g.pp].map((v) => v * a.grade);
+  // A worn amulet already brings its own item stats (inventory.bonuses); only its Xá Lợi are added here.
+  const base = wornAmulet(r) ? out.slice() : [g.atk, g.def, g.crit, g.dodge, g.hp, g.mp, g.pp].map((v) => v * a.grade);
   for (let i = 0; i < 7; i++) out[i] += base[i] | 0;
   const rp = rules.stat.relicPerLevel;
   for (const relic of a.relics) {
@@ -99,13 +122,36 @@ function add(r) {
 // All võ công +N levels the amulet grants (thanLongAppend at grade 8, thanLongLegendAppend once
 // legendary) plus each embedded relic's own skill at +level. A skill-level map, exposed for any
 // consumer; the stat vector above is what the character sheet uses today.
+// The client's item tip promises "+15 tầng mọi võ công" on 113601 and +35 on 113701 (thanLongAppend,
+// plus thanLongLegendAppend); a character-wide amulet keeps the older grade-8 rule.
+function allSkills(r, a) {
+  const it = wornAmulet(r);
+  if (it) return it.id === 113601 ? THANLONG_APPEND : it.id === 113701 ? THANLONG_APPEND + THANLONG_LEGEND : 0;
+  return a.legend ? THANLONG_LEGEND : a.grade >= MAX_GRADE ? THANLONG_APPEND : 0;
+}
+// The same for one skill, for combat/skill-stats.cjs (called for every skill level read).
+function skillBonus(r, id) {
+  if (!r.amulet && !wornAmulet(r)) return 0;
+  const a = init(r);
+  let n = SKILLS.some((s) => s.id === id) ? allSkills(r, a) : 0;
+  for (const relic of a.relics) if (relic.skill === id) n += relic.level;
+  return n;
+}
 function skillLevels(r) {
   const a = init(r);
   const out = {};
-  const all = a.legend ? THANLONG_LEGEND : a.grade >= MAX_GRADE ? THANLONG_APPEND : 0;
+  const all = allSkills(r, a);
   if (all > 0) for (const s of SKILLS) out[s.id] = (out[s.id] || 0) + all;
   for (const relic of a.relics) out[relic.skill] = (out[relic.skill] || 0) + relic.level;
   return out;
+}
+
+// The amulet block of an item record (record flag 2, chunk-LTSCT4IL `I`): i32 skill, u8 level,
+// u8 n, n x {i32 id, i32 skill, u8 level}. null when the item has none.
+function record(it) {
+  if (RELIC_IDS.has(it.id)) return it.amuletSkill ? { skill: it.amuletSkill, level: RELIC_IDS.get(it.id), relics: [] } : null;
+  if (!AMULET_IDS.has(it.id) || !it.amulet?.relics?.length) return null;
+  return { skill: 0, level: 0, relics: it.amulet.relics };
 }
 
 module.exports = function createAmulet({ send, save, inventory, onChange = () => {}, random = Math.random }) {
@@ -113,6 +159,9 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
   const defs = () => require("./inventory.cjs").itemDefinitions;
   const nameOf = (id) => defs().find((d) => d.id === id)?.name || "vật phẩm";
   const bag = (r) => (r.inventory?.slots || []).filter((it) => (it.slot || 0) >= 100);
+  // The amulet the panel means: the item in that slot, else whatever counts as worn.
+  const itemAt = (r, id, slot) => (r.inventory?.slots || []).find((it) => it.slot === slot && it.id === id && AMULET_IDS.has(it.id));
+  const at = (r, id, slot) => { const it = itemAt(r, id, slot); return it ? itemState(it) : init(r); };
   const slotOf = (r, slot) => bag(r).find((it) => it.slot === slot);
   const countOf = (r, id) => bag(r).reduce((n, it) => (it.id === id ? n + (it.count || 0) : 0 + n), 0);
   function takeItems(r, needs) {
@@ -132,8 +181,8 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
     return it.amuletSkill;
   }
 
-  function inlay(ws, slot = 0) {
-    const a = init(ws.role);
+  function inlay(ws, slot = 0, id = 0) {
+    const a = at(ws.role, id, slot);
     send(ws, S_INLAY, (w) => {
       w.i16(slot).u8(capacity(a.grade)).u8(a.relics.length);
       for (const relic of a.relics) w.i32(relic.id).i32(relic.skill).u8(Math.min(255, relic.level));
@@ -155,10 +204,13 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
 
   // Place-in-frame (op 4): previews the next operation and its cost/rate for the given kind.
   function place(ws, kind, id, slot) {
-    const r = ws.role, a = init(r);
+    const r = ws.role, a = at(r, id, slot), item = itemAt(r, id, slot);
     if (kind === KIND.AMULET || kind === KIND.THANLONG) {
       if (!AMULET_IDS.has(id)) return query(ws, kind, false);
       const grade = a.grade;
+      if (kind === KIND.THANLONG && item)
+        return query(ws, kind, id === THANH_LONG, { id, cost: 0, need: 0, rate: 100, next: THAN_LONG, slot });
+      if (item && grade >= THANH_LONG_GRADE) return query(ws, kind, false);
       if (kind === KIND.THANLONG)
         return query(ws, kind, grade >= MAX_GRADE && !a.legend, { id, cost: 0, need: 0, rate: 100, next: id, slot });
       if (grade < 1 || grade >= MAX_GRADE) return query(ws, kind, false);
@@ -171,7 +223,7 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
     // Relic ops operate on a Xá Lợi item in the bag.
     const it = slotOf(r, slot);
     if (!it || it.id !== id || !RELIC_IDS.has(id)) return query(ws, kind, false);
-    relicSkill(it);
+    if (!it.amuletSkill) { relicSkill(it); save(); inventory?.snapshot?.(ws); }
     const grade = RELIC_IDS.get(id);
     if (kind === KIND.RESET)
       return query(ws, kind, true, { id, cost: rules.relicReset.copper, need: rules.relicReset.daTinhLuyen, rate: rules.relicReset.rate, next: id, slot });
@@ -183,23 +235,25 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
     });
   }
 
-  function advanceAmulet(ws) {
-    const r = ws.role, a = init(r);
+  function advanceAmulet(ws, id, slot) {
+    const r = ws.role, item = itemAt(r, id, slot), a = item ? itemState(item) : init(r);
     if (a.grade < 1) return refuse(ws, KIND.AMULET, "Hãy đeo Hộ Thân Phù trước khi thăng cấp.");
     if (a.grade >= MAX_GRADE) return refuse(ws, KIND.AMULET, "Hộ Thân Phù đã đạt cấp cao nhất.");
+    if (item && a.grade >= THANH_LONG_GRADE) return refuse(ws, KIND.AMULET, "Thánh Long Phù chỉ lên cấp được bằng Luyện Thần Long.");
     const step = rules.amuletAdvance, grade = a.grade;
+    if ((r.copper || 0) < (step.copper[grade] | 0)) return refuse(ws, KIND.AMULET, "Không đủ đồng.");
     const err = takeItems(r, [[MAT.tuLinhChau, step.need[grade] | 0]]);
     if (err) return refuse(ws, KIND.AMULET, err);
-    if ((r.copper || 0) < (step.copper[grade] | 0)) return refuse(ws, KIND.AMULET, "Không đủ đồng.");
     r.copper -= step.copper[grade] | 0;
     const rate = Math.min(100, (step.rate[grade] | 0) + a.luck);
     if (random() * 100 < rate) {
       a.grade = grade + 1; a.luck = 0;
+      if (item) itemState(item);
       notice(ws, "Hộ Thân Phù thăng cấp thành " + a.grade + ".");
-      result(ws, KIND.AMULET, true);
+      result(ws, KIND.AMULET, true, item ? slot : 0);
     } else {
       a.luck = Math.min(step.luckCap, a.luck + step.luckGain);
-      result(ws, KIND.AMULET, false);
+      result(ws, KIND.AMULET, false, item ? slot : 0);
     }
     changed(ws);
   }
@@ -210,20 +264,16 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
     if (grade >= RELICS.length) return refuse(ws, KIND.RELIC, "Xá Lợi Tử đã đạt cấp cao nhất.");
     const step = rules.relicAdvance, skill = relicSkill(it);
     if ((r.copper || 0) < (step.copper[grade] | 0)) return refuse(ws, KIND.RELIC, "Không đủ đồng.");
-    const err = takeItems(r, [[MAT.tuLinhChau, step.need[grade] | 0], [id, 1]]);
+    const err = takeItems(r, [[MAT.tuLinhChau, step.need[grade] | 0]]);
     if (err) return refuse(ws, KIND.RELIC, err);
     r.copper -= step.copper[grade] | 0;
     if (random() * 100 < (step.rate[grade] | 0)) {
-      const nextId = RELIC_BY_GRADE.get(grade + 1);
-      inventory.grant(r, nextId, 1);
-      // Relics are stack:1, so the grant lands in its own slot; carry the reroll type up with it.
-      const gained = bag(r).filter((x) => x.id === nextId).sort((x, y) => y.slot - x.slot)[0];
-      if (gained) gained.amuletSkill = skill;
+      // Relics are stack:1, so the very item in the frame changes, võ công and slot kept.
+      it.id = RELIC_BY_GRADE.get(grade + 1); it.amuletSkill = skill;
       notice(ws, "Xá Lợi Tử thăng cấp thành " + (grade + 1) + ".");
-      result(ws, KIND.RELIC, true);
+      result(ws, KIND.RELIC, true, slot);
     } else {
-      inventory.grant(r, id, 1); // a miss returns the Xá Lợi; only the material is spent
-      result(ws, KIND.RELIC, false);
+      result(ws, KIND.RELIC, false, slot); // a miss keeps the Xá Lợi; only the material is spent
     }
     changed(ws);
   }
@@ -243,12 +293,21 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
       while (next === it.amuletSkill && SKILLS.length > 1 && guard++ < 20) next = randomSkill(random);
       it.amuletSkill = next;
       notice(ws, "Tái tạo võ công Xá Lợi Tử thành " + skillName(next) + ".");
-      result(ws, KIND.RESET, true);
-    } else result(ws, KIND.RESET, false);
+      result(ws, KIND.RESET, true, slot);
+    } else result(ws, KIND.RESET, false, slot);
     changed(ws);
   }
-  function refineThanLong(ws) {
-    const r = ws.role, a = init(r);
+  function refineThanLong(ws, id, slot) {
+    const r = ws.role, item = itemAt(r, id, slot), a = item ? itemState(item) : init(r);
+    if (item) {
+      // The panel turns a Thánh Long Phù (grade 5) with five top Xá Lợi into the Thần Long Phù it shows.
+      if (item.id !== THANH_LONG) return refuse(ws, KIND.THANLONG, "Chỉ Thánh Long Phù (cấp 5) mới luyện được Thần Long Phù.");
+      if (a.relics.filter((x) => x.level >= RELICS.length).length < 5) return refuse(ws, KIND.THANLONG, "Cần khảm đủ 5 Xá Lợi Tử cấp " + RELICS.length + ".");
+      a.grade = AMULET_IDS.get(THAN_LONG); a.luck = 0; itemState(item);
+      notice(ws, "Đã luyện thành Thần Long Phù.");
+      result(ws, KIND.THANLONG, true, slot);
+      return changed(ws);
+    }
     if (a.grade < MAX_GRADE) return refuse(ws, KIND.THANLONG, "Chỉ Thần Long Phù (cấp cao nhất) mới luyện được.");
     if (a.legend) return refuse(ws, KIND.THANLONG, "Thần Long Phù đã luyện truyền thuyết.");
     // "Thánh Long Phù khảm đủ 5 Xá Lợi (loại 10) mới có thể tạo ra hộ phù cấp cao nhất".
@@ -265,26 +324,27 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
   }
 
   function embed(ws, amuletId, amuletSlot, relicId, relicSlot) {
-    const r = ws.role, a = init(r);
+    const r = ws.role, a = at(r, amuletId, amuletSlot);
     if (a.grade <= 0) return notice(ws, "Chưa có Hộ Thân Phù để khảm.");
     if (a.relics.length >= capacity(a.grade)) return notice(ws, "Hộ Thân Phù đã khảm đủ Xá Lợi Tử.");
     const it = slotOf(r, relicSlot);
     if (!it || it.id !== relicId || !RELIC_IDS.has(relicId)) return notice(ws, "Vật phẩm này không phải Xá Lợi.");
     const skill = relicSkill(it);
     if (a.relics.some((x) => x.skill === skill)) return notice(ws, "Chỉ khảm Xá Lợi tăng loại võ công khác nhau.");
-    if (takeItems(r, [[relicId, 1]])) return notice(ws, "Vật phẩm này không phải Xá Lợi.");
+    if (--it.count <= 0) r.inventory.slots.splice(r.inventory.slots.indexOf(it), 1); // the one dropped, not its twin
     a.relics.push({ id: relicId, skill, level: RELIC_IDS.get(relicId) });
     changed(ws);
-    inlay(ws, amuletSlot);
+    inlay(ws, amuletSlot, amuletId);
   }
   function remove(ws, amuletId, amuletSlot, index) {
-    const r = ws.role, a = init(r);
+    const r = ws.role, a = at(r, amuletId, amuletSlot);
     if (index < 0 || index >= a.relics.length) return;
     const relic = a.relics[index];
-    if (!inventory.grant(r, relic.id, 1)) return notice(ws, "Túi đồ đã đầy.");
+    const back = { id: relic.id, count: 1, amuletSkill: relic.skill };
+    if (!(inventory.receive ? inventory.receive(r, [back]) : inventory.grant(r, relic.id, 1))) return notice(ws, "Túi đồ đã đầy.");
     a.relics.splice(index, 1);
     changed(ws);
-    inlay(ws, amuletSlot);
+    inlay(ws, amuletSlot, amuletId);
   }
 
   function handle(ws, id, b) {
@@ -295,7 +355,7 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
     init(ws.role);
     if (op === OP.QUERY) {
       if (b.length !== 7) throw Error("amulet packet length");
-      inlay(ws, b.readInt16BE(5));
+      inlay(ws, b.readInt16BE(5), b.readInt32BE(1));
     } else if (op === OP.EMBED) {
       if (b.length !== 13) throw Error("amulet packet length");
       embed(ws, b.readInt32BE(1), b.readInt16BE(5), b.readInt32BE(7), b.readInt16BE(11));
@@ -308,10 +368,10 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
     } else if (op === OP.PERFORM) {
       if (b.length !== 10) throw Error("amulet packet length");
       const kind = b[1], itemId = b.readInt32BE(2), slot = b.readInt16BE(6), luck = b.readInt16BE(8);
-      if (kind === KIND.AMULET) advanceAmulet(ws);
+      if (kind === KIND.AMULET) advanceAmulet(ws, itemId, slot);
       else if (kind === KIND.RELIC) advanceRelic(ws, itemId, slot);
       else if (kind === KIND.RESET) resetRelic(ws, itemId, slot, luck);
-      else if (kind === KIND.THANLONG) refineThanLong(ws);
+      else if (kind === KIND.THANLONG) refineThanLong(ws, itemId, slot);
     }
     return true;
   }
@@ -343,6 +403,8 @@ module.exports = function createAmulet({ send, save, inventory, onChange = () =>
 module.exports.init = init;
 module.exports.add = add;
 module.exports.skillLevels = skillLevels;
+module.exports.skillBonus = skillBonus;
+module.exports.record = record;
 module.exports.items = items;
 module.exports.AMULETS = AMULETS;
 module.exports.RELICS = RELICS;

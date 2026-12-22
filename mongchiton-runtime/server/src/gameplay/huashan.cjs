@@ -272,9 +272,11 @@ module.exports = ({send,clients,roles,save,world,transfer=()=>false,guildOf,earn
     }
     return null;
   }
+  const alive = ws => (ws.role.combat?.hp ?? 1) > 0;
   function pull(ws,objectId) {
     if (!inside(ws)) return;
     const s = swords.find(v=>v.entityId===objectId);
+    if (!alive(ws)) return;
     const e = s && session.ground.get(s.type);
     if (!s || !e) {notice(ws,'Hiên Viên Kiếm này đang có người giữ.');return;}
     if (cheb(ws.role.x,ws.role.y,e.x,e.y) > PULL_RANGE) {notice(ws,'Hãy tới gần Hiên Viên Kiếm hơn.');return;}
@@ -318,6 +320,7 @@ module.exports = ({send,clients,roles,save,world,transfer=()=>false,guildOf,earn
   function fire(ws,c,x,y) {
     const refuse = text => send(ws,S.cannonResult,w=>w.u8(0).str(text));
     if (!inside(ws)) return refuse('Chỉ dùng được pháo trong Luận Kiếm Đài.');
+    if (!alive(ws)) return refuse('Nhân vật đã tử vong.');
     if (cheb(ws.role.x,ws.role.y,c.x,c.y) > CANNON_RANGE) return refuse('Hãy đứng cạnh pháo rồi khai hoả.');
     const a = st(ws.role);
     if ((a.ammo[c.ammo]||0) < 1) return refuse('Hết đạn, hãy mua thêm.');
@@ -333,7 +336,7 @@ module.exports = ({send,clients,roles,save,world,transfer=()=>false,guildOf,earn
     const tx = Math.max(0,Math.min(data.w-1,x+off(c.miss))),ty = Math.max(0,Math.min(data.h-1,y+off(c.miss)));
     const hits = [],dead = [];
     for (const peer of session.inside) {
-      if (peer === ws || !online(peer)) continue;
+      if (peer === ws || !online(peer) || !alive(peer)) continue;
       if (cheb(peer.role.x,peer.role.y,tx,ty) > c.scope) continue;
       const amount = Math.max(1,Math.floor(hpMax(peer)*c.damage/100));
       const died = hurt ? hurt(ws,peer,amount) : false;
@@ -366,7 +369,7 @@ module.exports = ({send,clients,roles,save,world,transfer=()=>false,guildOf,earn
       if (p.until > t) continue;
       session.pulls.delete(ws);
       const s = swordOf(p.type),e = s && session.ground.get(s.type);
-      if (!e || cheb(ws.role.x,ws.role.y,e.x,e.y) > PULL_RANGE) {lock(ws,false);continue;}
+      if (!e || !alive(ws) || cheb(ws.role.x,ws.role.y,e.x,e.y) > PULL_RANGE) {lock(ws,false);continue;}
       take(ws,s);
     }
     // Holders carry their sword, so the HUD marker follows them.
@@ -379,7 +382,14 @@ module.exports = ({send,clients,roles,save,world,transfer=()=>false,guildOf,earn
       session.paid.set(ws,paid+seconds*1000);
       const own = swordHeldBy(ws);
       const exp = perSecond(ws)*seconds;
-      const gain = {exp,prestige:own?Math.floor(cfg.holdPrestigePerMinute*seconds/60):0};
+      // The step pays a second or so at a time, so the per-minute prestige is carried between steps.
+      let prestige = 0;
+      if (own) {
+        const h = session.held.get(own.type);
+        h.prestige = (h.prestige||0)+cfg.holdPrestigePerMinute*seconds/60;
+        prestige = Math.floor(h.prestige+1e-9);h.prestige -= prestige;
+      }
+      const gain = {exp,prestige};
       pay(ws.role,gain);
       // Community-sourced: holding a sword, not killing, is what accrues the accumulated score.
       if (own) st(ws.role).score += own.score*seconds;
@@ -481,6 +491,7 @@ module.exports = ({send,clients,roles,save,world,transfer=()=>false,guildOf,earn
       // Captured: "Đánh bại người chơi khác được điểm Danh vọng" (hslk.json rules canvas).
       a.score += cfg.killScore;
       pay(killer.role,{exp:0,prestige:cfg.killPrestige});
+      if (session.pulls.delete(victim)) lock(victim,false);
       const held = swordHeldBy(victim);
       if (held) {
         drop(held,victim.role.x,victim.role.y);

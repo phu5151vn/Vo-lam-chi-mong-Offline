@@ -97,7 +97,13 @@ function createAuto({
   needsHealing = () => false,
   supply = () => {},
   loot = () => false,
+  costOf = () => 10,
+  comeback = () => {},
 }) {
+  // These four only weaken players: against a monster the cast is spent for nothing.
+  const AGAINST_PLAYERS = new Set([52002, 52003, 52004, 52005]);
+  const SKIP_MS = 30000; // how long a target nobody could walk to is left alone
+  const affordable = (ws, id) => mana(ws) >= costOf(ws.role, id);
   const byId = new Map(definitions.map((d) => [d.id, d]));
   function config(ws) {
     return (ws.role.autoConfig ||= defaults());
@@ -191,7 +197,9 @@ function createAuto({
       r.scene !== a.scene ||
       t >= a.deadline
     ) {
+      const over = ws.ready && ws.readyState === 1 && r.scene === a.scene;
       stop(ws);
+      if (over && config(ws).isAfkOverComeback) comeback(ws);
       return;
     }
     if (a.paused || t < a.next) return;
@@ -213,9 +221,10 @@ function createAuto({
         t < (r.combat?.castUntil || 0) ||
         t < (r.combat?.cooldowns?.[id] || 0) ||
         t < (r.combat?.buffs?.[id]?.until || 0) ||
-        mana(ws) < 10
+        !affordable(ws, +id)
       )
         continue;
+      if (rule.kind === "guard") continue; // Thủ Hộ is refused until the spouse revive exists
       if (rule.kind === "heal" && !needsHealing(ws)) continue;
       let b = Buffer.alloc(8);
       b.writeInt32BE(+id);
@@ -226,7 +235,8 @@ function createAuto({
     }
     let list = targets(ws)
       .filter(
-        (d) => d.hp > 0 && distance(a.x, a.y, d.x, d.y) <= c.afkRangeCount,
+        (d) => d.hp > 0 && distance(a.x, a.y, d.x, d.y) <= c.afkRangeCount &&
+          !(a.skip?.[d.id] > t),
       )
       .sort(
         (d, e) => distance(r.x, r.y, d.x, d.y) - distance(r.x, r.y, e.x, e.y),
@@ -239,6 +249,8 @@ function createAuto({
     }
     if (a.target !== target.id) {
       a.target = target.id;
+      a.moves = 0;
+      a.moveUntil = 0;
       send(ws, 1134, (w) => w.u32(target.id));
     }
     let skills = c.charSkill
@@ -247,17 +259,18 @@ function createAuto({
           .map(Number)
           .filter(
             (id) =>
-              eligible(ws, id) && (c.isAutoUseAllSKill || r.known[id].slot > 0),
+              eligible(ws, id) && !AGAINST_PLAYERS.has(id) && (c.isAutoUseAllSKill || r.known[id].slot > 0),
           )
           .sort((x, y) => (r.known[x].slot || 99) - (r.known[y].slot || 99));
-    if (!c.charSkill && !skills.includes(50000)) skills.push(50000);
+    // The basic attack fills in, also for a chosen skill there is no mana for.
+    if ((!c.charSkill || !affordable(ws, c.charSkill)) && !skills.includes(50000)) skills.push(50000);
     let id, nextCursor;
     for (let i = 0; i < skills.length; i++) {
       let candidate = skills[(a.cursor + i) % skills.length];
       if (
         eligible(ws, candidate) &&
         t >= (ws.role.combat?.cooldowns?.[candidate] || 0) &&
-        (candidate === 50000 || mana(ws) >= 10)
+        (candidate === 50000 || affordable(ws, candidate))
       ) {
         id = candidate;
         nextCursor = (a.cursor + i + 1) % skills.length;
@@ -266,7 +279,7 @@ function createAuto({
     }
     if (!id) {
       const readyAt = skills.filter(candidate => eligible(ws, candidate) &&
-        (candidate === 50000 || mana(ws) >= 10))
+        (candidate === 50000 || affordable(ws, candidate)))
         .map(candidate => r.combat?.cooldowns?.[candidate] || 0)
         .filter(until => until > t);
       a.next = readyAt.length ? Math.min(...readyAt) : t + 250;
@@ -277,10 +290,15 @@ function createAuto({
     if (distance(r.x, r.y, target.x, target.y) > range) {
       if (t < (a.moveUntil || 0)) return;
       if (a.moves >= 5) {
-        stop(ws);
-        send(ws, 112, (w) =>
-          w.u8(1).str("Không tìm được đường tới mục tiêu tự đánh."),
-        );
+        // Leave this one alone for a while and try the next; stop only when none can be reached.
+        (a.skip ||= {})[target.id] = t + SKIP_MS;
+        a.target = 0;
+        if (list.length <= 1) {
+          stop(ws);
+          send(ws, 112, (w) =>
+            w.u8(1).str("Không tìm được đường tới mục tiêu tự đánh."),
+          );
+        }
         return;
       }
       a.moves = (a.moves || 0) + 1;

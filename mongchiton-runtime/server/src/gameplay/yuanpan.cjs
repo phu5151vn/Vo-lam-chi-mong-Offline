@@ -79,7 +79,9 @@ module.exports = function createYuanpan({ send, save = () => {}, grant = () => f
     if (!y.waiting || y.o < 0 || y.o >= WHEEL.length) { send(ws, S_CLAIM, (w) => w.u8(0).i32(0)); return; }
     const prize = WHEEL[y.o];
     const given = grant(r, prize.itemId, 1);
-    if (given) y.owned[prize.itemId] = true;
+    // A full bag keeps the prize waiting on the wheel.
+    if (!given) { notice(ws, 'Túi đồ đã đầy.'); send(ws, S_CLAIM, (w) => w.u8(0).i32(0)); return; }
+    y.owned[prize.itemId] = true;
     y.waiting = false; y.o = -1;
     save();
     send(ws, S_CLAIM, (w) => w.u8(given ? 1 : 0).i32(0));

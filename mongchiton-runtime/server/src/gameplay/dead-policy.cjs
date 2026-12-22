@@ -21,7 +21,9 @@
 //   1120 auto-battle toggle               (auto)
 // A dead player legitimately NEVER sends any of these (the client stops combat/movement on death),
 // so rejecting them breaks no real flow.
-const MUTATIONS = new Set([3, 6, 200, 351, 819, 1120, 2080, 10051, 10061]);
+//   301 NPC transfer, 651/654 dungeon entry and gates, 897 Song Phi,
+//   2602/2603/2605/2606 Hoa Sơn entry, sword pull and cannon (leaving the place or acting in it)
+const MUTATIONS = new Set([3, 6, 200, 301, 351, 651, 654, 819, 897, 1120, 2080, 2602, 2603, 2605, 2606, 10051, 10061]);
 const DEAD_NOTICE = "Nhân vật đã tử vong, hãy hồi sinh trước khi hành động.";
 
 module.exports = ({ send, now = () => Date.now(), throttleMs = 1500 } = {}) => {

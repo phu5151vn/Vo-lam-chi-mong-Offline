@@ -35,6 +35,8 @@ module.exports = function shouji({ send, save, inventory, onPoints, random = Mat
   const bagCount = (r, id) => (r.inventory?.slots || []).filter(it => it.slot >= 100 && it.id === id).reduce((n, it) => n + it.count, 0);
   function list(ws) {
     const rows = Object.entries(book(ws.role).sets);
+    // The album shows every collectible, owned or not, and never asks for a missing definition.
+    inventory.held?.(ws, DATA.sets.flatMap(set => set.goods));
     send(ws, 1101, w => {
       w.u8(rows.length);
       for (const [id, e] of rows) {

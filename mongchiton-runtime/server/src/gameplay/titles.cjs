@@ -53,11 +53,14 @@ module.exports=({send,roles,clients,save})=>{
   function owned(r){return definitions.filter(d=>winners.get(d.id).has(r.id));}
   function visible(r){const s=state(r);return s.showAll?owned(r).filter(d=>!s.hidden.includes(d.id)).map(d=>d.id):[];}
   function list(ws){const s=state(ws.role);send(ws,586,w=>{w.u8(s.showAll?1:0).u16(definitions.length);for(const d of definitions)w.i32(d.id).u8(winners.get(d.id).has(ws.role.id)?1:0).u8(!s.hidden.includes(d.id)?1:0).i32(0);});}
-  function heads(ws){const rows=roles().filter(r=>r.scene===ws.role.scene);send(ws,587,w=>{w.u16(rows.length);for(const r of rows){const ids=visible(r);w.u32(r.id).i32(0).str('').u8(ids.length);for(const id of ids)w.i32(id);}});}
+  // Only characters standing in the same place now: every saved role of a busy scene overflows the frame.
+  const place=ws=>ws.entity?.place??ws.role.scene;
+  const present=ws=>[...clients].filter(p=>p.role&&p.ready&&p.role.scene===ws.role.scene&&place(p)===place(ws)).map(p=>p.role);
+  function heads(ws){const rows=present(ws);send(ws,587,w=>{w.u16(rows.length);for(const r of rows){const ids=visible(r);w.u32(r.id).i32(0).str('').u8(ids.length);for(const id of ids)w.i32(id);}});}
   function sync(){
     refresh();
     for(const ws of clients)if(ws.role&&ws.ready){
-      const fingerprint=JSON.stringify([definitions.map(d=>[...winners.get(d.id)]),state(ws.role),roles().filter(r=>r.scene===ws.role.scene).map(r=>[r.id,visible(r)])]);
+      const fingerprint=JSON.stringify([definitions.map(d=>[...winners.get(d.id)]),state(ws.role),present(ws).map(r=>[r.id,visible(r)])]);
       if(snapshots.get(ws)!==fingerprint){snapshots.set(ws,fingerprint);list(ws);heads(ws);}
     }
   }

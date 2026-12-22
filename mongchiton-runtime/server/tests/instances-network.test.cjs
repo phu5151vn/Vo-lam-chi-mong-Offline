@@ -73,6 +73,8 @@ test('a new multi-floor chain (Tàng Kinh Các) enters over the wire: HUD, borro
   await once(child.stdout,'data');
   const a=await connect('a',100001),b=await connect('b',100002);
   await ready(a,20002);await ready(b,20002);
+  // Both stand in Tương Dương first: wait for that sight of each other, or it lands after the clear below.
+  await until(()=>a.messages.some(m=>id(m)===103&&m.readUInt32BE(8)===100002));
   a.messages.length=0;enter(a);await ready(a,20231);
   // HUD (S675) names instance 115; the first floor borrows Chiến Trường monsters, so its gate is closed (S678 flag 0).
   await until(()=>a.messages.some(m=>id(m)===675)&&a.messages.some(m=>id(m)===678));

@@ -72,7 +72,7 @@ const fullRole = () => ({
   id: 1, name: 'Hiệp Khách', level: 65, party: 1, copper: 500000,
   welfare: { online: { loginTotal: 12 } },
   wedding: { spouse: 2 },
-  inventory: { slots: [{ id: 100, slot: 0, stars: [6, 2] }] },
+  inventory: { slots: [{ id: 101101, slot: 1, stars: [1, 1, 1, 1, 1, 1] }, { id: 103111, slot: 3, stars: [1, 1] }] },
 });
 
 // ---------------------------------------------------------------------------------------------------

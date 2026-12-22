@@ -44,9 +44,15 @@ const SAME = 1, LAST = 2, PENDING = 1, MAILED = 2;
 // always 0, never auto-completes — which is how rows needing counters the engine does not track yet
 // (first-kill tutorials, escort/treasure/siege counts, equipment-set bonuses, mount bone tiers)
 // stay dormant. Those are still obtainable by the admin "grant achievement" action.
-const equipped = r => (r.equipment?.slots || r.equip?.slots || r.inventory?.slots || []).filter(it => it && it.slot !== undefined);
-const maxStars = r => equipped(r).reduce(
-  (best, it) => Math.max(best, Array.isArray(it.stars) ? it.stars.reduce((a, b) => Math.max(a, b || 0), 0) : 0), 0);
+// `stars` holds one entry per star (1 = lit), so the level is how many are lit. Worn slot 1/2 = weapons.
+const starsWorn = (r, weapon) => (r.inventory?.slots || [])
+  .filter(it => it && it.slot > 0 && it.slot < 100 && (it.slot <= 2) === weapon)
+  .reduce((best, it) => Math.max(best, Array.isArray(it.stars) ? it.stars.filter(Boolean).length : 0), 0);
+// A guild is stored on its leader's role; every member reads it from there.
+const guildMember = (r, ctx) => {
+  for (const o of ctx?.roles?.() || [r]) { const m = o.guildData?.members?.find(m => m.id === r.id); if (m) return m; }
+  return null;
+};
 const CONDITIONS = {
   // kind 0 — online / login (approximate from welfare + tracked online seconds).
   1:  (r) => Math.floor((r.achievements?.onlineSeconds || 0) / 60),   // phút online
@@ -54,12 +60,12 @@ const CONDITIONS = {
   3:  (r) => Math.floor((r.achievements?.onlineSeconds || 0) / 3600), // giờ online
   // kind 1 — social / wealth / quest-count milestones with real backing state.
   8:  (r) => (r.friends?.length || r.social?.friends?.length || 0),   // số hảo hữu
-  10: (r) => (r.guildData ? 1 : 0),                                   // lập/gia nhập bang
-  26: (r) => (r.guildData?.members?.find(m => m.id === r.id)?.gong || 0), // cống hiến bang
+  10: (r, ctx) => (guildMember(r, ctx) ? 1 : 0),                                   // lập/gia nhập bang
+  26: (r, ctx) => (guildMember(r, ctx)?.gong || 0), // cống hiến bang
   27: (r) => r.copper || 0,                                           // tài phú (đồng)
   28: (r) => Object.keys(r.tasks?.completed || {}).length,           // số nhiệm vụ hoàn thành
   63: (r) => (r.wedding?.spouse ? 1 : 0),                            // đã kết hôn
-  64: (r) => (r.wedding?.intimacy || r.wedding?.affinity || 0),      // độ thân mật phu thê
+  64: (r) => (r.wedding?.spouse && r.wedding.favor || 0),      // độ thân mật phu thê
   // kind 2 — level & cultivation.
   30: (r) => r.level || 1,                                           // cấp nhân vật
   32: (r) => (r.meridian?.process || []).filter((id, i) => id === (i + 1) * 100 + 1).length, // số mạch thông
@@ -68,8 +74,8 @@ const CONDITIONS = {
   61: (r) => r.weapon?.hidden?.kills || 0,                           // quái bị ám khí hạ
   62: (r) => r.weapon?.hidden?.pvpKills || 0,                        // người chơi bị ám khí hạ
   // kind 3 — equipment strengthening (max stars on an equipped piece).
-  33: (r) => maxStars(r),                                            // cường hóa vũ khí/trang bị (sao)
-  34: (r) => maxStars(r),
+  33: (r) => starsWorn(r, true),                                     // cường hóa vũ khí (sao)
+  34: (r) => starsWorn(r, false),                                    // cường hóa y phục (sao)
   // Everything else (first-time tutorials 5/6/7/9/11/13/14; escort 16; dungeons 17/18/19/29/69/70;
   // formations 25; treasure 15; jumps 20/21; mounts 22/23/24/45–55/71–74; sets 35/38/41; gems 42/43;
   // reroll 36/37; combine 39/40; kungfu tier 31; true-dragon 65; PvP/war 56/57/58/59/60/66/67)
@@ -119,7 +125,7 @@ function loadCatalog() {
 
 // `catalog` may be injected (an array of raw rows) to run over a fixed catalog in tests; otherwise the
 // shipped catalog is loaded from disk.
-module.exports = ({ send, roles, clients, save, grant, notice, catalog: injected }) => {
+module.exports = ({ send, roles, clients, save, grant, notice, onGrant = () => {}, catalog: injected }) => {
   const { rows: catalog, source } = injected ? { rows: normalise(injected), source: 'injected' } : loadCatalog();
   const byId = new Map(catalog.map(r => [r.id, r]));
   const maxPoints = catalog.reduce((s, r) => s + r.point, 0);
@@ -205,6 +211,7 @@ module.exports = ({ send, roles, clients, save, grant, notice, catalog: injected
     const ok = !!row && claimable(r, row, s) && grant(r, row.goodId, rewardQty(row));
     if (ok) {
       s.claimed.push(achieveId);
+      onGrant(ws);
       save();
       notice(ws, `Đã nhận thưởng thành tựu: ${row.goodName || row.name}`);
     } else if (row && s.completed.includes(achieveId) && s.claimed.includes(achieveId)) {

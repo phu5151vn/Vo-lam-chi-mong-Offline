@@ -125,6 +125,9 @@ so none of this is dormant-for-the-mirror code.
 
 ## Flows `equip-upgrade.cjs` implements
 
+`rate` in S720 is a whole percentage: the client prints it followed by "%". The data file keeps rates in
+1/100 %, so `sendInfo` divides by 100. The same holds for the engrave op in `tuteng.cjs`.
+
 1. **C700 Info** `u8 op · i16 slot · i32 extra` → **S720** with the op's `rate`, copper `cost`,
    `material`, `count`, `reward 0` and `extra` = the item's current level. Ops 1/3/15/17 and the gem
    op 11 are answered; op 14 belongs to `tuteng.cjs` (which runs first), every other op falls through.
@@ -143,7 +146,12 @@ so none of this is dormant-for-the-mirror code.
 5. **C710 GemInlay** `i16 slot · i32 equipId · i16 gemBagSlot · i32 gemId` → consume one gem from the bag, append
    `{id,type,val}` to `gems` (next free socket), **S722** `ok 1` (free, 100%, per the captured panel
    text "Khảm/ Tách đá quý không mất đồng và Chân khí"). **C711 GemRemove** `i16 slot · i32 equipId ·
-   u8 socket` → drop that socket, return the gem to the bag.
+   u8 socket` → return the gem to the bag, then clear the socket. With a full bag the gem stays put.
+6. **Tiến giới** (level-100 gear to its level-120 counterpart, item id + 100). **C716** `i32 itemId · i16 slot`
+   → **S727** `i32 itemId · i16 slot · u8 percent · i32 reward · i32 count`. **C1362** `i16 slot · u8 kind` →
+   **S1371** `i16 slot · u8 kind · item record`, the preview. **C717** with 9354 adds 25 % up to 75 %; then
+   with 9356 it completes. Needs 10 stars; stars, lines and gems are kept. **S728** `i32 itemId · i16 slot ·
+   u8 status`, where status 2 closes the panel. C717 with any other material is the levelled ascend above.
 
 The stat bonuses reach combat through `equip-upgrade.cjs bonuses(role)`, which `gameplay.cjs stats()`
 folds into the gear/passive sums the sheet (S380) and self-attr (S113) report, so the enhancement,
@@ -174,7 +182,7 @@ to a definition whose base stats are all 0 (no capture yet), by slot: weapons (1
 
 Failure scheme: below `safeLevel 6` a failure keeps the level; from +6 up a failure drops one level,
 unless a **Hồn Phù (1006)** is held, which is consumed to hold the level. **Đá May Mắn (1011)** raises
-the rate by +500 per crystal (C701 `extra` = how many to spend, capped at 10).
+the rate by +300 (3 %, the figure the client shows) per crystal (C701 `extra` = how many to spend, capped at 10).
 
 **Tẩy luyện**: Đá Tinh Luyện (1003) + 50 000 đồng; rolls 2-5 lines of random types (5 so Bùa May Mắn, which needs five lines of one type, can be reached; see luckycard.cjs) with values scaled
 by the item's `limitGrade`. 100% produces a result (no destroy); the player keeps new or old via the
@@ -193,7 +201,8 @@ The server consumes only **real catalog item ids**. Two captured ids are **absen
 catalog and are substituted (named in the data file):
 
 - reroll material **Tẩy Luyện Thạch (x.Wash 1002)** → **Đá Tinh Luyện (1003)**;
-- ascend irons **Thượng Cổ Huyền Thiết (9354) / Thần Thiết (9356)** → **Đá Huyền Tinh (9109)**.
+- the levelled ascend uses **Đá Huyền Tinh (9109)**; the irons 9354 and 9356 drive Tiến giới (flow 6) and
+  are sold in Tương Dương at a LOCAL price.
 
 Everything else (Đá Thăng Cấp 1004, Đá May Mắn 1011, Hồn Phù 1006, Đá Dưỡng Thiên 1021, gems
 6101-6106) is a real catalog id.

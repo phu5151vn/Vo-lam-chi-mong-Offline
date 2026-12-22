@@ -53,6 +53,8 @@ module.exports = function createVoice({
   clients,
   save,
   now = Date.now,
+  audience = null, // chat.cjs: who hears a channel (whole server, team, guild, nearby)
+  muted = () => false, // chat blacklist
 }) {
   // Reassembled clips kept for relay/playback: id -> { from, fromName, channel, flags, to, toName,
   // durMs, size, data, at }. Transient (never persisted on the role — too large).
@@ -103,13 +105,18 @@ module.exports = function createVoice({
     );
   }
 
-  // Deliver the notification to the channel's recipients, the same per-scene / per-place rule the
-  // text chat (app.cjs id 4) uses, or to a single whisper target. A recipient who muted the sender
+  // Deliver the notification to the channel's recipients, the same rule the text chat uses (chat.cjs
+  // `audience`; without it, everyone in the same place), or to a single whisper target. A recipient who muted the sender
   // is skipped.
   function broadcast(ws, c) {
     if (c.toName) {
       const target = online(c.toName);
-      if (target && target !== ws && !mutes(target).includes(c.from)) notify(target, c);
+      if (target && target !== ws && !mutes(target).includes(c.from) && !muted(target.role, c.from)) notify(target, c);
+      return;
+    }
+    if (audience) {
+      for (const peer of audience(ws, c.channel) || [])
+        if (peer !== ws && !mutes(peer).includes(c.from)) notify(peer, c);
       return;
     }
     const r = ws.role,

@@ -138,7 +138,7 @@ module.exports = function createThienPhu({ send, save = () => {} }) {
     if (info2 && t.talents.some((v) => v.id === id)) {
       const entry = { he: info2.he, id, state: 1, gia: 0, han: 0, dong: 0, khi: 0, tang: 0 };
       if (slot >= 0 && slot < t.inlay.length) t.inlay[slot] = entry;
-      else t.inlay.push(entry);
+      else if (t.inlay.length < 64) t.inlay.push(entry); // LOCAL cap: the original board size is unknown
       save();
     }
     inlayState(ws);
@@ -153,7 +153,7 @@ module.exports = function createThienPhu({ send, save = () => {} }) {
   function fuse(ws, ids) {
     const t = init(ws.role);
     let ok = false;
-    if (ids.length >= rules.fuse.need) {
+    if (ids.length >= rules.fuse.need && new Set(ids).size === ids.length) {
       const infos = ids.map(talentInfo);
       const he = infos[0] && infos[0].he;
       const allSame = infos.every((x) => x && x.he === he);

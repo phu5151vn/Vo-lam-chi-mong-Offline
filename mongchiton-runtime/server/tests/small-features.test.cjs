@@ -1,5 +1,5 @@
 // Over the wire, port 41895: Bó Hoa Hồng opens into 60 roses, the x2 / Võ Lâm Lệnh / Ảo Ảnh Phù buffs
-// apply, Loa Nhỏ (chat channel 6) spends a horn and reaches the whole server, and Thu Hương's rename
+// apply, Loa Nhỏ (C390 channel 6, as the client sends it) spends a horn and reaches the whole server, and Thu Hương's rename
 // (C2245) spends a Thẻ Đổi Tên, renames for observers, and refuses taken names and a second rename.
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');const {once}=require('node:events');
@@ -40,10 +40,10 @@ test('rose bouquet, item buffs, horn chat and rename',{timeout:60000},async()=>{
   assert.ok((await use(1102,101)).some(m=>m[0]===112&&/vẫn còn/.test(notice(m))),'x2 does not stack');
 
   // Horn: channel 6 reaches a player in another scene; a second message has no horn left.
-  c.msgs.length=0;a.ws.send(frame(4,Buffer.concat([Buffer.from([6]),str('xin chao')])));
+  c.msgs.length=0;a.ws.send(frame(390,Buffer.concat([Buffer.from([6]),str(''),str('xin chao')])));
   const heard=await until(()=>c.msgs.find(m=>m[0]===108),8000,'horn S108');
   assert.equal(heard[1][0],6);
-  a.msgs.length=0;a.ws.send(frame(4,Buffer.concat([Buffer.from([6]),str('lan nua')])));
+  a.msgs.length=0;a.ws.send(frame(390,Buffer.concat([Buffer.from([6]),str(''),str('lan nua')])));
   assert.match(notice(await until(()=>a.msgs.find(m=>m[0]===112),8000,'no horn')),/không có Loa Nhỏ/);
 
   // Rename: a taken name is refused, a good one renames for self and the observer, a second waits 24h.

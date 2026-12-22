@@ -2,7 +2,7 @@ const { test } = require("node:test"), assert = require("node:assert/strict");
 const { Writer } = require("../src/network/codec.cjs");
 const createPvp = require("../src/gameplay/pvp.cjs");
 
-function setup({ team = [], guilds = [] } = {}) {
+function setup({ team = [], guilds = [], ...extra } = {}) {
   const sent = [], notices = [], deaths = [];
   const scenes = new Map([[20003, { id: 20003, permitPvp: true }], [20002, { id: 20002, permitPvp: false }], [20009, { id: 20009 }]]);
   const peer = (id, name) => {
@@ -19,7 +19,7 @@ function setup({ team = [], guilds = [] } = {}) {
     world: { observers: e => [...clients].filter(p => p.role.scene === e.scene) },
     members: id => (team.includes(id) ? team : []),
     hp: r => r.combat.hp, maxHp: () => 1000, def: () => 100,
-    died: (ws, killer) => { deaths.push({ ws, killer }); ws.role.combat.hp = 0; }, refresh: () => {},
+    died: (ws, killer) => { deaths.push({ ws, killer }); ws.role.combat.hp = 0; }, refresh: () => {}, ...extra,
   });
   return { pvp, a, b, c, sent, notices, deaths };
 }
@@ -122,4 +122,23 @@ test("enemy list: C802 full list, C804 paged search, C803 delete", () => {
   pvp.handle(a, 0x323, new Writer().u32(2).bytes());
   assert.equal(sent.pop().id, 0x332);
   assert.deepEqual(a.role.pkEnemies, { 3: -1 });
+});
+
+test("a dodged blow does no damage and says so; warpaint cuts, ignores defence and reflects", () => {
+  const miss = setup({ roll: () => ({ miss: true, crit: false, multiplier: 0 }) });
+  assert.equal(miss.pvp.hit(miss.a, miss.b, 500, 50000), 0);
+  assert.equal(miss.b.role.combat.hp, 1000);
+  assert.ok(miss.sent.some(p => p.id === 109 && p.to === miss.b));
+  assert.equal(miss.pvp.hit(miss.a, miss.b, 100, 50000, { pure: true }), 100, "ám khí never misses");
+  const paint = r => ({ ignoreDefPct: r.id === 1 ? 100 : 0, reducePct: r.id === 2 ? 50 : 0, reflectPct: r.id === 2 ? 10 : 0 });
+  const p = setup({ paint, roll: () => ({ miss: false, crit: true, multiplier: 2 }) });
+  assert.equal(p.pvp.hit(p.a, p.b, 200, 50000), 200, "200 x2 crit, no defence, halved");
+  assert.equal(p.b.role.combat.hp, 800); assert.equal(p.a.role.combat.hp, 980, "a tenth comes back");
+});
+test("Liên Đấu decides by side, before team, guild and PK mode", () => {
+  let side = true; // true: opposite sides, false: the same side, null: no match
+  const { pvp, a, b } = setup({ team: [1, 2], arenaSide: () => side });
+  assert.equal(pvp.reason(a, b), "", "team mates on opposite sides fight");
+  side = false; assert.match(pvp.reason(a, b), /đồng đội trong Liên Đấu/);
+  side = null; assert.notEqual(pvp.reason(a, b), "", "outside a match the team rule is back");
 });

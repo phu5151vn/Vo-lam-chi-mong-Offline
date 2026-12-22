@@ -24,7 +24,7 @@ const S = { menu: 320, list: 670, ask: 671, status: 672, countdown: 673, fail: 6
 const MODE_LENH = 3, GUARDS = new Set([2456, 2457]);
 
 module.exports = function instances({ send, clients, save, world, scenes, collision, team = () => null,
-  actors = () => null, drop = () => {}, reward = () => 0, stop = () => {}, alive = () => true,
+  actors = () => null, drop = () => {}, reward = () => 0, refresh = () => {}, stop = () => {}, alive = () => true,
   data = catalog, now = () => Date.now() }) {
   // Only offer dungeons whose every floor scene is actually loaded, so a chain that lives in an
   // optional scene layer (e.g. Tàng Kinh Các, build 29ee050459b0) is dropped cleanly when absent.
@@ -340,6 +340,7 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     run.done = true; run.closeAt = now() + data.closeAfterClearSecs * 1000;
     for (const ws of inside(run)) {
       const levels = reward(ws.role, run.def.reward?.exp || 0, run.def.reward?.copper || 0);
+      refresh(ws);
       notice(ws, `Vượt phó bản ${run.def.name}: +${run.def.reward?.exp || 0} EXP, +${run.def.reward?.copper || 0} đồng.${levels ? ` Đạt cấp ${ws.role.level}!` : ''} Phó bản đóng sau ${data.closeAfterClearSecs} giây.`);
     }
     save();

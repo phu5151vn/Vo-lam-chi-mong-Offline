@@ -11,10 +11,14 @@ test('guild creation charges exactly once; permission, invitation consent and pe
  api.handle(b,459,body(w=>w.i32(1).u8(1)));assert.equal(roles[0].guildData.members.length,2);
  api.handle(b,464,body(w=>w.str('Hack')));assert.equal(roles[0].guildData.notice,'Thông báo');
  api.handle(c,459,body(w=>w.i32(1).u8(1)));assert.equal(roles[0].guildData.members.length,2);
- api.handle(a,462,body(w=>w.i32(2).u8(1)));assert.equal(roles[0].guildData.members.find(m=>m.id===2).rank,1);
+ api.handle(a,462,body(w=>w.i32(2).u8(1)));assert.equal(roles[0].guildData,undefined,'the guild moves to its new leader');assert.equal(roles[1].guildData.members.find(m=>m.id===2).rank,1);
  const restored=JSON.parse(JSON.stringify(roles)),second=create({...options,roles:()=>restored});second.login(b);assert.equal(packets.at(-2).id,475);assert.equal(packets.at(-2).b.readInt32BE(0),1);
- api.handle(a,460,Buffer.alloc(0));assert.equal(roles[0].guildData.members.length,1);
- api.handle(b,471,Buffer.alloc(0));assert.equal(roles[0].guildData,undefined);
+ api.handle(a,460,Buffer.alloc(0));assert.equal(roles[1].guildData.members.length,1);
+ // The founder, now guildless, founds another: the first guild survives and the ids differ.
+ roles[0].copper=2000000;roles[0].inventory.slots.push({slot:100,id:1209,count:1});
+ api.handle(a,1801,body(w=>w.str('Bang2').str('').str('CoHai').u8(1)));
+ assert.equal(roles[0].guildData.name,'Bang2');assert.equal(roles[1].guildData.members.length,1);assert.notEqual(roles[0].guildData.id,roles[1].guildData.id);
+ api.handle(b,471,Buffer.alloc(0));assert.equal(roles[1].guildData,undefined);assert.ok(roles[0].guildData);
 });
 test('guild applications, donations and malformed requests protect currency and membership',()=>{
  const {roles,peers,api}=fixture(),[a,b]=peers;api.handle(a,1801,createBody());

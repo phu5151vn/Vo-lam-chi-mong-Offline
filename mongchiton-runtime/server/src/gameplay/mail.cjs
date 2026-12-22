@@ -48,12 +48,14 @@ module.exports = function mail({ send, clients, roles, save, inventory, refresh 
     const list = sorted(ws.role), size = Math.max(1, Math.min(PER_PAGE, per || PER_PAGE));
     const pages = Math.max(1, Math.ceil(list.length / size)), at = Math.min(Math.max(1, n), pages);
     const rows = list.slice((at - 1) * size, at * size), c = counts(ws.role);
+    inventory.held?.(ws, rows.flatMap(m => m.items.slice(0, 1)));
     send(ws, S.Page, w => {
       w.u16(at).u16(pages).u16(c.total).u16(c.unread).u16(c.gifts).u8(rows.length);
       for (const m of rows) w.i32(m.id).u8(m.flags).str(m.from).str(m.title).u32(m.at).u32(m.exp).i32(m.items[0]?.id || 0);
     });
   }
   function detail(ws, m) {
+    inventory.held?.(ws, m.items);
     send(ws, S.Detail, w => {
       w.i32(m.id).u8(m.flags).str(m.from).str(m.title).str(m.body).u32(m.at).u32(m.exp)
         .f64(m.copper).i32(m.gold).i32(m.locked).f64(0).u8(m.got).u8(m.items.length);

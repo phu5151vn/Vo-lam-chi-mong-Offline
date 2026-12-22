@@ -132,8 +132,11 @@ test('stats(): worn base crit/dodge/mp/sp reach the sheet, and a full 12-piece s
 test('LOCAL shop rows put the level 80/100/120 base gear on sale in Tương Dương', { skip: !present }, () => {
   const { shops, localShops } = require('../src/data/shops.cjs');
   const local = localShops['20002'];
-  assert.equal(local.length, 84);
-  for (const id of local) { const d = defById.get(id); assert.ok(d && d.kind === 2 && [80, 100, 120].includes(d.limitGrade) && d.buyPrice > 0, `${id}`); }
+  // The rest of the list is priced by the file's own `prices` rows (materials nothing else gave).
+  const { prices } = require('../data/local-shop-items.json'), gear = local.filter(id => !prices[id]);
+  assert.equal(gear.length, 84);
+  for (const id of local.filter(id => prices[id])) assert.ok(defById.get(id) && prices[id] > 0, `${id}`);
+  for (const id of gear) { const d = defById.get(id); assert.ok(d && d.kind === 2 && [80, 100, 120].includes(d.limitGrade) && d.buyPrice > 0, `${id}`); }
   const merged = shops.get(20002), original = publisher.shops.get(20002);
   assert.deepEqual(merged.slice(0, original.length), original, 'the publisher list comes first, unchanged');
   assert.ok(local.every(id => merged.includes(id)));

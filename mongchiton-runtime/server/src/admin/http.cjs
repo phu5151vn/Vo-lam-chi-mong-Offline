@@ -236,7 +236,9 @@ module.exports = function createAdmin({
     if (String(b.confirmName ?? '').trim() !== r.name) throw new AdminError(`Hãy nhập đúng tên "${r.name}" để xác nhận xóa.`);
     const ws = online(r);
     if (ws) { notice(ws, 'Nhân vật đã bị quản trị viên xóa.'); kick(ws); }
-    // A guild lives on its founder's role, so deleting the founder would take the guild with it.
+    // A guild lives on its leader's role, so deleting the leader would take the guild with it.
+    require('../gameplay/guild.cjs').rehome(roles());
+    for (const v of roles()) if (v.guildData?.applies) v.guildData.applies = v.guildData.applies.filter(a => a.id !== r.id);
     const own = roles().map(v => v.guildData).filter(Boolean).find(g => g.members.some(m => m.id === r.id));
     const founder = !!r.guildData;
     if (own) {

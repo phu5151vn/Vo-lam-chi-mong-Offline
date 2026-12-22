@@ -14,7 +14,9 @@ const PENDING = 0, AGREED = 1, REFUSED = 2;       // Confirm roster `state`, cli
 const SLOT_FIRST = 400, SLOT_LAST = 429;          // cross-server bag slots, client `ut()`
 const TO_BAG = 2, TO_CROSS = 6;                   // C910 destinations, client $t / ct
 const ARENA_SCENE = 20215;                        // the 3v3 floor (client Yt); 20222 (Dt) is the flag battlefield
+const HOME_SCENE = 20002;                         // Tương Dương, when the way back is unknown
 const MIN_LEVEL = 20;                             // client Nf.arena
+const ENTER_GRACE_MS = 10000;                     // how long a player who cannot be moved is waited for
 const CONFIRM_MS = 15000;                         // the ConfirmPanel's own 15 s countdown
 const ZHENQI_MAX = 32767;                         // S934 writes chân khí as i16
 // Daily open hours as minutes of day, from arena.json `#LienDauGio`
@@ -53,8 +55,8 @@ const openAt = t => {const d = new Date(t),m = d.getHours()*60+d.getMinutes();re
 // that cannot fill the seats. The rest of the deps only matter when it is on: `place(scene)` is the
 // actor map the cast path hits, `hurt(ws,amount,by)` lands a bot's blow, `revive(ws)` stands a fallen
 // player up in place, `stats(role)` sizes a bot, `appearance` draws it like the character it copies.
-module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=()=>{},self=()=>{},sheet=()=>{},
-                   transfer=()=>false,now=()=>Date.now(),options={},bots=null,place=()=>null,world=null,
+module.exports = ({send,clients,roles,save,writeItem,held=()=>{},snapshot=()=>{},resources=()=>{},self=()=>{},sheet=()=>{},
+                   transfer=()=>false,landing=()=>null,now=()=>Date.now(),options={},bots=null,place=()=>null,world=null,
                    collision=null,stats=()=>({}),hurt=()=>false,revive=()=>{},appearance=null,
                    isStandIn=()=>false}) => {
   const cfg = {...balance,...options};
@@ -102,6 +104,7 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
   const countdown = (ws,seconds) => send(ws,S.countdown,w=>w.u8(Math.max(0,Math.min(255,seconds))));
   function bag(ws) {
     const a = st(ws.role);
+    held(ws,a.bag);
     send(ws,S.bag,w=>{
       w.u8(a.line||1).f64(a.pending.exp).i32(a.pending.prestige).i32(a.pending.copper)
         .i16(Math.min(ZHENQI_MAX,a.pending.zhenqi)).u16(a.bag.length);
@@ -342,16 +345,26 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
     match.enterAt = now()+cfg.warmup*1000;
   }
   function enter() {
+    let waiting = false;
     for (const ws of humans(match)) {
       if (!match || match.over) return;
       if (!online(ws)) {drop(ws,false);continue;}
-      transfer(ws,ARENA_SCENE);
+      if (match.pk.has(ws)) continue;                      // already inside, waiting for the others
+      // Someone mid-jump or stunned cannot be moved yet: try again next step, then go on without them.
+      if (transfer(ws,ARENA_SCENE) === false) {
+        if (now()-match.enterAt < ENTER_GRACE_MS) {waiting = true;continue;}
+        notice(ws,'Không vào được đấu trường lúc này.');drop(ws,false);continue;
+      }
       team(ws,match.team.get(ws));
-      // The arena fixes PK on "Tổ đội" (S810 locked), so the client lets you hit the other side.
-      match.pk.set(ws,ws.role.pkMode||0);ws.role.pkMode = 1;send(ws,0x32a,w=>w.u8(1).u8(1));
+      // The arena fixes PK on "Toàn thể" (S810 locked): the client's own "Tổ đội" mode would refuse a
+      // party friend who was drawn on the other side. The server decides by side (pvp.cjs arenaSide).
+      match.pk.set(ws,ws.role.pkMode||0);
+      // Kept on the role too, so a crash or a disconnect during the match does not strand it here.
+      ws.role.arenaHome = {...match.home.get(ws),pk:match.pk.get(ws)};
+      ws.role.pkMode = 3;send(ws,0x32a,w=>w.u8(3).u8(1));
       notice(ws,'Vào Liên Đấu 3vs3 — hạ đối thủ nhiều hơn để thắng!',0);
     }
-    if (!match || match.over) return;
+    if (!match || match.over || waiting) return;
     const first = humans(match)[0];
     for (const b of seats(match).filter(s=>s.bot)) spawnBot(b,first ? first.role : {x:60,y:40});
     if (seats(match).some(s=>s.bot) && first)
@@ -374,10 +387,21 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
     const back = match?.home.get(ws);
     if (online(ws)) {
       if (!alive(ws)) revive(ws);
-      if (back && back.scene !== ws.role.scene) transfer(ws,back.scene);
+      // Only from the arena: whoever already left it by another way stays where they went.
+      if (back && ws.role.scene === ARENA_SCENE && back.scene !== ARENA_SCENE) transfer(ws,back.scene);
       team(ws,0);
       if (match?.pk.has(ws)) {ws.role.pkMode = match.pk.get(ws);match.pk.delete(ws);send(ws,0x32a,w=>w.u8(ws.role.pkMode).u8(0));}
-    }
+      delete ws.role.arenaHome;
+    } else relocate(ws.role);
+  }
+  // A character saved inside the arena scene (disconnect, server restart) goes back where it came from:
+  // the scene has no portal and no NPC to leave by.
+  function relocate(r) {
+    const home = r.arenaHome;delete r.arenaHome;
+    if (home && home.pk !== undefined) r.pkMode = home.pk;
+    if (r.scene !== ARENA_SCENE) return;
+    const to = home && home.scene !== ARENA_SCENE ? home : landing(HOME_SCENE);
+    if (to) Object.assign(r,{scene:home && to === home ? home.scene : HOME_SCENE,x:to.x,y:to.y});
   }
   function finish() {
     const m = match;
@@ -412,6 +436,9 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
     if (!match) return;
     if (!match.live) {if (!match.over && match.enterAt <= t) enter();}
     else {
+      // Walked out by a scroll or an NPC: that is leaving early, not a way to be paid from afar.
+      for (const ws of humans(match)) if (online(ws) && ws.role.scene !== ARENA_SCENE) {drop(ws);if (!match) return;}
+      if (!match.live) return;
       // Pay whole arena minutes only, and never past the final whistle.
       const paid = Math.min(t,match.until);
       while (paid-match.minute >= 60000) {
@@ -547,6 +574,9 @@ module.exports = ({send,clients,roles,save,writeItem,snapshot=()=>{},resources=(
     bots: () => match ? seats(match).filter(s=>s.bot) : [],
     state: st,
     inArena: ws => !!match?.live && match.team.has(ws),
+    // Same match: true for an opponent, false for a team mate; null when it is not an arena fight.
+    versus: (a,b) => match?.live && match.team.has(a) && match.team.has(b) ? match.team.get(a) !== match.team.get(b) : null,
+    relocate,
     pkLocked: ws => !!match?.pk?.has(ws),
     opcodes: {C,S,SIZES},
   };

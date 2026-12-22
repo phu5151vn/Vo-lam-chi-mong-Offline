@@ -168,8 +168,8 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
  }
  const NPC_MENUS=require('../data/npc-menus.cjs').load();
  function handle(ws,id,b){
-  if(![300,301,302,303,304,305,306,307].includes(id))return false;
-  const length=({300:4,301:8,302:8,303:8,304:8,305:4,306:5,307:0})[id];if(b.length!==length)throw Error('task packet length');
+  if(![300,301,302,303,304,305,306,307,1592].includes(id))return false;
+  const length=({1592:4,300:4,301:8,302:8,303:8,304:8,305:4,306:5,307:0})[id];if(b.length!==length)throw Error('task packet length');
   if(!ws.ready)return true;const r=ws.role,s=init(r);
   if(id===307){sync(ws);return true;}
   // C301 Transfer (i32 npc, i32 sceneId): a transfer row's destination from the NPC's captured trans
@@ -184,7 +184,7 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
   // Tàng Long Đàm (Ngự Sứ, function 22): C1592 i32 npcId, then the client waits for the scene change.
   // LOCAL: the original opens it only for the Sunday 20:00-21:00 siege, which this server does not run,
   // so the map is open to visit at any time (no siege battle inside).
-  if(id===1592){if(b.length!==4)throw Error('1592 length');const npc=near(r,b.readInt32BE(0));
+  if(id===1592){const npc=near(r,b.readInt32BE(0));
    if(!npc||!NPC_MENUS.rows(npc.id).some(f=>f.id===22))return true;
    if(!transfer?.(ws,20037))notice(ws,'Không truyền tống được lúc này.');else save();return true;}
   if(id===306){notice(ws,'Không mở lệnh bỏ qua nhiệm vụ.');return true;}

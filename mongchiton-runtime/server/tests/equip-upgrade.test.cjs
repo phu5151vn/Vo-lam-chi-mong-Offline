@@ -113,7 +113,7 @@ test("strengthen info: cost rises and success rate falls with level", () => {
   const h = harness([{ slot: 1, id: WEAPON, count: 1 }]);
   h.m.handle(h.ws, 700, infoBody(1, 1));
   const at0 = readInfo(h.last(720).b);
-  assert.equal(at0.rate, cfg.strengthen.rate[0]);
+  assert.equal(at0.rate, cfg.strengthen.rate[0] / 100, "the client prints the rate as a percentage");
   assert.equal(at0.cost, cfg.strengthen.copper[0]);
   assert.equal(at0.material, STONE);
   // move the item to level 5 and re-ask
@@ -213,7 +213,7 @@ test("gem inlay writes a socket and remove returns the gem to the bag", () => {
   assert.equal(createEquip.bonuses(h.role).atk, cfg.gems.catalog["6101"].val);
   // remove returns it
   h.m.handle(h.ws, 711, startBody(3, ARMOR, 0));
-  assert.equal(h.item(3).gems, undefined, "socket cleared");
+  assert.deepEqual(h.item(3).gems, [], "socket cleared");
   assert.equal(h.count(6101), 1, "the gem came back to the bag");
 });
 

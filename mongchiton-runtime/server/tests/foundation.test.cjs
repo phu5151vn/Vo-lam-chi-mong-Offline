@@ -56,3 +56,12 @@ test('packet budget limits bursts and refills over elapsed time', () => {
   assert.equal(b.take(20,0),true); assert.equal(b.take(1,0),false);
   assert.equal(b.take(10,1000),true); assert.equal(b.take(21,100000),false);
 });
+
+test('touch renews a live session and does not revive a deleted one', () => {
+  const { Sessions } = require('../src/session/sessions.cjs');
+  const s = new Sessions(1000), token = s.create ? s.create('a') : (s.set('t', 'a'), 't');
+  const expires = s.touch(token);
+  assert.ok(expires > Date.now() + 500 && expires <= Date.now() + 1000);
+  s.delete(token);
+  assert.equal(s.touch(token), 0); assert.equal(s.get(token), undefined);
+});

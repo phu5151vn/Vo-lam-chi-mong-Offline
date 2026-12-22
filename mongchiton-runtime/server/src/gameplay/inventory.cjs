@@ -133,6 +133,8 @@ const bodyPosition=p=>Number.isInteger(p)&&p>=1&&p<=19;
 // cvFlags, cvVal, ascend. Byte-identical to the previous fixed tail for an item with no upgrades, and
 // the one place stars/opts/gems/innate/ascend reach the wire so the equip-upgrade systems show up
 // (gameplay/equip-upgrade.cjs, docs/PROTOCOL-REN-TRANG-BI.md). cvType/cvVal still carry Đồ Đằng.
+// Record flags byte: 1 bound, 2 carries the amulet / Xá Lợi block that writeInstanceTail appends.
+const recordFlags=it=>1|(require('./amulet.cjs').record(it)?2:0);
 function writeInstanceTail(w,it){
   w.i32(it.dur||0).u8(it.innate||0);
   const stars=Array.isArray(it.stars)?it.stars:[];w.u8(stars.length);for(const s of stars)w.u8((s||0)&0xff);
@@ -140,7 +142,10 @@ function writeInstanceTail(w,it){
   w.i32(it.durMax||0);
   const gems=Array.isArray(it.gems)?it.gems:[];w.u8(gems.length);for(const g of gems)w.i32(g.id||0).u8((g.type||0)&0xff).i32(g.val||0);
   w.u8((it.cvType||0)&0x3f).u8(it.cvVal||0).u8(it.ascend||0);
+  const amulet=require('./amulet.cjs').record(it);
+  if(amulet){w.i32(amulet.skill).u8(amulet.level).u8(amulet.relics.length);for(const x of amulet.relics)w.i32(x.id).i32(x.skill).u8(Math.min(255,x.level));}
 }
+const localPrices=require('../../data/local-shop-items.json').prices||{};
 module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useDrug, useMount, useWeapon, transfer, resources, look, publisherShops }) {
   const valid = (r, slot) => Number.isInteger(slot) && slot >= 100 && slot < 100 + r.inventory.pages * 30;
   // Ids the local catalog once used and later had to give back to the originals. Each bump remaps
@@ -164,7 +169,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     r.inventory ??= { pages: 1, slots: [ { slot: 100, id: 900001, count: 20 }, { slot: 101, id: 900002, count: 20 } ], cooldown: 0, originalCatalogVersion: CATALOG_VERSION };
   }
   // The client draws a bag or worn record only once it holds the item's S240 definition, and its bag and
-  // character panels never ask for one (only shops, mail, achievements... call askDefs). The login S240
+  // character panels never ask for one; nor do the prize, stall, trade, mail, ranking and album panels. The login S240
   // carries the core catalog alone, so a held publisher item (e.g. admin gear 101121) showed as an empty
   // slot with just its star badge. held() sends, before any S241, the defs of held ids this socket has
   // not been given yet (plus their quality colours), in frames that stay under the u16 frame cap.
@@ -207,7 +212,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     held(ws, inv.slots.filter(it=>it.slot>=100));
     send(ws, 241, w => {
       w.u8(2).u8(inv.pages).u16(inv.slots.filter(it=>it.slot>=100).length);
-      for(const it of inv.slots.filter(it=>it.slot>=100)) { w.i16(it.slot).i32(it.id).i32(it.count).u8(qualityOf(it)).u8(1); writeInstanceTail(w,it); }
+      for(const it of inv.slots.filter(it=>it.slot>=100)) { w.i16(it.slot).i32(it.id).i32(it.count).u8(qualityOf(it)).u8(recordFlags(it)); writeInstanceTail(w,it); }
     });
   }
   function body(ws) {
@@ -215,16 +220,16 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     held(ws, worn);
     send(ws,241,w=>{
       w.u8(1).u8(1).u16(worn.length);
-      for(const it of worn) { w.i16(it.slot).i32(it.id).i32(1).u8(qualityOf(it)).u8(1); writeInstanceTail(w,it); }
+      for(const it of worn) { w.i16(it.slot).i32(it.id).i32(1).u8(qualityOf(it)).u8(recordFlags(it)); writeInstanceTail(w,it); }
     });
   }
   function bonuses(r) {
     // Base stats of the worn pieces. crit/dodge/mp/sp were always on the definition (S240) but only
     // matter now that real base stats reach the catalog (captured layer, docs/ITEM-STATS-CAPTURE.md).
-    const result={atk:0,def:0,hp:0,crit:0,dodge:0,mp:0,sp:0,weaponAtk:0,armorDef:0};
+    const result={atk:0,def:0,hp:0,crit:0,dodge:0,mp:0,sp:0,weaponAtk:0,armorDef:0,attackSpeed:0,moveSpeed:0};
     for(const it of r.inventory.slots.filter(it=>it.slot<100)) {
       const d=defById.get(it.id);
-      if(d?.position===it.slot) {result.atk+=d.attack||0;result.def+=d.defence||0;result.hp+=d.hp||0;result.crit+=d.crit||0;result.dodge+=d.dodge||0;result.mp+=d.mp||0;result.sp+=d.sp||0;if(d.position===1)result.weaponAtk+=d.attack||0;else result.armorDef+=d.defence||0;}
+      if(d?.position===it.slot) {result.atk+=d.attack||0;result.def+=d.defence||0;result.hp+=d.hp||0;result.crit+=d.crit||0;result.dodge+=d.dodge||0;result.mp+=d.mp||0;result.sp+=d.sp||0;result.attackSpeed+=d.attackSpeed||0;result.moveSpeed+=d.moveSpeed||0;if(d.position===1)result.weaponAtk+=d.attack||0;else result.armorDef+=d.defence||0;}
     }
     return result;
   }
@@ -339,6 +344,8 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     if(p>=3&&p<=6) return 'armor';
     return 'jewelry';                       // 7..20 trang sức / dây chuyền / nhẫn / thủ trạc / ngọc bội / phi phong
   }
+  // Goods the catalog gives no price for are sold at the LOCAL price of local-shop-items.json.
+  const priceOf=d=>d.buyPrice||localPrices[d.id]||0;
   const shopAssign=new Map();               // scene -> Map(nickname -> Set(itemId))
   function sceneMerchantNicks(scene){
     try { return [...new Set((require('../../../resolved-data/scene/'+scene+'.json').npcs||[]).map(merchantKind).filter(Boolean))]; }
@@ -397,7 +404,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
       // unlike the bag, never asks for them (C1663). Publisher goods such as 30301 Linh Lộ (quest 4061)
       // are not login defs, so send the missing defs first.
       held(ws,goods);
-      send(ws,246,w=>{w.i32(npc.id).u8(type).u16(goods.length);for(const d of goods)w.i32(d.id).i32(d.buyPrice);});
+      send(ws,246,w=>{w.i32(npc.id).u8(type).u16(goods.length);for(const d of goods)w.i32(d.id).i32(priceOf(d));});
       return true;
     }
     if(ws.itemShop?.npcId!==npc.id || ws.itemShop.scene!==r.scene) return true;
@@ -408,7 +415,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     if(id===267) {
       // Publisher scenes price from the definition's own buyPrice; the legacy type-6 pet shop keeps its
       // local fixed prices for items that have no buyPrice.
-      const unit=pub?d.buyPrice:(type===6?(d.id===900020?100:1000):d.buyPrice);
+      const unit=pub?priceOf(d):(type===6?(d.id===900020?100:1000):d.buyPrice);
       if(!unit) return true;
       amount=unit*count;
       if(r.copper<amount) {notice('Không đủ đồng.');return true;}
@@ -573,7 +580,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     inv.slots=inv.slots.filter(it=>it.count>0);
     save();snapshot(ws);return true;
   }
-  function writeItem(w,it){w.i16(it.slot).i32(it.id).i32(it.count||1).u8(qualityOf(it)).u8(1);writeInstanceTail(w,it);}
+  function writeItem(w,it){w.i16(it.slot).i32(it.id).i32(it.count||1).u8(qualityOf(it)).u8(recordFlags(it));writeInstanceTail(w,it);}
   function mountGear(ws,m,slot,equip){
     const r=ws.role;init(r);const inv=r.inventory;
     if(equip){const it=inv.slots.find(v=>v.slot===slot&&slot>=100),d=defById.get(it?.id);
@@ -608,6 +615,7 @@ module.exports.itemDefinitions=defs;
 module.exports.coreDefinitions=coreDefs;
 // Exported so equip-upgrade.cjs and its tests can read/emit the same variable-length instance record.
 module.exports.writeInstanceTail=writeInstanceTail;
+module.exports.recordFlags=recordFlags;
 // The catalog layering (captured > publisher > project), the client's wear rule and the preset forge
 // state of a fresh instance, shared with the admin panel and the tests.
 module.exports.layerCatalog=layerCatalog;

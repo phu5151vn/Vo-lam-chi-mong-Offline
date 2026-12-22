@@ -209,7 +209,7 @@ module.exports = function createTuteng({
         .u8(OP_ENGRAVE)
         .i16(slot)
         .i32(ok ? it.id : 0)
-        .i32(c.rate)
+        .i32(Math.round(c.rate / 100)) // the client prints it as a percentage
         .i32(c.copper)
         .i32(MAT_TOTEM)
         .i32(c.count)
@@ -235,7 +235,8 @@ module.exports = function createTuteng({
       it = slotOf(r, slot);
     ws.tutengEngrave = null;
     if (!it || !wearable(it)) return text["#请放入装备"] || "Bỏ trang bị vào";
-    if (material && material !== MAT_TOTEM && material !== MAT_SOUL)
+    // The client writes the equipment's own id here; older callers sent the material.
+    if (material && material !== it.id && material !== MAT_TOTEM && material !== MAT_SOUL)
       return "Nguyên liệu khắc Chiến Văn không hợp lệ.";
     // The panel's only extra toggle is "Sử dụng Hồn Phù"; it keeps the gear on a failure.
     const protect = extra !== 0 || material === MAT_SOUL;

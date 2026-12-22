@@ -1,3 +1,4 @@
+const {level:skillLevel}=require('./skill-stats.cjs');
 // Client flags: 1 timer, 2 overhead icon, 4 personal buff bar.
 const personalBuffs = new Set([52008,52009,58001,58002,6003,90001]);
 function displayFlags(e) {
@@ -58,11 +59,14 @@ class Effects {
     this.clearTimer(e);
     const timer=this.schedule(()=>{
       this.timers.delete(e);
-      if(this.state(entity)[e.id]!==e)return;
-      this.pulse(entity,e);
-      if(this.state(entity)[e.id]!==e)return;
-      if(e.until>this.now()){this.arm(entity,e);return;}
-      this.remove(entity,e.id);
+      // Nothing above a bare timer catches an exception: it would take the whole server down.
+      try{
+        if(this.state(entity)[e.id]!==e)return;
+        this.pulse(entity,e);
+        if(this.state(entity)[e.id]!==e)return;
+        if(e.until>this.now()){this.arm(entity,e);return;}
+        this.remove(entity,e.id);
+      }catch(error){console.error('[effects] timer failed',error);}
     },Math.max(1,Math.min(e.until-this.now(),e.tickMs || Infinity)));timer?.unref?.();this.timers.set(e,timer);
   }
   clearTimer(e){if(this.timers.has(e)){this.cancel(this.timers.get(e));this.timers.delete(e);}}
@@ -73,9 +77,9 @@ class Effects {
 function acupoint({caster,target,skill,definitions,random=Math.random}) {
   // Owner-approved reconstruction: base 0%; +2 percentage points and +20ms per level.
   if(!skill||skill.party!==caster.party||skill.mode!==1||skill.showOrder!==2)return;
-  const level=caster.known?.[53010]?.level || 0;
+  const level=skillLevel(caster,53010);
   if(!Number.isSafeInteger(level)||level<=0)return;
-  const resistance=target.peer?.role.known?.[53011]?.level || 0;
+  const resistance=skillLevel(target.peer?.role||{},53011);
   const chance=Math.min(1,Math.max(0,(level-resistance)*0.02));
   if(chance<=0||random()>=chance)return;
   const definition=definitions.get(53010);

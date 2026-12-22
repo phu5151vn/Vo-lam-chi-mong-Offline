@@ -15,6 +15,11 @@ class Sessions {
     if (value.expires <= Date.now()) { this.entries.delete(token); return; }
     return value.account;
   }
+  // Restarts a live token's TTL and returns its new expiry; 0 when it is gone (expired, logged out).
+  touch(token) {
+    if (this.get(token) === undefined) return 0;
+    return this.entries.get(token).expires = Date.now() + this.ttl;
+  }
   delete(token) { this.entries.delete(token); }
   // Single-use read (tickets).
   take(token) { const account = this.get(token); this.delete(token); return account; }

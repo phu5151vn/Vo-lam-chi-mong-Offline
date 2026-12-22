@@ -55,10 +55,11 @@ module.exports = function twitchgift({ send, save, inventory, defs, now = Date.n
   function equipment(r, n, minStars, maxStars, weapons = 0) {
     const lv = r.level || 1, party = r.party || 0;
     // Ordinary equipment only: special editions carry a parenthesised tag (VIP, local, Thần Khí, ...).
-    const fits = d => d.kind === 2 && equipUpgrade.wearable({ id: d.id }) && (!d.party || d.party === party) && !/[()]/.test(d.name) &&
+    // icon 0: two fashion pieces without art (7500141, 7500142) would be blank cells.
+    const fits = d => d.kind === 2 && d.icon > 0 && equipUpgrade.wearable({ id: d.id }) && (!d.party || d.party === party) && !/[()]/.test(d.name) &&
       (d.limitGrade || 1) <= lv && (d.limitGrade || 1) >= Math.max(1, lv - 30) && d.stack === 1;
     let pool = defs.filter(fits);
-    if (!pool.length) pool = defs.filter(d => d.kind === 2 && equipUpgrade.wearable({ id: d.id }) && !/[()]/.test(d.name) && (d.limitGrade || 1) <= Math.max(lv, 10));
+    if (!pool.length) pool = defs.filter(d => d.kind === 2 && d.icon > 0 && equipUpgrade.wearable({ id: d.id }) && !/[()]/.test(d.name) && (d.limitGrade || 1) <= Math.max(lv, 10));
     const weapon = d => d.position <= 2 && (d.attack || 0) > 0;
     const weaponPool = pool.filter(weapon);
     const chosen = [...pickN(weaponPool, weapons), ...pickN(pool.filter(d => !weapon(d)), n - Math.min(weapons, weaponPool.length))];
@@ -114,12 +115,16 @@ module.exports = function twitchgift({ send, save, inventory, defs, now = Date.n
     const s = state(ws.role), c = claimable(s);
     send(ws, 1304, w => { w.i32(s.points).u8(c.length); for (const n of c) w.i16(n); });
   }
+  // Both skins draw a prize cell only from a definition (S240) the client already holds, and neither ever
+  // asks for a missing one, so the definitions go out before every S1300 that shows prizes.
+  const known = (ws, awards) => inventory.held?.(ws, awards);
   function open(ws, box) {
     const r = ws.role;
     if (!NUTS[box] && !GOLD.includes(box)) return;
     const pending = r.squirrelPrize;
     if (pending) {
       // An untaken prize is shown again (flag 1) before another nut can be spent.
+      known(ws, [pending.hit]);
       send(ws, 1300, w => { w.u8(1).u8(1).u8(0); writeAward(w, pending.hit); w.i32(pending.box); });
       return;
     }
@@ -131,6 +136,7 @@ module.exports = function twitchgift({ send, save, inventory, defs, now = Date.n
     r.squirrelPrize = { box, hit: round.hit };
     save();
     inventory.snapshot(ws);
+    known(ws, round.awards);
     send(ws, 1300, w => { w.u8(1).u8(0).u8(round.awards.length); for (const a of round.awards) writeAward(w, a); writeAward(w, round.hit); w.i32(box); });
     if (NUTS[box]) friend(ws);
   }

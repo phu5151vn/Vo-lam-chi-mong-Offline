@@ -2,7 +2,7 @@
 // Player 503 (opcodes 0x1f4..0x1fb) -> response Catalog 510 / List 511 / Stats 512 / Player 513 /
 // Equip 1780 (0x1fe.., 0x6f4). The List row reader is {id:i32, name:str, value:f64, rank:u16,
 // guild:str}; Lực chiến (combat power) rides that f64 `value` column on its own board.
-module.exports = ({send,roles,clients,writeItem,power=()=>0}) => {
+module.exports = ({send,roles,clients,writeItem,held=()=>{},power=()=>0,guildName=()=>''}) => {
   const boards = [
     {id:6,name:'Đẳng cấp',column:'Cấp',value:r=>r.level||1},
     {id:7,name:'Tài phú',column:'Đồng',value:r=>r.copper||0},
@@ -33,7 +33,7 @@ module.exports = ({send,roles,clients,writeItem,power=()=>0}) => {
       const page=Math.max(1,Math.min(requested,pages,255)),rows=filtered.slice((page-1)*10,page*10);
       send(ws,511,w=>{
         w.u8(type).u8(scope).i32(ws.role.level||1).u8(page).u8(seq).u32(1).u8(0).u8(Math.min(255,pages)).u16(mine).u8(rows.length);
-        for(const row of rows)w.i32(row.r.id).str(row.r.name).f64(row.value).u16(row.rank).str('');
+        for(const row of rows)w.i32(row.r.id).str(row.r.name).f64(row.value).u16(row.rank).str(guildName(row.r));
       });
     }
     if(id===502)send(ws,512,w=>{
@@ -47,6 +47,7 @@ module.exports = ({send,roles,clients,writeItem,power=()=>0}) => {
       if(!r){notice('Không tìm thấy nhân vật.');return true;}
       send(ws,513,w=>w.i32(r.id).u8([...clients].some(p=>p.role?.id===r.id)?1:0).i32(0).i32(0));
       const items=(r.inventory?.slots||[]).filter(it=>it.slot<100);
+      held(ws,items);
       send(ws,1780,w=>{w.i32(r.id).i32(r.body||158).u8(0).u8(items.length);for(const it of items)writeItem(w,it);w.u8(0);});
     }
     if(id===505)send(ws,515,w=>w.u32(1).u8(0).u16(0).u8(0));

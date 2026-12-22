@@ -160,7 +160,7 @@ sets the instance flags byte to `1`, i.e. bound, for every item.
    are sent as `0`: the first because a failed engrave refunds nothing, the second because the
    panel's use of that field for op 14 was not recovered.
 2. **C707** `i16 slot · i32 material · u8 extra` → charge, then roll. `material` is accepted as
-   `0`, `9108` or `1006`; `extra !== 0` (or `material === 1006`) means "use a Hồn Phù".
+   `0`, the equipment's own item id (what the client writes), `9108` or `1006`; `extra !== 0` (or `material === 1006`) means "use a Hồn Phù".
    - failure → **S722** `ok 0`, the equipment is destroyed unless the charm was used, plus a 112
      notice built from the captured failure string.
    - success → **S723** with the old attribute and the fresh one, each as `u8 present · u8 kind ·

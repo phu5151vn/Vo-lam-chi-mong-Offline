@@ -25,6 +25,12 @@ const C_AGREE = 708;      // u8 op · i16 slot · u8 yes
 const C_GEM_INLAY = 710;  // i16 slot · i32 equipId · i16 gem bag slot · i32 gem item id (gemInlay(): 12 B)
 const C_GEM_REMOVE = 711; // i16 slot · i32 equipId · u8 socket
 const C_ASCEND = 717;     // i32 itemId · i16 slot · i32 material (main.js ascend(): 10 B, slot second)
+const C_ASCEND_INFO = 716; // i32 itemId · i16 slot -> S727 i32 itemId · i16 slot · u8 percent · i32 reward · i32 count
+const C_ASCEND_TIP = 1362; // i16 slot · u8 kind -> S1371 i16 slot · u8 kind · item record
+const S_ASCEND_INFO = 727, S_ASCEND_RESULT = 728, S_ASCEND_TIP = 1371; // 728: i32 itemId · i16 slot · u8 status
+const ANCIENT_IRON = 9354, DIVINE_IRON = 9356;
+const RISE_STARS = 10, RISE_STEP = 25, RISE_READY = 75;
+const RISE_FAILED = 0, RISE_MORE = 1, RISE_DONE = 2; // the client closes the panel on 2, else re-asks C716
 const S_INFO = 720;       // u8 op · i16 slot · i32 itemId · i32 rate · i32 cost · i32 material · i32 count · i32 reward · i32 extra
 const S_RESULT = 722;     // u8 op · u8 ok · i16 slot
 const S_CONFIRM = 723;    // u8 op · i16 slot · old · fresh (each: u8 n · n×(u8 type, i32 val, i32 max))
@@ -42,6 +48,7 @@ const OP_GEM_INLAY = 11;                   // chunk-XO7GRDPU r.GemInlay
 const SIZES = {
   [C_STRENGTHEN]: 7, [C_REROLL]: 7, [C_INNATE]: 6,
   [C_GEM_INLAY]: 12, [C_GEM_REMOVE]: 7, [C_ASCEND]: 10,
+  [C_ASCEND_INFO]: 6, [C_ASCEND_TIP]: 3,
   // C_INFO (700) and C_AGREE (708) are already registered by the Đồ Đằng block in codec.cjs.
 };
 
@@ -217,7 +224,7 @@ module.exports = function createEquipUpgrade({
     const it = itemAt(ws.role, slot), info = infoFor(it, op);
     if (!info) return;
     send(ws, S_INFO, (w) => w.u8(op).i16(slot).i32(it && wearable(it) ? it.id : 0)
-      .i32(info.rate).i32(info.cost).i32(info.material).i32(info.count).i32(0).i32(info.extra));
+      .i32(Math.round(info.rate / 100)).i32(info.cost).i32(info.material).i32(info.count).i32(0).i32(info.extra));
   }
 
   // ---- A levelled upgrade (strengthen / innate / ascend) --------------------------------------
@@ -263,9 +270,10 @@ module.exports = function createEquipUpgrade({
   function rollOpts(d) {
     const rr = cfg.reroll, grade = gradeOf(d), scale = 1 + grade * rr.gradeScale;
     const n = rr.lines.min + Math.floor(random() * (rr.lines.max - rr.lines.min + 1));
-    const types = rr.types.slice(), out = [];
-    for (let i = 0; i < n && types.length; i++) {
-      const type = types.splice(Math.floor(random() * types.length), 1)[0];
+    // Types may repeat: Bùa May Mắn (luckycard.cjs) asks for five lines of the same one.
+    const types = rr.types, out = [];
+    for (let i = 0; i < n; i++) {
+      const type = types[Math.floor(random() * types.length)];
       const [lo, hi] = rr.valueByType[type] || [1, 1];
       out.push({ type, val: Math.max(1, Math.round((lo + random() * (hi - lo)) * scale)) });
     }
@@ -314,10 +322,10 @@ module.exports = function createEquipUpgrade({
     if (!it || !wearable(it)) { notice(ws, "Hãy bỏ trang bị vào ô."); result(ws, OP_GEM_INLAY, 0, slot); return; }
     const info = cfg.gems.catalog[gemId];
     if (!info) { notice(ws, "Vật phẩm này không phải đá quý khảm được."); result(ws, OP_GEM_INLAY, 0, slot); return; }
-    it.gems ||= [];
-    if (it.gems.length >= cfg.gems.maxSockets) { notice(ws, `Trang bị đã khảm đủ ${cfg.gems.maxSockets} ô.`); result(ws, OP_GEM_INLAY, 0, slot); return; }
+    if ((it.gems?.length || 0) >= cfg.gems.maxSockets) { notice(ws, `Trang bị đã khảm đủ ${cfg.gems.maxSockets} ô.`); result(ws, OP_GEM_INLAY, 0, slot); return; }
     if (!spend(r, gemId, 1)) { notice(ws, "Không có đá quý này trong túi."); result(ws, OP_GEM_INLAY, 0, slot); return; }
     void gemSlot; // the bag slot the gem was dragged from; spend() takes from any stack of that gem.
+    it.gems ||= [];
     // The gem fills the next free socket (LOCAL); the client re-reads the record.
     it.gems.push({ id: gemId, type: info.type, val: info.val });
     save();
@@ -328,17 +336,56 @@ module.exports = function createEquipUpgrade({
   function gemRemove(ws, slot, socket) {
     const r = ws.role, it = itemAt(r, slot);
     if (!it || !wearable(it) || !Array.isArray(it.gems) || socket < 0 || socket >= it.gems.length) { result(ws, OP_GEM_INLAY, 0, slot); return; }
-    const [gem] = it.gems.splice(socket, 1);
-    if (!it.gems.length) delete it.gems;
-    // Removal returns the gem to the bag (LOCAL; the panel text says it costs nothing).
-    inventory?.grant?.(r, gem.id, 1);
+    // Removal returns the gem to the bag (LOCAL; the panel text says it costs nothing), so it needs room.
+    if (inventory?.grant && !inventory.grant(r, it.gems[socket].id, 1)) { notice(ws, "Túi đồ đã đầy."); result(ws, OP_GEM_INLAY, 0, slot); return; }
+    it.gems.splice(socket, 1); // an empty list stays: a record without one would get its preset gems back in a trade
     save();
     refresh(ws);
     result(ws, OP_GEM_INLAY, 1, slot);
     notice(ws, "Đã tháo đá quý về túi.");
   }
 
+  // ---- Tiến giới (C716/C717/C1362, S727/S728/S1371) -------------------------------------------
+  // The panel of the level-100 gear menu. Rules from the item texts of 9354/9356: each Huyền Thiết
+  // Thượng Cổ adds 25% up to 75%, then one Huyền Thiết Thần Đoàn turns the piece into its level-120
+  // counterpart; the piece needs 10 stars. Ids 1PP T S x: the level-120 tier is id + 100.
+  function risen(it) {
+    const d = it && defsById.get(it.id), up = d && defsById.get(d.id + 100);
+    return d?.kind === 2 && d.limitGrade === 100 && up?.limitGrade === 120 && up.position === d.position && up.party === d.party ? up : null;
+  }
+  function riseInfo(ws, itemId, slot) {
+    const it = itemAt(ws.role, slot), up = it?.id === itemId ? risen(it) : null;
+    if (!up) { notice(ws, "Trang bị này không thể Tiến Giới."); return; }
+    send(ws, S_ASCEND_INFO, (w) => w.i32(itemId).i16(slot).u8(it.rise || 0).i32(up.id).i32(1));
+  }
+  function rise(ws, itemId, slot, material) {
+    const r = ws.role, it = itemAt(r, slot), up = it?.id === itemId ? risen(it) : null;
+    const done = (status) => send(ws, S_ASCEND_RESULT, (w) => w.i32(itemId).i16(slot).u8(status));
+    if (!up) { notice(ws, "Trang bị này không thể Tiến Giới."); return done(RISE_FAILED); }
+    if (starLevel(it) < RISE_STARS) { notice(ws, `Trang bị cần đủ ${RISE_STARS} sao mới Tiến Giới được.`); return done(RISE_FAILED); }
+    const ready = (it.rise || 0) >= RISE_READY, last = material === DIVINE_IRON;
+    if (ready !== last) { notice(ws, ready ? "Tiến độ đã đủ, hãy dùng Huyền Thiết Thần Đoàn." : "Cần đạt 75% tiến độ trước đã."); return done(RISE_FAILED); }
+    if (!spend(r, material, 1)) { notice(ws, `Không đủ ${defsById.get(material)?.name || "nguyên liệu"}.`); return done(RISE_FAILED); }
+    if (last) { inventory?.held?.(ws, [{ id: up.id }]); it.id = up.id; delete it.rise; notice(ws, `Tiến Giới thành công: ${up.name}.`); }
+    else it.rise = Math.min(RISE_READY, (it.rise || 0) + RISE_STEP);
+    save();
+    refresh(ws);
+    done(last ? RISE_DONE : RISE_MORE);
+  }
+  function riseTip(ws, slot, kind) {
+    const it = itemAt(ws.role, slot), up = risen(it);
+    if (!up || !inventory?.writeItem) return;
+    inventory.held?.(ws, [{ id: up.id }]);
+    send(ws, S_ASCEND_TIP, (w) => { w.i16(slot).u8(kind); inventory.writeItem(w, { ...it, id: up.id, count: 1 }); });
+  }
+
   function handle(ws, id, b) {
+    if (id === C_ASCEND_INFO || id === C_ASCEND_TIP) {
+      if (b.length !== SIZES[id]) throw Error("equip ascend length");
+      if (!ws.ready) return true;
+      if (id === C_ASCEND_INFO) riseInfo(ws, b.readInt32BE(0), b.readInt16BE(4)); else riseTip(ws, b.readInt16BE(0), b[2]);
+      return true;
+    }
     if (id === C_INFO) {
       if (b.length !== 7) throw Error("equip info length");
       const op = b[0];
@@ -355,6 +402,7 @@ module.exports = function createEquipUpgrade({
     if (![C_STRENGTHEN, C_REROLL, C_INNATE, C_ASCEND, C_GEM_INLAY, C_GEM_REMOVE].includes(id)) return false;
     if (b.length !== SIZES[id]) throw Error("equip packet length");
     if (!ws.ready) return true;
+    if (id === C_ASCEND && [ANCIENT_IRON, DIVINE_IRON].includes(b.readInt32BE(6))) { rise(ws, b.readInt32BE(0), b.readInt16BE(4), b.readInt32BE(6)); return true; }
     if (id === C_ASCEND) { levelled(ws, b.readInt16BE(4), OP_ASCEND, cfg.ascend, 0); return true; }
     const slot = b.readInt16BE(0);
     if (id === C_STRENGTHEN) levelled(ws, slot, OP_STRENGTHEN, cfg.strengthen, b[6]);

@@ -221,7 +221,7 @@ test("S720 reports the captured material and the sampled cost for the next step"
   assert.equal(b[0], OP_ENGRAVE);
   assert.equal(b.readInt16BE(1), 100);
   assert.equal(b.readInt32BE(3), gear.id);
-  assert.equal(b.readInt32BE(7), RATE[2]);
+  assert.equal(b.readInt32BE(7), RATE[2] / 100, 'a percentage, as the panel prints it');
   assert.equal(b.readInt32BE(11), COPPER[2]);
   assert.equal(b.readInt32BE(15), MAT_TOTEM);
   assert.equal(b.readInt32BE(19), MATERIAL[2]);

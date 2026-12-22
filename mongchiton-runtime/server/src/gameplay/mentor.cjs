@@ -32,7 +32,7 @@ const T = key => data.text[key] || '';
 const day = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 
 module.exports = function ({ send, clients, roles, save, stats = () => ({}),
-  writeItem = () => {}, grant = () => false, changed = () => {},
+  writeItem = () => {}, held = () => {}, grant = () => false, changed = () => {},
   medicineItemId = MEDICINE_ID_DEFAULT, solo = null }) {
   const online = id => [...clients].find(p => p.ready && p.role?.id === id);
   const role = id => roles().find(r => r.id === id);
@@ -153,6 +153,7 @@ module.exports = function ({ send, clients, roles, save, stats = () => ({}),
     const a = role(id);
     if (!a) return;
     const s = stats(a) || {}, worn = (a.inventory?.slots || []).filter(it => it.slot < 100);
+    held(ws, worn); // the client draws only items whose definition it already has
     send(ws, OUT, w => {
       w.u8(S.Info).i32(a.id).i32(a.body || 0);
       appearance.write(w, a);
@@ -197,6 +198,7 @@ module.exports = function ({ send, clients, roles, save, stats = () => ({}),
       // mode 0: target becomes my master. mode 1: target becomes my disciple.
       const master = mode ? r : a, disciple = mode ? a : r;
       if (st(disciple).master) return notice(ws, 'Người này đã có sư phụ.'), true;
+      if (st(master).master === disciple.id) return notice(ws, 'Hai người đã là sư đồ.'), true;
       if (st(master).disciples.length >= MAX_DISCIPLES) return notice(ws, 'Số đồ đệ đã đầy.'), true;
       if ((a.level || 1) < LEVEL_MIN) return notice(ws, T('#等级不到15级')), true;
       if (st(a).auto) { bind(master, disciple); return true; }
@@ -326,7 +328,7 @@ module.exports = function ({ send, clients, roles, save, stats = () => ({}),
 
   function bind(masterRole, discipleRole) {
     if (st(discipleRole).master || st(masterRole).disciples.length >= MAX_DISCIPLES) return false;
-    if (masterRole.id === discipleRole.id) return false;
+    if (masterRole.id === discipleRole.id || st(masterRole).master === discipleRole.id) return false;
     st(masterRole).disciples.push({ id: discipleRole.id, title: '', exp: 0, prestige: 0 });
     st(discipleRole).master = masterRole.id;
     st(discipleRole).level = discipleRole.level || 1;

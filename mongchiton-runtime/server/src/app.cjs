@@ -107,6 +107,7 @@ const checkpoint = new Checkpoint(store, () => db, {
   onError: (error) => { console.error("checkpoint", error.code || "failed"); },
 });
 function save() { checkpoint.dirty(); }
+const MAX_ROLES = 4; // the client's character list shows four (chunk-4MXPQOSL.js `nn`)
 // The one place a character is born, shared by /api/role/create and the admin panel.
 function createRole({ account, name, party, head, sex }) {
   const role = {
@@ -178,6 +179,7 @@ const clientErrorSeen = new Map();
 async function clientError(req, res) {
   if (req.method !== "POST") { res.writeHead(405, { Allow: "POST" }); return res.end(); }
   let raw = "";
+  req.setEncoding("utf8"); // whole characters, even when one is split between two chunks
   for await (const c of req) { raw += c; if (raw.length > 16384) break; }
   const ip = clientIp(req), now = Date.now();
   if (now - (clientErrorSeen.get(ip) || 0) >= 10000) {
@@ -187,6 +189,20 @@ async function clientError(req, res) {
   }
   res.writeHead(204);
   res.end();
+}
+// Paths the original CDN did not have (asked again after an hour): the client requests some missing icons
+// over and over, and each request cost a round trip.
+const upstreamGone = new Map();
+function rememberMissing(rel, ms) {
+  if (upstreamGone.size >= 5000) upstreamGone.clear();
+  upstreamGone.set(rel, Date.now() + ms);
+}
+function upstreamMissing(rel) {
+  const until = upstreamGone.get(rel);
+  if (!until) return false;
+  if (until > Date.now()) return true;
+  upstreamGone.delete(rel);
+  return false;
 }
 const server = http.createServer(async (req, res) => {
   try {
@@ -227,6 +243,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p.startsWith("/api/") || p.startsWith("/lapi/")) {
       let raw = "";
+      req.setEncoding("utf8");
       for await (const c of req) {
         raw += c;
         if (raw.length > 65536) return json({ ok: false }, 413);
@@ -282,7 +299,13 @@ const server = http.createServer(async (req, res) => {
         const party = b.party === undefined ? 1 : Number(b.party);
         if (![1, 2, 3, 4].includes(party))
           return json({ ok: false, error: "Môn phái này chưa mở trên máy chủ, hãy chọn môn phái khác." });
-        const role = createRole({ account: a || "local", name: b.name, party: b.party, head: b.head, sex: b.sex });
+        const name = String(b.name ?? "").normalize("NFC").trim().replace(/\s+/g, " ");
+        if (!name || [...name].length > 24 || /[\p{C}<>]/u.test(name)) return json({ ok: false, error: "Tên nhân vật phải có 1–24 ký tự và không chứa ký tự đặc biệt." });
+        if (gameplay.rename.taken(name)) return json({ ok: false, error: "Tên này đã có người sử dụng, hãy chọn tên khác." });
+        if (db.roles.filter((r) => r.account === (a || "local")).length >= MAX_ROLES) return json({ ok: false, error: `Mỗi tài khoản chỉ có tối đa ${MAX_ROLES} nhân vật.` });
+        // Heads 10-39 are the ones packet 1200 accepts in game.
+        const head = Number.isInteger(Number(b.head)) && Number(b.head) >= 10 && Number(b.head) <= 39 ? Number(b.head) : 10;
+        const role = createRole({ account: a || "local", name, party, head, sex: Number(b.sex) === 1 ? 1 : 0 });
         save();
         await checkpoint.flush();
         return json({
@@ -324,14 +347,18 @@ const server = http.createServer(async (req, res) => {
       const versioned = path.join(CDN, "v/7c1bebf98598", rel);
       if (fs.existsSync(versioned)) file = versioned;
     }
-    if (!fs.existsSync(file) && rel !== null && !OFFLINE) {
-      let upstream = await fetch("https://cdn-mct.tepaylink.vn/h5/" + rel, {
-        signal: AbortSignal.timeout(15000),
-      });
-      if (upstream.ok) {
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, Buffer.from(await upstream.arrayBuffer()));
-        cdnMisses.record(rel, "fetched");
+    if (!fs.existsSync(file) && rel && !OFFLINE && !upstreamMissing(rel)) {
+      try {
+        const upstream = await fetch("https://cdn-mct.tepaylink.vn/h5/" + rel, { signal: AbortSignal.timeout(15000) });
+        if (upstream.ok) {
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, Buffer.from(await upstream.arrayBuffer()));
+          cdnMisses.record(rel, "fetched");
+        } else rememberMissing(rel, 3600000);
+      } catch (e) {
+        // CDN unreachable or a read-only mirror: a plain 404 below, asked again in a minute.
+        rememberMissing(rel, 60000);
+        console.error("cdn fetch", rel, e.cause?.code || e.code || e.name);
       }
     }
     if (!fs.existsSync(file)) {
@@ -353,6 +380,12 @@ const server = http.createServer(async (req, res) => {
       ".png": "image/png",
       ".jpg": "image/jpeg",
       ".webp": "image/webp",
+      ".avif": "image/avif",
+      ".gif": "image/gif",
+      ".ico": "image/x-icon",
+      ".mp3": "audio/mpeg",
+      ".woff2": "font/woff2",
+      ".txt": "text/plain; charset=utf-8",
       ".svg": "image/svg+xml",
       ".webmanifest": "application/manifest+json",
     };
@@ -430,27 +463,29 @@ const walkGuard = speedGuard || process.env.WALK_GUARD === "1"
 const deadPolicy = require("./gameplay/dead-policy.cjs")({ send });
 const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole, landHits: process.env.HIT_LANDING !== "0" });
 // Walkable tile nearest the scene's first NPC (or its centre): where transfers and town revives land.
-function landingPoint(sceneId) {
+function landingPoint(sceneId,origin) {
   const dest=scenes.get(sceneId),map=collision.maps.get(sceneId);
   if(!dest||!map)return null;
-  const origin=dest.npcs?.[0]||{x:Math.floor(dest.w/2),y:Math.floor(dest.h/2)};
+  origin??=dest.npcs?.[0]||{x:Math.floor(dest.w/2),y:Math.floor(dest.h/2)};
   for(let radius=0;radius<=30;radius++)for(let dx=-radius;dx<=radius;dx++)for(let dy=-radius;dy<=radius;dy++){
     const x=origin.x+dx,y=origin.y+dy;
     if(x>=0&&y>=0&&x<dest.w&&y<dest.h&&!map.solid(x,y))return {x,y};
   }
   return null;
 }
-function transferScene(ws,sceneId) {
+// `at`: where to land (Song Phi goes to the spouse); otherwise the scene's usual arrival point.
+function transferScene(ws,sceneId,at) {
   if(gameplay.effects.blocked(ws.entity)||gameplay.jump.flying(ws))return false;
-  const point=landingPoint(sceneId);
+  const point=landingPoint(sceneId,at);
   if(!point)return false;
   gameplay.meditation.stop(ws);gameplay.auto.stop(ws);gameplay.jump.stop(ws);
-  world.remove(ws.entity);ws.entity=null;ws.itemShop=null;
+  // The entity is already gone when a second transfer (the town revive timer) lands mid-load.
+  if(ws.entity)world.remove(ws.entity);ws.entity=null;ws.itemShop=null;
   Object.assign(ws.role,{scene:sceneId,...point});enter(ws);return true;
 }
 const titles = require("./gameplay/titles.cjs")({send,roles:()=>db.roles,clients,save});
-const titleTimer=setInterval(()=>titles.sync(),2000);titleTimer.unref();
-const ranking = require("./gameplay/ranking.cjs")({send, roles:()=>db.roles, clients, writeItem:gameplay.inventory.writeItem, power:r=>gameplay.power(r)});
+const titleTimer=setInterval(()=>{try{titles.sync()}catch(e){console.error("title sync",e?.stack||e)}},2000);titleTimer.unref();
+const ranking = require("./gameplay/ranking.cjs")({send, roles:()=>db.roles, clients, writeItem:gameplay.inventory.writeItem, held:gameplay.inventory.held, power:r=>gameplay.power(r), guildName:r=>gameplay.guildName(r)});
 const appearance=require("./gameplay/appearance.cjs");
 let accounts;
 const admin = require("./admin/http.cjs")({
@@ -506,17 +541,30 @@ function writeEntity(w, r) {
     .u8(hp <= 0 ? 1 : 0); // dead flag: a fallen player enters AOI as a corpse
   appearance.write(w,r).u16(0);
 }
-const autoTimer=setInterval(()=>{for(const ws of clients){try{gameplay.tick(ws);gameplay.auto.tick(ws)}catch(e){console.error('auto tick',e.message);ws.auto=null}}},50);
+const autoTimer=setInterval(()=>{for(const ws of clients){try{gameplay.tick(ws);gameplay.auto.tick(ws)}catch(e){console.error('auto tick',e?.stack||e);if(ws.auto){ws.auto=null;try{gameplay.auto.stop(ws)}catch{}}}}},50);
 autoTimer.unref();
 // Monster speech bubbles (S825 MonsterSay) for what each player can see; rate and caps in the module.
 const mobSpeech = require("./gameplay/mob-speech.cjs")({ send, world, table: mobtalk.table });
 const mobSpeechTimer = setInterval(() => { for (const ws of clients) { try { mobSpeech.tick(ws); } catch (e) { console.error("mob speech", e.message); } } }, 500);
 mobSpeechTimer.unref();
 const pingTimer = setInterval(() => {
-  for (const peer of clients)
-    if (peer.role) send(peer, 10002, (w) => w.f64(Date.now()).u16(0));
+  for (const peer of clients) {
+    if (!peer.role) continue;
+    try { send(peer, 10002, (w) => w.f64(Date.now()).u16(0)); } catch (e) { console.error("ping", e.message); }
+    renewSession(peer);
+  }
 }, 5000);
 pingTimer.unref();
+// The login TTL limits an unused token, not playing time: a connected player's token is renewed once half
+// of it is used up (auto-hunt runs up to 500 minutes). A token deleted meanwhile is not revived.
+function renewSession(ws) {
+  if (ws.renewing || !ws.sessionToken || ws.sessionExpires - Date.now() > config.sessionTtlMs / 2) return;
+  ws.renewing = true;
+  Promise.resolve().then(() => sessions.touch(ws.sessionToken))
+    .then(expires => { if (expires) ws.sessionExpires = expires; })
+    .catch(e => console.error("session renew", e.code || "failed"))
+    .finally(() => { ws.renewing = false; });
+}
 // Logout work for one socket, run once: on its close event, or at once when a newer login of the same
 // role takes over (then the old socket's late close event must not touch the new session).
 function detach(ws) {
@@ -617,6 +665,7 @@ wss.on("connection", (ws) => {
           gameplay.init(r);
           gameplay.death.login(r);
           gameplay.instances.login(r);
+          gameplay.arena.relocate(r);
           gameplay.self(ws);
           gameplay.sheet(ws);
           gameplay.catalog(ws);
@@ -714,33 +763,6 @@ wss.on("connection", (ws) => {
           send(ws,116,w=>{w.u32(r.id);appearance.write(w,r)});
           continue;
         }
-        if (id === 4) {
-          let channel = b[p++],
-            text = str().slice(0, 300);
-          // Channel 6 is the client's "Loa" (Loa Nhỏ): one 1012 per message, heard by the whole server.
-          if (channel === 6) {
-            const notice = t => send(ws, 112, w => w.u8(1).str(t));
-            if (!ws.ready || !text.trim()) continue;
-            if ((r.level || 1) < 50) { notice("Cần đạt cấp 50 mới dùng được Loa Nhỏ."); continue; }
-            const horn = (r.inventory?.slots || []).find(it => it.id === 1012 && it.slot >= 100 && it.count > 0);
-            if (!horn || !gameplay.inventory.take(r, [{ slot: horn.slot, id: 1012, count: 1 }])) {
-              notice("Trong túi không có Loa Nhỏ.");
-              continue;
-            }
-            gameplay.inventory.snapshot(ws);
-            save();
-            for (const peer of clients)
-              if (peer.ready && peer.role) send(peer, 108, w => w.u8(6).u32(r.id).str(r.name).str(text));
-            continue;
-          }
-          for (const peer of clients)
-            // Same world key, so a private dungeon copy does not hear the shared scene or other copies.
-            if (peer.role?.scene === r.scene && (peer.entity?.place ?? peer.role.scene) === (ws.entity?.place ?? r.scene))
-              send(peer, 108, (w) =>
-                w.u8(channel).u32(r.id).str(r.name).str(text),
-              );
-          continue;
-        }
         if (id === 3) {
           if (!ws.ready) continue;
           const x = b.readInt16BE(0), y = b.readInt16BE(2), scene = scenes.get(r.scene);
@@ -809,9 +831,14 @@ wss.on("connection", (ws) => {
               back = dest.trans?.find((t) => t.target === r.scene);
             world.remove(ws.entity);
             ws.entity = null;
+            ws.itemShop = null;
+            gameplay.auto.stop(ws);
+            // Arrive at the portal leading back, or at the centre, on the nearest tile that can be walked.
+            const origin = back ? { x: back.x, y: back.y } : { x: Math.floor(dest.w / 2), y: Math.floor(dest.h / 2) };
+            const at = landingPoint(t.target, origin) || origin;
             r.scene = t.target;
-            r.x = back?.x || Math.floor(dest.w / 2);
-            r.y = back?.y || Math.floor(dest.h / 2);
+            r.x = at.x;
+            r.y = at.y;
             enter(ws);
             save();
           }

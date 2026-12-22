@@ -102,6 +102,13 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
     for (const s of data.skills) if (s.wugongType === COUPLE_TYPE) delete r.known[s.id];
   }
 
+  // Live names, so a rename shows; records from before `husbandId` go by sex, then by what was stored.
+  function names(r, spouse) {
+    const m = st(r);
+    if (!spouse) return [m.husband, m.wife];
+    const first = m.husbandId ? m.husbandId === r.id : isHusband(r) !== isHusband(spouse) ? isHusband(r) : null;
+    return first === null ? [m.husband, m.wife] : first ? [r.name, spouse.name] : [spouse.name, r.name];
+  }
   function self(ws) {
     const r = ws.role, m = st(r), spouse = role(m.spouse);
     const cooldown = Math.max(0, 40000 - (Date.now() - m.songPhiAt));   // Song Phi cooldown: 40 s
@@ -113,7 +120,8 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
         .i32(m.spouse ? cooldown : 0)
         .u8(Math.min(skills.length, 255));
       for (const id of skills.slice(0, 255)) w.i32(id);
-      w.str(m.husband).str(m.wife).f64(m.at).u8(spouse?.head || 0);
+      const [husband, wife] = names(r, spouse);
+      w.str(husband).str(wife).f64(m.at).u8(spouse?.head || 0);
     });
   }
   function info(ws) {
@@ -146,10 +154,11 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
     for (const [one, other] of [[a, b], [b, a]]) {
       const m = st(one);
       m.spouse = other.id; m.spouseName = other.name; m.jade = jade; m.at = at;
-      m.husband = husband.name; m.wife = wife.name; m.favor = 0; m.whispers = [];
+      m.husband = husband.name; m.wife = wife.name; m.husbandId = husband.id; m.favor = 0; m.whispers = [];
       m.divorceFrom = 0; m.songPhiAt = 0; m.swap = 0;
       const half = halfOf(one, jade);
-      if (half) grant(one, half, 1);
+      // A full bag keeps the half for the client's own "Nhận 1/2 ngọc bội" button.
+      if (half && !grant(one, half, 1)) m.reclaim = half;
       learn(one);
     }
     save();
@@ -229,7 +238,10 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
       const key = `${r.id}:${from}`, ask = proposals.get(key);
       proposals.delete(key);
       const a = role(from);
-      if (!accept || !ask || ask.jade !== jade || ask.until < Date.now() || !a) return true;
+      if (!ask || ask.jade !== jade || !a) return true;
+      const suitor = online(from);
+      if (ask.until < Date.now()) return notice(ws, 'Lời cầu hôn đã hết hạn.'), true;
+      if (!accept) { if (suitor) notice(suitor, `${r.name} đã từ chối lời cầu hôn của bạn.`); return true; }
       if (m.spouse || st(a).spouse) return notice(ws, 'Không thể kết hôn.'), true;
       if (!consume(a, jade, 1)) return notice(ws, T('WeddingLaunchProposal_Mediator#请先放入玉佩')), true;
       marry(a, r, jade);
@@ -285,7 +297,7 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
           s.reclaim = old;
           s.jade = value; s.swap = 0;
           const half = halfOf(one, value);
-          if (half) grant(one, half, 1);
+          if (half && !grant(one, half, 1)) s.reclaim = half;
           learn(one);
         }
         save();
@@ -332,7 +344,7 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
       // Solo play: Song Phi reaches an offline spouse at the spot they were saved.
       if (!a || (!peer && !answers(ws, a))) return notice(ws, 'Phối ngẫu không trực tuyến.'), true;
       if (Date.now() - m.songPhiAt < 40000) return notice(ws, 'Song Phi đang hồi.'), true;
-      if (!warp || !warp(ws, a.scene, a.x, a.y)) return notice(ws, 'Không thể truyền tống lúc này.'), true;
+      if (!warp || !warp(ws, a.scene, a.x, a.y, peer)) return notice(ws, 'Không thể truyền tống lúc này.'), true;
       m.songPhiAt = Date.now(); save(); self(ws);
     }
     else return false;
@@ -354,10 +366,13 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
 
   return {
     handle, state: st, marry, divorce, coupleSkills,
+    // Roses given to the spouse and team hunting (social.cjs) raise the couple's favor.
+    addFavor(a, b, n) { for (const r of [a, b]) { st(r).favor += n; const p = online(r.id); if (p) self(p); } },
     feastTier: r => FEAST_FAVOR.filter(n => st(r).favor >= n).length,
     login(ws) {
       if (st(ws.role).spouse) learn(ws.role);
       introduce(ws);
+      ws.weddingTick = Date.now();   // a relog is not a minute spent together
       refresh(ws); const p = online(st(ws.role).spouse); if (p) self(p);
     },
     logout(ws) { const p = online(st(ws.role).spouse); if (p) self(p); },

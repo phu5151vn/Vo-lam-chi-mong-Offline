@@ -64,10 +64,17 @@ built from the grade and the table's own terms "Hộ Thân Phù" / "Xá Lợi T�
 
 ## Modelling notes / what differs on this server
 
-- **One worn amulet.** The original keeps the amulet's state (grade, embedded Xá Lợi) on the item
-  instance. This server has no per-instance item storage, so the worn amulet lives on
-  `role.amulet = { grade, legend, luck, relics:[{id,skill,level}] }` and advance works in place. You
-  acquire one by **using** a Hộ Thân Phù item (`amulet.use`), which equips the higher grade.
+- **State lives on the item**, as in the original: `it.amulet = { grade, legend, luck, relics }`. The
+  panel can only pick an amulet lying in the bag, so every request names `{id, slot}` and works on that
+  item. The item worn in slot 13 is the one that counts in combat. `role.amulet` is the older
+  character-wide state; it is used only while no amulet item is worn.
+- **Record block.** Item record flag `0x02` appends, after the `ascend` byte, `i32 skill, u8 level, u8 n,
+  n x {i32 id, i32 skill, u8 level}`. An amulet sends skill 0 and its embedded Xá Lợi; a loose Xá Lợi
+  sends its own võ công and level. `inventory.recordFlags` sets the flag, `writeInstanceTail` writes it.
+- **Item grades.** Bag refining goes from grade 1 to 5. Luyện Thần Long turns a grade 5 amulet (113501)
+  holding five top Xá Lợi into 113601. 113701 and 113801 cannot be made by refining.
+- **Võ công levels.** Each embedded Xá Lợi of the worn amulet raises its võ công by its level
+  (`skillBonus`, read by `combat/skill-stats.cjs`); 113601 adds 15 levels to the listed võ công.
 - **Xá Lợi per-instance type.** A Xá Lợi carries a võ công type per instance in the original; here
   that one field (`amuletSkill`) is kept locally on the bag instance, assigned at random the first
   time the relic is handled and rerolled by the reset. Flagged as a local extension.

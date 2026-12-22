@@ -73,9 +73,9 @@ test('Liên Đấu alone: a bot fills the seat, no ready check, the bot fights, 
   t.mock.timers.tick(5000);h.settle();h.settle();
   assert.equal(a.role.scene,20215);
   assert.equal(h.last(a,929).b[0],1,'yellow');
-  // PK fixed on Tổ đội: C800 to Hòa bình is ignored and S810 answers (1, locked).
+  // PK fixed on Toàn thể (sides decide, not parties): C800 to Hòa bình is ignored and S810 answers (1, locked).
   h.game.handle(a,0x320,Buffer.from([0]));
-  assert.equal(a.role.pkMode,1);assert.deepEqual([...h.last(a,0x32a).b],[1,1]);
+  assert.equal(a.role.pkMode,3);assert.deepEqual([...h.last(a,0x32a).b],[3,1]);
   const bot=h.game.arena.bots()[0];
   assert.ok(bot&&bot.d,'one bot on the floor');
   assert.equal(bot.template,a.role,'nobody else saved: the bot mirrors the player');

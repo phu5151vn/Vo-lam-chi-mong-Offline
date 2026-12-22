@@ -15,6 +15,8 @@ class RedisSessions {
   async set(token, account) { await this.client.set(this.key(token),account,{PX:this.ttl}); }
   async get(token) { if(!this.valid(token))return; return (await this.client.get(this.key(token))) ?? undefined; }
   async expiresAt(token) { return Date.now() + Math.max(0, await this.client.pTTL(this.key(token))); }
+  // Restarts a live token's TTL and returns its new expiry; 0 when it is gone.
+  async touch(token) { return this.valid(token) && await this.client.pExpire(this.key(token),this.ttl) ? Date.now()+this.ttl : 0; }
   async delete(token) { if(this.valid(token)) await this.client.del(this.key(token)); }
   async take(token) {
     if(!this.valid(token))return;

@@ -60,6 +60,7 @@ const flyingSizes = require('../gameplay/flying-effects.cjs').packets.sizes;
 const feastSizes = require('../gameplay/feast.cjs').packets.sizes;
 const luckycardSizes = require('../gameplay/luckycard.cjs').packets.sizes;
 const amuletOpSizes = require('../gameplay/amulet.cjs').packets.opSizes;
+const inspectSizes = require('../gameplay/inspect.cjs').sizes;
 const equipUpgradeSizes = require('../gameplay/equip-upgrade.cjs').packets.sizes;
 const pvpSizes = require('../gameplay/pvp.cjs').packets.sizes;
 // Newer-build (29ee050459b0) ADD-SAFE modules; dormant for the mirrored build 7c1bebf98598.
@@ -96,7 +97,9 @@ function validate(id, b) {
     ...flyingSizes,                                  // Hiệu ứng bay C 0xc9e (3230)
     1123: 2, 1124: 3,                                // Đồ Đằng thẻ
     700: 7, 707: 7, 708: 4,                          // Đồ Đằng khắc thuộc tính (shared equip family)
-    ...equipUpgradeSizes,                            // Rèn trang bị C 701/703/704/710/711/717
+    ...equipUpgradeSizes,                            // Rèn trang bị C 701/703/704/710/711/716/717/1362
+    ...inspectSizes,                                 // Xem thông tin C 1501, theo dõi mục tiêu C 2947, bãi quái C 1140
+    1402: 4, 1403: 3,                                // Tâm pháp, vật phẩm trên thanh phím tắt
     2160: 6, 2161: 6,                                // Danh vọng
     880: 4, 882: 0, 884: 4, 885: 8, 887: 9, 889: 0, 893: 5, 897: 4, // Kết hôn (891/895 vary)
     650: 4, 651: 10, 652: 5, 654: 4, 655: 4, 657: 1, 658: 0, 950: 0, 951: 3, // Phó bản, Hoạt động
@@ -140,6 +143,8 @@ function validate(id, b) {
     if (b.length !== base && (b.length < base + 4 || b.readUInt16BE(base + 1) + base + 4 !== b.length)) throw Error("hello length");
   }
   if (id === 4 && (b.length < 3 || b.readUInt16BE(1) + 3 !== b.length)) throw Error("chat length");
+  // Mật / Nhóm / Bang / Loa: u8 channel, str target, str text (chat.cjs).
+  if (id === 390 && (b.length < 5 || b.readUInt16BE(1) + 5 > b.length || b.readUInt16BE(1) + 5 + b.readUInt16BE(3 + b.readUInt16BE(1)) !== b.length)) throw Error("chat length");
   if (id === 10061) {
     if (b.length < 6 || b[4] > 120 || b.length !== 6 + Math.ceil(b[4] / 2)) throw Error("walk length");
     for (let i = 0; i < b[4]; i++) if (((b[5 + (i >> 1)] >> (i % 2 ? 0 : 4)) & 15) > 7) throw Error("direction");

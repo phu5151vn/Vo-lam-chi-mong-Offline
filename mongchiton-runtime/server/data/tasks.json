@@ -1186,7 +1186,7 @@
       }
     ],
     "source": "publisher",
-    "abandonNote": "LOCAL: the hammer it needs is sold nowhere on this server, so it can be abandoned"
+    "abandonNote": "LOCAL: abandonable; the hammer it needs is sold in Tuong Duong at a local price (local-shop-items.json)"
   },
   {
     "id": 602,
@@ -1287,7 +1287,7 @@
       }
     ],
     "source": "publisher",
-    "abandonNote": "LOCAL: the hammer it needs is sold nowhere on this server, so it can be abandoned"
+    "abandonNote": "LOCAL: abandonable; the hammer it needs is sold in Tuong Duong at a local price (local-shop-items.json)"
   },
   {
     "id": 603,

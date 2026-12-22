@@ -38,6 +38,8 @@ module.exports = function trade({ send, clients, save, inventory, refresh = () =
 
   function items(t, owner) {
     const s = t.sides.get(owner);
+    // The peer's panel never asks for the definition of an item it has not seen.
+    for (const p of t.ws) inventory.held?.(p, s.items.map(o => o.item));
     both(t, S.Items, w => { w.i32(owner.role.id).u8(s.items.length); for (const o of s.items) writeRecord(w, o.item); });
   }
   function money(t, owner) {

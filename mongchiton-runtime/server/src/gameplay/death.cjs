@@ -33,7 +33,12 @@ module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice
   function stop(ws) { if (timers.has(ws)) { cancel(timers.get(ws)); timers.delete(ws); } }
   function arm(ws) {
     stop(ws);
-    const timer = schedule(() => { timers.delete(ws); if (ws.readyState === 1 && dead(ws)) stay(ws) ? revive(ws, 0, true) : revive(ws, 1); }, AUTO_TOWN_SECS * 1000);
+    const timer = schedule(() => {
+      timers.delete(ws);
+      // Nothing above a bare timer catches an exception: it would take the whole server down.
+      try { if (ws.readyState === 1 && dead(ws)) stay(ws) ? revive(ws, 0, true) : revive(ws, 1); }
+      catch (e) { console.error('auto revive', e?.stack || e); }
+    }, AUTO_TOWN_SECS * 1000);
     timer?.unref?.();
     timers.set(ws, timer);
   }
@@ -80,5 +85,6 @@ module.exports = ({ send, world, stats, save, transfer, landing, refresh, notice
     if (dead(ws)) stay(ws) ? revive(ws, 0, true) : revive(ws, b[0] === 0 ? 0 : 1);
     return true;
   }
-  return { died, revive, handle, login, stop, dead, restore, announce, FREE_LEVEL, AUTO_TOWN_SECS, TOWN };
+  const canRevive = r => r.level < FREE_LEVEL || roses(r) > 0;
+  return { died, canRevive, revive, handle, login, stop, dead, restore, announce, FREE_LEVEL, AUTO_TOWN_SECS, TOWN };
 };

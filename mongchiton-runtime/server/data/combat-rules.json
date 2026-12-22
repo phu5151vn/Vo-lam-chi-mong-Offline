@@ -1,0 +1,8 @@
+{
+  "_comment": "LOCAL combat rolls. The client draws S109 flags 1 (Bạo) and 2 (Né), but the original server's formulas were never captured. chance = rating / (rating + base + perLevel x opponent level), capped at max.",
+  "crit": { "base": 400, "perLevel": 10, "max": 0.5, "multiplier": 1.5 },
+  "dodge": { "base": 600, "perLevel": 15, "max": 0.4 },
+  "blindMiss": 0.5,
+  "_meditation": "Ngồi Thiền (50002): HP and MP shares per second are config/skill-effects.json; EXP and chân khí per minute = level x these.",
+  "meditation": { "expPerLevel": 20, "qiPerLevel": 5 }
+}

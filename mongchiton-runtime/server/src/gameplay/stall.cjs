@@ -36,10 +36,12 @@ module.exports = function stall({ send, clients, roles, save, inventory, mail, r
   }
   function mine(ws) {
     const s = state(ws.role);
+    inventory.held?.(ws, s.rows.map(row => row.item));
     send(ws, S.Mine, w => { w.str(s.name); rows(w, s); w.u8(s.open); });
   }
   function view(ws, owner) {
     const s = state(owner);
+    inventory.held?.(ws, s.rows.map(row => row.item)); // the panel never asks for a missing definition
     send(ws, S.View, w => { w.i32(owner.id).str(owner.name).u16(owner.level || 1).str(s.name); rows(w, s); });
   }
   function sold(ws, entry) {

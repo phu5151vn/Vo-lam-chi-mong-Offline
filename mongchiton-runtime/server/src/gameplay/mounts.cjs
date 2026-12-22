@@ -24,7 +24,7 @@ module.exports=function({send,save,onChange,canRide=()=>true,speed,world,invento
     const adds=growth.baseValues(m).map((v,i)=>v+(inventory?.mountBonuses(m)[i]||0));for(const v of adds)w.f64(v);for(const v of growth.dreamValues(m))w.f64(v);
     w.i32(m.dream).i32(m.dreamSavvy||0).i32(m.dreamSkill||0).i32(m.dreamPot||0).i32(m.dreamPills||0).u8(0).u8(1);
   });gearPacket(ws,m);send(ws,1354,w=>w.i32(m.id).u8(m.god?2:0).i16(0).f64(m.apt[0]).f64(m.apt[1]).f64(m.apt[3]).u8(0));}
-  function gearPacket(ws,m){if(!inventory)return;send(ws,1771,w=>{w.i32(m.id).u8(m.gear.length);for(const it of m.gear)inventory.writeItem(w,it);});}
+  function gearPacket(ws,m){if(!inventory)return;inventory.held?.(ws,m.gear);send(ws,1771,w=>{w.i32(m.id).u8(m.gear.length);for(const it of m.gear)inventory.writeItem(w,it);});}
   function fightState(ws){const s=init(ws.role),m=s.list.find(m=>m.id===s.fightId);send(ws,2090,w=>{w.i32(m?.id||0).i32(m?.horseId||0).u16(m?.grade||0).u8(m?.skills.length||0);for(const id of m?.skills||[]){const cd=Math.max(0,(m.cooldowns[id]||0)-now());w.i32(id).u32(cd).u32(cd);}});}
   function practice(ws,m,tab){const r=growth.rules,next=r.advances[r.advances.indexOf(m.horseId)+1],item=r.materials[tab];
     if(!item||tab===7&&!next||tab===9&&![12612,12662].includes(m.horseId)){send(ws,1351,w=>w.i32(m.id).u8(tab).u8(0).str('Thú chưa đủ điều kiện nâng cấp mục này.'));return;}
@@ -111,7 +111,7 @@ module.exports=function({send,save,onChange,canRide=()=>true,speed,world,invento
       if((ws.role.level||1)<1)return true;
       if(s.fightId===m.id){notice(ws,'Cất thú trợ chiến trước khi cưỡi.');return true;}s.rideId=m.id;changed(ws);return true;
     }
-    if(id===353){if(s.rideId===m.id||s.fightId===m.id){notice(ws,'Cất thú cưỡi trước khi thả.');return true;}s.list=s.list.filter(v=>v!==m);save();list(ws);return true;}
+    if(id===353){if(s.rideId===m.id||s.fightId===m.id){notice(ws,'Cất thú cưỡi trước khi thả.');return true;}if(m.gear?.length){notice(ws,'Hãy tháo trang bị của thú trước khi thả.');return true;}s.list=s.list.filter(v=>v!==m);save();list(ws);return true;}
     if(id===1343){if(m.god||m.horseId!==12612||m.quality<3){notice(ws,'Cần Long Lân phẩm Thần để tiến hóa Truyền Thuyết.');return true;}if(now()<(s.nextActionAt||0))return true;s.nextActionAt=now()+500;const err=growth.pay(ws.role,50000,[[1227,1]]);if(err)notice(ws,err);else{m.horseId=12662;m.god=true;changed(ws);info(ws,m);}return true;}
     if(id===1347){const tab=b[4],i=tab-3;if(!m.god||i<0||i>3||m.apt[i]>=1000){notice(ws,'Chưa đủ điều kiện nâng tư chất Thần.');return true;}if(now()<(s.nextActionAt||0))return true;s.nextActionAt=now()+500;const err=growth.pay(ws.role,1000,[[1227,1]]);if(err)notice(ws,err);else{m.apt[i]=Math.min(1000,m.apt[i]+10);changed(ws);info(ws,m);}return true;}
     if(id===1344){if(b[4]>1||b[4]===1&&s.rideId===m.id){notice(ws,'Cần xuống ngựa trước khi xuất chiến.');return true;}s.fightId=b[4]?m.id:0;changed(ws);return true;}
