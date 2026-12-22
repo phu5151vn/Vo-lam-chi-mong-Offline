@@ -10,7 +10,7 @@
 const CHANNEL = { Near: 0, World: 1, Whisper: 2, Team: 3, Guild: 4, Horn: 6 };
 const HORN_ITEM = 1012, HORN_LEVEL = 50, MAX_TEXT = 300;
 
-module.exports = function createChat({ send, clients, save, inventory, team, guild, muted = () => false, met = () => {} }) {
+module.exports = function createChat({ send, clients, save, inventory, team, guild, muted = () => false, met = () => {}, command = () => false }) {
   const notice = (ws, text) => send(ws, 112, w => w.u8(1).str(text));
   const place = ws => ws.entity?.place ?? ws.role?.scene;
   const online = () => [...clients].filter(p => p.ready && p.role);
@@ -47,6 +47,8 @@ module.exports = function createChat({ send, clients, save, inventory, team, gui
     if (!ws.ready || !text.trim()) return;
     if (channel === CHANNEL.Whisper) return whisper(ws, target.normalize("NFC").trim(), text);
     if (!Object.values(CHANNEL).includes(channel)) return;
+    // Typed commands (LOCAL; the build has no packet for a duel invite). "/" is the client's own whisper prefix.
+    if (text.startsWith("@") && [CHANNEL.Near, CHANNEL.World].includes(channel) && command(ws, text.normalize("NFC").trim())) return;
     const list = audience(ws, channel);
     if (!list) return notice(ws, channel === CHANNEL.Team ? "Bạn chưa có tổ đội." : "Bạn chưa gia nhập bang hội.");
     if (channel === CHANNEL.Horn) {

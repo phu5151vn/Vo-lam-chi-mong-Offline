@@ -111,6 +111,7 @@ client *can* drive is the PK pipeline: mutually pkExempt players hitting each ot
 death notice whose revive-in-place is the Tỷ võ variant ("Ở trường đấu Đại Hội Tỷ Võ, dùng Thiên Sơn
 Tuyết Liên để hồi sinh tại chỗ"). So the duel is server-driven:
 
+- Players reach it by chat in Near or World (LOCAL): `@tyvo <tên>`, `@dongy`, `@tuchoi` (`duel.command`).
 - `invite(ws, targetId)` / `respond(ws, accept)` — mutual consent (same area, both alive, neither
   already dueling). On consent both players become mutually pkExempt (`isOpp`).
 - **Bounded** to the scene it started in: a fighter who leaves the scene/place, or logs out, forfeits.

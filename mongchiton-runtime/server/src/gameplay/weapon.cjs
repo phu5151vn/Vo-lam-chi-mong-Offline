@@ -89,6 +89,23 @@ const HIDDEN_BUFF_RULES = Object.freeze({
   5005: { duration: 5000, dot: 0.09 },
   5006: { duration: 5000, dot: 0.11 },
 });
+// Tiễn thuật (docs/PROTOCOL-BINH-KHI.md "Arrow procs"). SOURCED from the item and skill texts: the chance an
+// arrow is nocked by grade, the proc rates, cooldowns, target counts and what each one does. LOCAL: the damage
+// (share of the character attack), the 3-tile radius, and that one nocked arrow is one arrow spent.
+const NOCK_RATE = { 1: 0.1, 2: 0.2, 3: 0.5 };
+const ARROW_RADIUS = 3;
+const TIEN_THUAT = Object.freeze({
+  57001: { rate: 0.15, coolMs: 10000, hasted: true, targets: 10, coef: 0.6 },
+  57002: { rate: 0.075, pvpRate: 0.05, coolMs: 60000, targets: 3, coef: 1.2, sunder: true },
+  57003: { rate: 0.3, coolMs: 30000, targets: 1, coef: 1.5, track: true },
+  57004: { rate: 0.3, pvpRate: 0.05, coolMs: 90000, targets: 1, coef: 0.8, stunMs: 2000 },
+  57005: { rate: 0.3, coolMs: 30000, hasted: true, targets: 10, coef: 1 },
+  57006: { rate: 0.075, pvpRate: 0.05, coolMs: 90000, targets: 1, coef: 0, sleepMs: 60000 },
+});
+const SUNDER_MS = 10000, SUNDER_MAX = 3;
+const HOU_YI = 57007, HOU_YI_RESIST = 0.18;
+// Hậu Nghệ Thần Cung: "Có thể kháng 18% hiệu quả kỹ năng Cung Tiễn", while the bow is in use.
+const arrowResist = (r) => (r?.weapon?.bow?.use && r.weapon.bow.id && r.weapon.bow.books?.includes(HOU_YI) ? HOU_YI_RESIST : 0);
 const HIDDEN_BUFFS = new Map(table.buffs.map((row) => [row.id, row]));
 // How often the panel state is re-sent while firing only moves the progress counter.
 const HIDDEN_STATE_MS = 2000;
@@ -907,6 +924,45 @@ module.exports = function createWeapon({
     else s.hidden.kills++;
     save();
   }
+  // Arrow procs of one landed attack. Each loaded slot whose tiễn thuật is learned may nock its arrow (by
+  // grade), which spends it, and the nocked arrow then rolls its own proc. Returns the shots to resolve:
+  // { skill, damage, targets, track, buff(victim role | null, effect already on the victim) }.
+  function arrows(ws, { atk = 0, attackSpeed = 100, primary = null, others = [] } = {}) {
+    const r = ws.role, s = init(r), shots = [];
+    if (!bowRow(s) || !s.bow.use || !primary) return shots;
+    const t = now(), near = (e) => Math.max(Math.abs(e.x - primary.x), Math.abs(e.y - primary.y));
+    const cool = (s.bow.cool ||= {});
+    let spent = false;
+    for (const slot of s.bow.slots) {
+      const arrow = ARROWS.get(slot.item), rule = arrow && TIEN_THUAT[arrow.skill];
+      if (!rule || slot.count < 1 || !s.bow.books.includes(arrow.skill) || t < (cool[arrow.skill] || 0)) continue;
+      if (random() >= NOCK_RATE[arrow.grade]) continue;
+      slot.count--; spent = true;
+      if (!slot.count) { slot.item = 0; notice(ws, `Đã dùng hết ${arrow.name}.`); }
+      if (random() >= (primary.player && rule.pvpRate ? rule.pvpRate : rule.rate)) continue;
+      cool[arrow.skill] = t + Math.round(rule.coolMs / (rule.hasted ? Math.max(1, attackSpeed / 100) : 1));
+      const targets = [primary];
+      for (const e of others.filter((e) => e.hp > 0 && !e.respawning && e.id !== primary.id && near(e) <= ARROW_RADIUS).sort((a, b) => near(a) - near(b))) {
+        if (targets.length >= rule.targets) break;
+        targets.push(e);
+      }
+      const skill = BOW_SKILLS.get(arrow.skill), look = { id: skill.id, icon: skill.icon, name: skill.name, sourceId: r.id };
+      bowFire(ws, { kind: 3, skill: skill.id, target: primary.id });
+      shots.push({
+        skill: skill.id, targets, track: !!rule.track, damage: Math.max(1, Math.round(Math.max(0, atk) * rule.coef)),
+        buff(victim, had) {
+          const keep = 1 - arrowResist(victim);
+          if (rule.stunMs) return { ...look, desc: 'Không thể khống chế phương hướng', duration: Math.round(rule.stunMs * keep), status: 1 };
+          if (rule.sleepMs) return { ...look, desc: 'Ngủ say, bị đánh sẽ tỉnh', duration: Math.round(rule.sleepMs * keep), status: 1 };
+          if (!rule.sunder || !victim) return null;
+          const stacks = Math.min(SUNDER_MAX, (had?.stacks || 0) + 1);
+          return { ...look, desc: `Phòng thủ giảm ${stacks * 10}%`, duration: SUNDER_MS, status: 0, stacks };
+        },
+      });
+    }
+    if (spent) { bowState(ws); save(); }
+    return shots;
+  }
   // S793: kind 3 targets an entity, anything else a ground point.
   function bowFire(ws, { kind = 3, skill = 0, x = 0, y = 0, target = 0 } = {}) {
     const s = init(ws.role);
@@ -953,6 +1009,8 @@ module.exports = function createWeapon({
     init,
     bonuses,
     fire,
+    arrows,
+    arrowResist,
     counted,
     bowFire,
     grant: grantPart,

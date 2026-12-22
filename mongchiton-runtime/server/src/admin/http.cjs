@@ -32,6 +32,10 @@ const HEADER = 'x-vlcm-admin';
 const RELOGIN_NOTICE = 'Nhân vật vừa được quản trị viên cập nhật. Vui lòng vào lại game.';
 const digest = s => crypto.createHash('sha256').update(String(s)).digest();
 const skillById = new Map(skills.map(s => [s.id, s]));
+// Thú cưỡi / thú chiến skills with the client's own description (skilltip.json), minus the ones without effect here.
+const mountTips = new Map(require('../../../resolved-data/client-data/skilltip.json').skills.map(s => [s.i, s.d]));
+const mountSkillRows = require('../../data/mount-skills.json').filter(d => growth.skillKind(d.id))
+  .map(d => ({ id: d.id, name: d.name, kind: growth.skillKind(d.id), desc: (mountTips.get(d.id) || '').replace(/^\[[^\]]*\]\s*(Khi cưỡi, chủ nhân có thể |Khi chiến đấu giúp chủ nhân: )?/, '') }));
 const itemById = new Map(itemDefinitions.map(d => [d.id, d]));
 // Icon URL (every catalog item has its small icon in the mirror) and the client's quality colour.
 const itemAssets = require('../data/items.cjs');
@@ -40,6 +44,17 @@ const itemAssets = require('../data/items.cjs');
 const ICON_VERSION = '2';
 const versioned = url => url ? `${url}${url.includes('?') ? '&' : '?'}v=${ICON_VERSION}` : url;
 const itemLook = d => ({ iconUrl: versioned(itemAssets.iconUrl(d)), color: d?.quality ? itemAssets.assets.qualityColors[d.quality] : '' });
+
+// What other characters still hold about a deleted one: friend lists, favor, marriage, sư đồ, hatred.
+function unlink(list, id) {
+  for (const v of list) {
+    for (const key of ['friends', 'blacklist', 'recent', 'pkPursue']) if (Array.isArray(v[key])) v[key] = v[key].filter(n => n !== id);
+    for (const key of ['favors', 'pkEnemies']) if (v[key]) delete v[key][id];
+    if (v.wedding?.spouse === id) Object.assign(v.wedding, { spouse: 0, spouseName: '', jade: 0, at: 0, husband: '', wife: '' });
+    if (v.mentor?.master === id) v.mentor.master = 0;
+    if (Array.isArray(v.mentor?.disciples)) v.mentor.disciples = v.mentor.disciples.filter(d => (d?.id ?? d) !== id);
+  }
+}
 
 module.exports = function createAdmin({
   token, allowRemote = false, local = false, roles, save, flush, init, grant, online, refresh, kick, notice,
@@ -69,6 +84,8 @@ module.exports = function createAdmin({
     mounts: Object.entries(mountModels).map(([id, [name]]) => ({ id: Number(id), name })),
     mountSlotMax: growth.rules.maxSlots,
     mountGrade: growth.rules.maxGrade,
+    mountSkillMax: growth.rules.maxSkills,
+    mountSkills: mountSkillRows,
     trainingStances: TRAINING_STANCES,
     longChauMax: meridianCfg.longChauMax,
     scenes: [...scenes.values()].map(s => ({ id: s.id, name: s.name })).sort((a, b) => a.id - b.id),
@@ -109,7 +126,7 @@ module.exports = function createAdmin({
       learnable: grantable(r).map(s => s.id),
       mounts: r.mounts.list.map(m => ({
         id: m.id, horseId: m.horseId, name: mountModels[m.horseId]?.[0] || `#${m.horseId}`,
-        grade: m.grade, quality: m.quality, savvy: m.savvy, dream: m.dream, skillCount: (m.skills || []).length,
+        grade: m.grade, quality: m.quality, savvy: m.savvy, dream: m.dream, skillCount: (m.skills || []).length, skills: (m.skills || []).slice(),
         riding: r.mounts.rideId === m.id, fighting: r.mounts.fightId === m.id, gear: (m.gear || []).map(itemRow),
       })),
       mountSlots: r.mounts.maxSlot,
@@ -246,6 +263,7 @@ module.exports = function createAdmin({
       else own.members = own.members.filter(m => m.id !== r.id);
     }
     const { id, name, account } = r;
+    unlink(roles(), id);
     removeRole(r);
     save();
     await flush();
@@ -326,3 +344,4 @@ module.exports = function createAdmin({
 
   return { enabled, open, handle, detail };
 };
+module.exports.unlink = unlink;

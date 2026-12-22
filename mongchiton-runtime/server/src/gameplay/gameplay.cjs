@@ -67,7 +67,11 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const jump = new (require("../movement/jump.cjs").Jump)({send,world,collision,stats,effects,save,speed:movementSpeed});
   const status = (r,id) => (r.combat?.effects?.[id]?.until||0)>Date.now();
   // 53021 and the ám khí status 5001 "Ám Khí Trì" (its 0.7 is a LOCAL value, weapon.cjs) slow walking.
-  function movementSpeed(ws) {const api=require('./mounts.cjs');return Math.floor((150+api.bonuses(ws.role)[8]+(ws.role.inventory?inventory.bonuses(ws.role).moveSpeed+lianti.extra(ws.role).moveSpeed:0))*(status(ws.role,53021)||status(ws.role,5001)?.7:1));}
+  // Trận pháp: C 2280/2281, docs/PROTOCOL-TRAN-PHAP.md.
+  const formation = require("./formation.cjs")({send,save,clients,team:ws=>social.team(ws),teams:()=>social.teams(),
+    spouse:r=>r.wedding?.spouse||0,mana:ws=>mana(ws),maxMana:r=>stats(r).mp,
+    changed:ws=>{ws.role.combat.hp=Math.min(currentHp(ws.role),stats(ws.role).hp);sheet(ws);self(ws);resources(ws);send(ws,614,w=>w.u16(movementSpeed(ws)));}});
+  function movementSpeed(ws) {const api=require('./mounts.cjs');return Math.floor((150+api.bonuses(ws.role)[8]+(ws.role.inventory?inventory.bonuses(ws.role).moveSpeed+lianti.extra(ws.role).moveSpeed:0))*(1+formation.extra(ws.role).movePct/100)*(status(ws.role,53021)||status(ws.role,5001)?.7:1));}
   const online = id => id ? [...clients].find(p => p.ready && p.role?.id === id) : undefined;
   const monsterAI=require('./monster-ai.cjs')({world,collision,effects,send,
     alive:ws=>currentHp(ws.role)>0,
@@ -79,6 +83,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         for(const peer of world.observers(ws.entity))send(peer,109,w=>writeAttack(w,{attacker:d.id,target:ws.role.id,skill:50000,flags:HIT.MISS,hp:currentHp(ws.role)}));
         return;
       }
+      if(woken(ws.entity))return;
       const damage=Math.max(1,Math.floor((12+(d.level||1)*3-own.def*.2)*Math.max(0,1-paint.reducePct/100)));
       if(deflect(ws,damage,d))return;
       meditation.stop(ws);
@@ -178,7 +183,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     spouse:r=>wedding.state(r).spouse||0,coupleFavor:r=>wedding.state(r).favor,addCoupleFavor:(a,b,n)=>wedding.addFavor(a,b,n)});
   const chat = require("./chat.cjs")({send,clients,save,
     inventory:{take:(r,picks)=>inventory.take(r,picks),snapshot:ws=>inventory.snapshot(ws)},
-    team:id=>social.members(id),guild:id=>guild.memberIds(id),muted:social.muted,met:social.met});
+    team:id=>social.members(id),guild:id=>guild.memberIds(id),muted:social.muted,met:social.met,command:(ws,text)=>duel.command(ws,text)});
   // Tỷ võ (1v1 consent duel): server-driven, no real death (death-notice mode 3 then revive in place).
   const duel = require("./duel.cjs")({send,clients,world,save,notice,hp:r=>currentHp(r),maxHp:r=>stats(r).hp,
     placeKey:ws=>where(ws),revive:ws=>death.revive(ws,0,true),
@@ -189,7 +194,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     duelOpp:(ws,id)=>duel.isOpp(ws,id),duelMatch:(ws,peer)=>duel.inMatch(ws,peer),onDuelDeath:peer=>duel.onDeath(peer),
     arenaMatch:(ws,peer)=>arena.inArena(ws)&&arena.inArena(peer),arenaSide:(ws,peer)=>arena.versus(ws,peer),
     roll:(ws,peer)=>hitRoll({crit:stats(ws.role).crit,level:ws.role.level,dodge:stats(peer.role).dodge,foeLevel:peer.role.level,blind:effects.has(ws.entity,58006)}),
-    paint:r=>guardPct(r),deflect:(peer,damage)=>deflect(peer,damage),struck:peer=>meditation.stop(peer),
+    woken:peer=>woken(peer.entity),paint:r=>guardPct(r),deflect:(peer,damage)=>deflect(peer,damage),struck:peer=>meditation.stop(peer),
     died:(ws,killer,mode=0)=>{fallen(ws,killer,mode);
       const by=[...clients].find(p=>p.ready&&p.role?.id===killer.id);if(by&&!arena.kill(by,ws))huashan.kill(by,ws);},refresh:ws=>{self(ws);resources(ws);sheet(ws);}});
   const meditation = require("./meditation.cjs")({send,world,auto,notice,
@@ -220,7 +225,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     self,
     sheet,
     // Items that open a panel or grant a weapon, tried before the generic buff rules.
-    useMount:(ws,item)=>mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item),
+    useMount:(ws,item)=>mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item)||formation.use(ws,item)||synthesis.use(ws,item),
     // A bow / Động Tiêu (kind 2, position 19) activated from the bag arrives as C261 equip.
     useWeapon:(ws,item)=>weapon.use(ws,item),
     // Skill books (bí kíp): the skill window's "học" button uses the book from the bag (C260; main.js
@@ -251,9 +256,15 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       targets:ws=>dummies.get(where(ws))?.values()||[],
       canAct:ws=>ws.ready&&!jump.flying(ws)&&!effects.blocked(ws.entity)&&currentHp(ws.role)>0,
       heal:(ws,id,n)=>{if(id===55001){if(!inventory.grant(ws.role,900025,1)){notice(ws,'Túi đầy, không thể nhận sữa ngựa.');return;}inventory.snapshot(ws);}else if(id===55006)ws.role.combat.mp=Math.min(stats(ws.role).mp,mana(ws)+n);else if(id===55007)ws.role.combat.pp=Math.min(stats(ws.role).pp,jump.pp(ws)+n);else ws.role.combat.hp=Math.min(stats(ws.role).hp,currentHp(ws.role)+n);resources(ws);self(ws);save();},
-      hurt:(ws,d,id,n)=>{monsterAI.engage(d,ws);n=Math.min(combo.damage(ws,d,n),d.hp);d.hp-=n;broadcast(d,109,w=>writeAttack(w,{attacker:ws.role.id,target:d.id,skill:id,dmg:n,hp:d.hp}));broadcast(d,110,w=>w.u32(d.id).i32(d.hp).i32(d.maxHp));if(d.hp===0)killed(d,ws.role.id);save();}
+      hurt:(ws,d,id,n)=>{monsterAI.engage(d,ws);if(woken(d.entity))return;n=Math.min(combo.damage(ws,d,n),d.hp);d.hp-=n;broadcast(d,109,w=>writeAttack(w,{attacker:ws.role.id,target:d.id,skill:id,dmg:n,hp:d.hp}));broadcast(d,110,w=>w.u32(d.id).i32(d.hp).i32(d.maxHp));if(d.hp===0)killed(d,ws.role.id);save();}
     }),
     wildDefinitions:(()=>{const fs=require('fs'),p=require('path').join(__dirname,'../../data/wild-mounts.json'),local=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):[];const grid=collision?.maps?.get(20030);const horses=require('./monsters.cjs').allSpawns(20030,grid).filter(row=>require('./wild-horses.cjs').horseId(20030,row.cfgId)).map(row=>({entityId:row.id,scene:20030,cfgId:row.cfgId,horseId:require('./wild-horses.cjs').horseId(20030,row.cfgId),model:row.model,x:row.x,y:row.y}));return [...local,...horses];})(),
+    // Thú trợ chiến 54010-54012: gives HP / nội lực / thể lực back to a living owner who lacks some.
+    onRegen:(ws,back)=>{const r=ws.role,hp=currentHp(r);if(hp<=0)return;const max=stats(r),mp=mana(ws),pp=jump.pp(ws);
+      const next={hp:Math.min(max.hp,hp+back.hp),mp:Math.min(max.mp,mp+back.mp),pp:Math.min(max.pp,pp+back.pp)};
+      if(next.hp<=hp&&next.mp<=mp&&next.pp<=pp)return;Object.assign(r.combat,next);
+      if(ws.entity&&next.hp>hp)for(const peer of world.observers(ws.entity))send(peer,110,w=>w.u32(r.id).i32(next.hp).i32(max.hp));
+      resources(ws);self(ws);save();},
     canRide:ws=>!jump.flying(ws)&&!effects.blocked(ws.entity)&&currentHp(ws.role)>0,
     onChange:ws=>{sheet(ws);self(ws);resources(ws);jump.state(ws);send(ws,614,w=>w.u16(movementSpeed(ws)));if(ws.entity)for(const peer of world.observers(ws.entity)){send(peer,116,w=>{w.u32(ws.role.id);require("./appearance.cjs").write(w,ws.role)});}}
   });
@@ -276,28 +287,42 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Without it, as in the factory's unit tests, a cast resolves at once.
   const schedule=(fn,ms)=>{if(!landHits)return fn();const t=setTimeout(fn,ms);t.unref?.();};
   function landingMs(r,d){return Math.min(65535,Math.round(1235+Math.hypot(d.x-r.x,d.y-r.y)*25/0.714));}
-  function anqiProc(ws, primary) {
+  function anqiProc(ws, primary, hurt=false) {
     const r=ws.role,visible=e=>!!e?.entity&&(!ws.entity?.visible||ws.entity.visible.has(e.entity));
     const monsters=[...(dummies.get(where(ws))?.values()||[])].filter(a=>a.cfgId&&![2456,2457].includes(a.cfgId)&&!a.respawning&&visible(a));
     const main=primary?.player?pvp.victim(ws,primary.id):primary;
-    const shot=weapon.fire(ws,{atk:stats(r).atk,primary:main&&visible(main)?main:null,others:[...monsters,...pvp.candidates(ws)]});
-    if(!shot)return;
+    const others=[...monsters,...pvp.candidates(ws)];
+    const shot=weapon.fire(ws,{atk:stats(r).atk,primary:main&&visible(main)?main:null,others});
+    if(shot)strike(ws,shot,()=>shot.buffs,kind=>weapon.counted(ws,kind));
+    // The bow's arrows ride only an attack that hurt its target (gameplay "land" sets `hurt`).
+    const aim=hurt&&(primary?.player?pvp.victim(ws,primary.id):primary);
+    if(!aim||!visible(aim)||aim.respawning||(aim.player?currentHp(aim.player.role):aim.hp)<=0)return;
+    for(const arrow of weapon.arrows(ws,{atk:stats(r).atk,attackSpeed:timing.attackSpeed(r),primary:aim,others}))
+      strike(ws,arrow,t=>[arrow.buff(t.player?.role||null,t.entity&&effects.state(t.entity)[arrow.skill])].filter(Boolean));
+  }
+  // One ám khí shot or arrow on its targets: S109 + S110 each, then its status effects on the survivors.
+  function strike(ws, shot, buffs, counted=()=>{}) {
+    const r=ws.role;
     for(const t of shot.targets){
       if(t.player){
-        if(!pvp.hit(ws,t.player,shot.damage,shot.skill,{pure:true}))continue;
-        if(currentHp(t.player.role)===0)weapon.counted(ws,'pvp');
-        else for(const b of shot.buffs)effects.apply(t.entity,b);
+        const less=shot.track===undefined?1:1-weapon.arrowResist(t.player.role);
+        if(!pvp.hit(ws,t.player,Math.max(1,Math.round(shot.damage*less)),shot.skill,{pure:true,track:shot.track}))continue;
+        if(currentHp(t.player.role)===0)counted('pvp');
+        else for(const b of buffs(t))effects.apply(t.entity,b);
         continue;
       }
       if(t.hp<=0||t.respawning)continue;
       monsterAI.engage(t,ws);
+      if(woken(t.entity))continue;
       const n=Math.min(t.hp,shot.damage);t.hp-=n;
       broadcast(t,109,w=>writeAttack(w,{attacker:r.id,target:t.id,skill:shot.skill,dmg:n,hp:t.hp}));
       broadcast(t,110,w=>w.u32(t.id).i32(t.hp).i32(t.maxHp||DUMMY_MAX_HP));
-      if(t.hp===0){if(t.cfgId)weapon.counted(ws,'kill');killed(t,r.id);}
-      else for(const b of shot.buffs)effects.apply(t.entity,b);
+      if(t.hp===0){if(t.cfgId)counted('kill');killed(t,r.id);}
+      else for(const b of buffs(t))effects.apply(t.entity,b);
     }
   }
+  // Trầm Thụy Tiễn (57006): a blow wakes the sleeper and does no damage itself.
+  function woken(entity) { if(!effects.has(entity,57006))return false;effects.remove(entity,57006);return true; }
   const dugu = require("./dugu.cjs")({send,save,onChange:refreshAll,onZhenqi:ws=>meridian.qi(ws)});
   // The other two tabs of the Công pháp panel; both grant skills, so 211/1212 follow a change.
   const dck = require("./dck.cjs")({send,save,onChange:refreshAll,onSkills:ws=>state(ws)});
@@ -364,6 +389,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Rèn trang bị: cường hóa / khảm ngọc / tẩy luyện / thiên sinh / thăng cấp on an equipped item.
   // Mutates the instance record (stars/gems/opts/innate/ascend); bonuses() reaches combat via stats().
   const equipUpgrade = require("./equip-upgrade.cjs")({send,save,inventory,self,sheet,resources});
+  // Ghép (Lôi Đại Thiết and the gem panel): docs/PROTOCOL-GHEP.md.
+  const synthesis = require("./synthesis.cjs")({send,save,inventory,onQi:ws=>meridian.qi(ws),changed:ws=>{inventory.snapshot(ws);self(ws);}});
+  // Khóa rương: C 2240-2244, docs/PROTOCOL-KHOA-RUONG.md.
+  const bagLock = require("./bag-lock.cjs")({send,save});
   // Trang bị tổ hợp: S1214 counts for the character panel's combination list; stats() applies the effects.
   const equipSets = require("./equip-sets.cjs")({send});
   // Newer-build 29ee050459b0 ADD-SAFE modules (fresh packet ranges). Each is dormant for the mirrored
@@ -444,17 +473,17 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     const bk = weapon.bonuses(r);
     gear.hp += bk.hp; gear.atk += bk.atk; gear.def += bk.def;
     passive.mp += bk.mp; passive.pp += bk.sp; passive.crit += bk.crit;
-    timing.setGearSpeed(r, (gear.attackSpeed || 0) + (bk.attackSpeed || 0) + lianti.extra(r).attackSpeed);
     const paint = tuteng.bonuses(r);
     // Rèn trang bị: enhancement (stars), gems, opts, innate and ascend on worn gear.
     const equipUp = equipUpgrade.bonuses(r);
+    timing.setGearSpeed(r, (gear.attackSpeed || 0) + (bk.attackSpeed || 0) + lianti.extra(r).attackSpeed + equipUp.attackSpeed + formation.extra(r).attackSpeed);
     gear.atk += equipUp.atk; gear.def += equipUp.def; gear.hp += equipUp.hp;
     passive.crit += equipUp.crit; passive.dodge += equipUp.dodge; passive.mp += equipUp.mp; passive.pp += equipUp.pp;
     // Base crit/dodge/mp/sp of the worn pieces (real once captured stats reach the catalog).
     passive.crit += gear.crit || 0; passive.dodge += gear.dodge || 0; passive.mp += gear.mp || 0; passive.pp += gear.sp || 0;
     const active = (id) => (r.combat.buffs[id]?.until || 0) > Date.now();
     // Trang bị tổ hợp (S1214, equip-sets.cjs): the five set effects raise the final stats by a percentage.
-    return itemBuffRules.modify(r, equipSets.apply(r, {
+    return itemBuffRules.modify(r, formation.apply(r, equipSets.apply(r, {
       hp: Math.floor(
         (1000 + (r.level - 1) * 40 + gear.hp + r.points[3] * 8 + passive.hp + meridianAdd[4] + systems[4]) *
           (active(58002) ? 1.25 : 1),
@@ -470,11 +499,12 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       def: Math.floor(
         (10 + (r.level - 1) * 2 + gear.def + r.points[1] * 2 + passive.def + meridianAdd[1] + systems[1]) *
           (active(52009) ? 1+Math.min(1,skillLevel(r,52009)*.01) : 1) *
+          (1 - (status(r,57002) ? (r.combat.effects[57002].stacks || 1) * .1 : 0)) *   // Xuyên Thích Tiễn: 10% a hit, three at most
           (active(58001) ? 0.75 : 1),
       ),
       crit: Math.floor((r.points[2] + passive.crit + meridianAdd[2] + systems[2])*(status(r,53025)?.8:1)),
       dodge: Math.floor((r.points[2] * 2 + passive.dodge + meridianAdd[3] + systems[3])*(status(r,53023)?.8:1)*(active(58002)?.75:1)),
-    }));
+    })));
   }
   // Lực chiến (combat power): a single rankable number from the same stats() the server computes,
   // weighted by a LOCAL formula (combat-power.cjs). Used by the ranking "Lực chiến" board so the client
@@ -814,8 +844,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // opens them and waits, so a click did nothing at all. Answer with a notice instead. 1948/1950 Tiền Trang
   // Ngầm (Lục Tiểu Phụng; needs the Thích Khách system), 658 Mê Cung EXP.
   // Of the twitchgift packets only the lock-box ones (1109, 1111, 1115, 1119) have no backend.
-  // 2240 bag lock, 2280 formation, 2500 and the rest: panels opened by a request with no backend here.
-  const UNOPENED = new Set([1948, 1950, 658, 1109, 1111, 1115, 1119, 1360, 1361, 2240, 2241, 2242, 2243, 2244, 2280, 2281]);
+  // The rest: panels opened by a request with no backend here.
+  const UNOPENED = new Set([1948, 1950, 658, 1109, 1111, 1115, 1119, 1360, 1361]);
   const unopenedAt = new WeakMap();
   function handle(ws, id, b) {
     const r = ws.role;
@@ -837,9 +867,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       if (now - (unopenedAt.get(ws) || 0) > 2000) { unopenedAt.set(ws, now); notice(ws, "Chức năng này chưa mở trên máy chủ, mời quay lại sau."); }
       return true;
     }
+    if (bagLock.handle(ws,id,b) || bagLock.stops(ws,id,b)) return true;
     if (inspect.handle(ws,id,b)) return true;
     if (guild.handle(ws,id,b)) return true;
-    if (social.handle(ws,id,b)) return true;
+    if (social.handle(ws,id,b)) { if (id === 431 && ws.ready) formation.near(ws); return true; }   // S2292 follows the team list
     if (chat.handle(ws,id,b)) return true;
     if (pvp.handle(ws,id,b)) return true;
     if (meditation.handle(ws,id,b)) return true;
@@ -858,6 +889,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (lianti.handle(ws, id, b)) return true;
     if (dugu.handle(ws, id, b) || dck.handle(ws, id, b) || gl18.handle(ws, id, b)) return true;
     if (weapon.handle(ws, id, b)) return true;
+    // C700 is shared: synthesis answers ops 5, 8, 16 and 18 only.
+    if (synthesis.handle(ws, id, b) || formation.handle(ws, id, b)) return true;
     if (tuteng.handle(ws, id, b)) return true;
     if (equipUpgrade.handle(ws, id, b)) return true;
     if (prestige.handle(ws, id, b)) return true;
@@ -1055,6 +1088,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       // victim now out of reach (scene, safe map, duel over). Such a landing does nothing. It runs from a
       // timer, outside the socket's promise chain: an exception there would take the whole process down.
       const castScene=r.scene,castPlace=where(ws),castEntity=ws.entity;
+      let hurt=false;                      // some blow of this cast took HP: the arrows may follow
       const land=d=>{try{
       if(!ws.ready||ws.entity!==castEntity||ws.role!==r||r.scene!==castScene||where(ws)!==castPlace)return;
       if(d.player?(!d.player.role||!d.player.entity||currentHp(d.player.role)<=0||pvp.reason(ws,d.player,{ignoreAuto:true})!==""):(d.hp<=0||d.respawning||dummies.get(where(ws))?.get(d.id)!==d))return;
@@ -1064,7 +1098,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       const blow=d.player?{miss:false,crit:false,multiplier:1}:hitRoll({crit:stats(r).crit,level:r.level,foeLevel:d.level||1,blind:effects.has(ws.entity,58006)});
       if(blow.miss){monsterAI.engage(d,ws);broadcast(d,109,w=>writeAttack(w,{attacker:r.id,target:d.id,skill,flags:HIT.MISS,hp:d.hp}));return;}
       let damage = Math.floor(blow.multiplier*(stats(r).atk + skillLevel(r,skill) * 10)*runtime.beforeHit(r,d.entity,def)*runtime.mix(r,d.entity,mix));
-      if(d.player){const removed=pvp.hit(ws,d.player,damage,skill);
+      if(d.player){const removed=pvp.hit(ws,d.player,damage,skill);if(removed)hurt=true;
         if(drains&&alive){r.combat.hp=Math.min(stats(r).hp,currentHp(r)+drainAmount(r,d.player.role,removed));self(ws);}
         if(currentHp(d.player.role)>0&&removed){if(runtime.onHit(r,d.entity,def))pvp.hit(ws,d.player,damage,skill);
           const proc=acupoint({caster:r,target:d.entity,skill:procDef,definitions:byId});
@@ -1072,6 +1106,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         save();return;}
       damage = combo.damage(ws,d,damage);
       monsterAI.engage(d,ws);
+      if(woken(d.entity))return;
+      hurt=true;
       const removedHp = Math.min(d.hp, damage);
       d.hp = Math.max(0, d.hp - damage);
       if (drains && alive) {
@@ -1103,7 +1139,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       victims.forEach((d,i)=>schedule(()=>land(d),landing[i]));
       // Ám khí rides the cast once, as before the hits waited for their landing, at the first one.
       const primary=d;
-      schedule(()=>{try{if(ws.ready&&ws.entity===castEntity&&ws.role===r&&where(ws)===castPlace)anqiProc(ws,primary);}catch(e){console.error('[combat] ám khí failed',e);}},landing[0]);
+      schedule(()=>{try{if(ws.ready&&ws.entity===castEntity&&ws.role===r&&where(ws)===castPlace)anqiProc(ws,primary,hurt);}catch(e){console.error('[combat] ám khí failed',e);}},landing[0]);
       save();
       return true;
     }
@@ -1121,6 +1157,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     const actors=dummies.get(where(ws));
     if(actors)monsterAI.tick(where(ws),actors);
     social.tick(ws);
+    formation.tick(ws);
     combo.tick(ws);
     welfare.tick(ws);                             // quà online: accrue online time, auto-grant tiers
     achievements.tick(ws);                        // Thành tựu: accrue online time, detect new completions
@@ -1174,7 +1211,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     runtime, movementSpeed, jump,
     drops,
     unlocks, rename,
-    equipUpgrade,
+    equipUpgrade, synthesis, formation, bagLock,
     equipSets,
     biguan, voice, chat,
     welfare,

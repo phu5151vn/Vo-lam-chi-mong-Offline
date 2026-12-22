@@ -659,3 +659,13 @@ test('admin weapon: grant, edit and take back ám khí, cung and the Đan Điề
   assert.equal(r.dantian.unlocked, false);
   assert.throws(() => run('weapon', r, { kind: 'xiao' }), /không hợp lệ/);
 });
+
+test('deleting a character clears what the others still held about it', () => {
+  const { unlink } = require('../src/admin/http.cjs');
+  const v = { friends: [1, 2], blacklist: [2], favors: { 2: 5, 3: 1 }, pkEnemies: { 2: 1 }, wedding: { spouse: 2, spouseName: 'B', jade: 7, at: 1, favor: 3 }, mentor: { master: 2, disciples: [{ id: 2 }, { id: 3 }] } };
+  const bare = {};
+  unlink([v, bare], 2);
+  assert.deepEqual(v.friends, [1]); assert.deepEqual(v.blacklist, []); assert.deepEqual(v.favors, { 3: 1 }); assert.deepEqual(v.pkEnemies, {});
+  assert.equal(v.wedding.spouse, 0); assert.equal(v.wedding.jade, 0); assert.equal(v.mentor.master, 0); assert.deepEqual(v.mentor.disciples, [{ id: 3 }]);
+  assert.deepEqual(bare, {});
+});

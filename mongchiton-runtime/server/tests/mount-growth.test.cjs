@@ -39,11 +39,11 @@ test('original panel materials match charges: aptitude for all attributes, bone 
  next();m.handle(ws,1341,body(w=>w.i32(1).u8(7)));
  assert.equal(packets.filter(p=>p.id===1351).at(-1).b.readInt32BE(6),1008);
  m.handle(ws,1342,body(w=>w.i32(1).u8(7).i16(1)));
- assert.equal(h.horseId,12211);assert.equal(count(1008),2);assert.equal(count(1009),2);
+ assert.equal(h.horseId,12211);assert.equal(count(1008),2);assert.equal(count(1009),3,'the rate is already 100%, so the charm is kept');
  assert.equal(count(1007),9,'advance never consumes aptitude');
  next();ws.role.inventory.slots.push({id:1011,slot:110,count:2});
  m.handle(ws,1342,body(w=>w.i32(1).u8(3).i16(2)));
- assert.equal(count(1011),0);assert.equal(count(1007),8);assert.equal(h.pots[0],Math.min(h.potMax[0],h.statBase.pots[0]+10));
+ assert.equal(count(1011),2,'lucky stones are kept too');assert.equal(count(1007),8);assert.equal(h.pots[0],Math.min(h.potMax[0],h.statBase.pots[0]+10));
 });
 test('captured original base and dream bonuses match samples, remain individual and survive serialization',()=>{
  for(const horseId of [12101,12111]){const h=growth.prepare({horseId}),sample=require('../data/mount-stat-samples.json').samples.find(s=>s.horseId===horseId&&s.savvy===h.statBase.savvy);

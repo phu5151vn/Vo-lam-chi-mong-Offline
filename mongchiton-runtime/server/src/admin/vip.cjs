@@ -9,6 +9,12 @@ const { itemDefinitions } = require('../gameplay/inventory.cjs');
 
 const MOUNTS = [12662, 20041, 20067, 20076, 30006]; // Long Lân (Truyền Thuyết), Thanh Long (Hiên Viên), Hỗn Độn, Bạch Trạch, Nghịch Thuỷ Thần
 const MOUNT_SKILLS = [54004, 54005, 54006, 54007, 54008, 55002, 55005];
+// Quick sets of the admin's mount tab, by the client's texts: every stat while ridden, or every buff the fighting
+// mount gives its owner plus Hồi Sinh. The panel draws eight icons; the ninth skill works without one.
+const MOUNT_PRESETS = {
+  ride: [54001, 54002, 54004, 54005, 54006, 54007, 54008, 54009, 54003],
+  fight: [54013, 54014, 54015, 54016, 54010, 54011, 54012, 55005],
+};
 const BAG = [[1201, 999], [900001, 99], [900002, 99], [1010, 999], [1011, 999], [1007, 999], [1008, 999], [1009, 99], [1230, 99], [2022, 99]];
 
 // The skill window's own groups: tab 1 is 门派绝学 (phái), tab 2 is 江湖绝学 (Giang Hồ), the rest are
@@ -39,12 +45,13 @@ function maxMeridian(r) {
 
 // Fully grown, best quality, all mount skills. Keeps the mount's id, horseId, gear and any
 // potential/aptitude it already earned, so maxing an existing mount never takes stats away.
+// Skills an admin picked (m.skillsPicked) stay.
 function growMount(m) {
   growth.prepare(m);
   Object.assign(m, {
     grade: growth.rules.maxGrade, exp: 0, quality: 3, savvy: growth.rules.maxSavvy,
     pots: Array(4).fill(growth.rules.maxPot), potMax: Array(4).fill(growth.rules.maxPot),
-    dream: growth.rules.maxDream, spirit: 100, skills: MOUNT_SKILLS.slice(), skillVersion: 1,
+    dream: growth.rules.maxDream, spirit: 100, skills: m.skillsPicked ? m.skills : MOUNT_SKILLS.slice(), skillVersion: 1,
   });
   return m;
 }
@@ -97,4 +104,4 @@ function makeVip(r) {
   return r;
 }
 
-module.exports = { makeVip, maxMeridian, growMount, learnable, grantable, SKILL_GROUPS, VIP_GEAR: vipGear };
+module.exports = { makeVip, maxMeridian, growMount, MOUNT_PRESETS, learnable, grantable, SKILL_GROUPS, VIP_GEAR: vipGear };

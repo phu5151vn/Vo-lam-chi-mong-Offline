@@ -97,8 +97,8 @@ u8  ascend
 [flags & 0x02] amulet block (i32 skill · u8 level · u8 n · n×(…))   -- a separate system
 ```
 
-`opts`/`gems` carry a 1-byte attribute `type`; types **1-7** are atk, def, crit, dodge, hp, mp, pp
-(the same seven the sheet shows). `inventory.cjs` previously wrote the three count bytes as `0`
+`opts`/`gems` carry a 1-byte attribute `type`: 1 atk, 2 def, 3 crit, 4 dodge, 5 attack speed, 7 hp, 8 mp, 9 pp
+(chunk-QG56HPWB constants, printed by chunk-JDZN5XQZ). `inventory.cjs` previously wrote the three count bytes as `0`
 (so stars/opts/gems never reached the client). It now emits the variable-length blocks through the
 shared helper `writeInstanceTail(w, it)`, used by `snapshot` (S241 bag), `body` (S241 worn) and
 `writeItem` (trade/mail/stall/ranking). For an item with no upgrades the bytes are **identical** to
@@ -188,9 +188,10 @@ the rate by +300 (3 %, the figure the client shows) per crystal (C701 `extra` = 
 by the item's `limitGrade`. 100% produces a result (no destroy); the player keeps new or old via the
 Confirm.
 
-**Khảm ngọc**: free, 100%, up to 5 sockets. Gem → stat (LOCAL): 6101 Hồng Ngọc +30 atk, 6102 Mã Não
-+200 hp, 6103 Lam Thủy Tinh +100 mp, 6104 Phỉ Thúy +25 def, 6105 Trân Châu +18 dodge, 6106 Hắc Noãn
-+18 crit.
+**Khảm ngọc**: free, 100%, up to 5 sockets. The stat of a gem is its own item text, the amounts are LOCAL
+(loại N = N × loại 1): 6N01 Hồng Ngọc +30 atk, 6N02 Mã Não +25 def, 6N03 Lam Thủy Tinh +200 hp, 6N04 Phỉ Thúy +10 attack speed,
+6N05 Trân Châu +18 dodge, 6N06 Hắc Noãn +18 crit. Loại 7 adds +100 HP each (the client's own figure). Merging:
+docs/PROTOCOL-GHEP.md.
 
 **Thiên sinh** (max 10): Đá Dưỡng Thiên (1021); gives crit/dodge/hp per level. **Thăng cấp** (max 5):
 Đá Huyền Tinh (9109); a large flat atk/def/hp per level.
@@ -205,7 +206,7 @@ catalog and are substituted (named in the data file):
   are sold in Tương Dương at a LOCAL price.
 
 Everything else (Đá Thăng Cấp 1004, Đá May Mắn 1011, Hồn Phù 1006, Đá Dưỡng Thiên 1021, gems
-6101-6106) is a real catalog id.
+6101-6706) is a real catalog id.
 
 ## Trang bị tổ hợp — S1214 Sets (`gameplay/equip-sets.cjs`)
 
@@ -227,8 +228,7 @@ computes the counts server-side and they were never captured, so the counting ru
 inferred. The percentages apply to the final stats in `stats()`, additively when two effects raise the
 same stat. S1214 is pushed at scene-ready and from `sheet()` (every equip, unequip or upgrade ends there),
 only when the counts change; a character whose counts are all 0 never gets one, which keeps the pinned
-login burst unchanged. Note: the server's gem catalog (`equip-upgrade.json gems`) only inlays loại 1
-gems today, so effect 3 cannot be reached through play yet.
+login burst unchanged. Loại 5+ gems for effect 3 come from merging.
 
 ## Equip rule (C261)
 

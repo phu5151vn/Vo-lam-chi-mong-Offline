@@ -48,3 +48,21 @@ test('a switched-off ám khí, or a failed trigger roll, never fires', () => {
     } finally { game.effects.close(); game.jump.close(); }
   }
 });
+
+test('slowed monsters step and strike later, and the client is told the slower walk', () => {
+  const run = slow => {
+    const speeds = [], struck = [], entity = { id: 9, scene: 1, x: 1, y: 1 }, d = { id: 9, cfgId: 1, x: 1, y: 1, spawnX: 1, spawnY: 1, hp: 5, maxHp: 5, entity };
+    const me = { id: 1, scene: 1, x: 7, y: 1 }, ws = { ready: true, role: { id: 1 } }; me.peer = ws;
+    let now = 1000;
+    const ai = require('../src/gameplay/monster-ai.cjs')({ collision: { canStep: () => true }, alive: () => true, hurt: () => struck.push(now),
+      world: { observers: () => [ws], move() {}, instances: new Map([[1, { entities: new Map([[1, me]]) }]]) },
+      effects: { has: (_, id) => slow.includes(id), blocked: () => false },
+      send: (_, id, fn) => { if (id === 105) { const w = new Writer(); fn(w); speeds.push(w.bytes().readUInt16BE(4)); } } });
+    ai.engage(d, ws);
+    for (; now < 21000; now += 200) ai.tick(1, new Map([[9, d]]), now);
+    return { speeds, struck };
+  };
+  const free = run([]), heavy = run([53021]), numb = run([5002]);
+  assert.equal(free.speeds[0], 100); assert.equal(heavy.speeds[0], 70); assert.equal(free.speeds.length, 5);
+  assert.ok(heavy.struck[0] > free.struck[0], 'arrives later'); assert.ok(numb.struck.length < free.struck.length, 'strikes less often');
+});

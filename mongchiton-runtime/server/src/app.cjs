@@ -572,6 +572,7 @@ function detach(ws) {
   ws.detached = true;
   clients.delete(ws);
   if(ws.role)gameplay.social.logout(ws);
+  gameplay.formation.logout(ws);
   if(ws.role)for(const m of [gameplay.mentor,gameplay.wedding,gameplay.arena,gameplay.huashan])m.logout(ws);
   if(ws.role)gameplay.questSpawns.logout(ws);
   gameplay.meditation.stop(ws);
@@ -746,7 +747,7 @@ wss.on("connection", (ws) => {
           // Systems read out of the original client; each answers the panel's "request" op.
           for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
             gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
-            gameplay.arena, gameplay.huashan]) m.login(ws);
+            gameplay.arena, gameplay.huashan, gameplay.formation, gameplay.bagLock]) m.login(ws);
           gameplay.pvp.login(ws);
           gameplay.flying.login(ws);                     // Hiệu ứng bay (S 0xc9f); pushes only if the role owns any
           // Newer-build 29ee050459b0 ADD-SAFE panels; each pushes only if the role uses it (dormant for the mirror).

@@ -76,9 +76,14 @@ const CONDITIONS = {
   // kind 3 — equipment strengthening (max stars on an equipped piece).
   33: (r) => starsWorn(r, true),                                     // cường hóa vũ khí (sao)
   34: (r) => starsWorn(r, false),                                    // cường hóa y phục (sao)
+  39: (r) => r.synthesis?.weapon || 0,                               // bậc vũ khí đã ghép (synthesis.cjs)
+  40: (r) => r.synthesis?.armor || 0,                                // bậc trang bị đã ghép
+  42: (r) => r.synthesis?.gem || 0,                                  // loại đá quý cao nhất đã ghép
+  43: (r) => (r.inventory?.slots || []).reduce((n, it) => Math.max(n, it.gems?.length || 0), 0), // số ngọc khảm trên một món
+  25: (r) => r.formations?.length || 0,                              // số trận pháp đã học
   // Everything else (first-time tutorials 5/6/7/9/11/13/14; escort 16; dungeons 17/18/19/29/69/70;
-  // formations 25; treasure 15; jumps 20/21; mounts 22/23/24/45–55/71–74; sets 35/38/41; gems 42/43;
-  // reroll 36/37; combine 39/40; kungfu tier 31; true-dragon 65; PvP/war 56/57/58/59/60/66/67)
+  // treasure 15; jumps 20/21; mounts 22/23/24/45–55/71–74; sets 35/38/41;
+  // reroll 36/37; kungfu tier 31; true-dragon 65; PvP/war 56/57/58/59/60/66/67)
   // is INERT until the engine tracks that counter — obtainable via the admin grant.
 };
 

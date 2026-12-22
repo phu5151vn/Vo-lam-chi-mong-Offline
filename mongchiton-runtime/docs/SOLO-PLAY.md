@@ -57,7 +57,8 @@ They never become arena bots. Delete them from the save (or set `enabled:false`)
 ### Not covered
 
 - **Trận pháp** (team formations): the client allows them only for a team leader ("Chỉ đội
-  trưởng mới có quyền mở hoặc thay đổi trận pháp"). The server has no formation system yet.
+  trưởng mới có quyền mở hoặc thay đổi trận pháp") and most of them count members present
+  (docs/PROTOCOL-TRAN-PHAP.md), so alone they give nothing.
 - **Team EXP bonus**: there is no team EXP sharing to fall back from.
 - **Bang chiến / Công Thành**: not implemented. Only the DV Thành Chiến field exists.
 - **Tàng Kinh Các** and other scheduled group events with no server module.

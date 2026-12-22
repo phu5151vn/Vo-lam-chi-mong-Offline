@@ -56,6 +56,8 @@ const dckSizes = require('../gameplay/dck.cjs').packets.sizes;
 const gl18Sizes = require('../gameplay/gl18.cjs').packets.sizes;
 const dantianSizes = require('../gameplay/dantian.cjs').packets.sizes;
 const liantiSizes = require('../gameplay/lianti.cjs').packets.sizes;
+const synthesisSizes = require('../gameplay/synthesis.cjs').packets.sizes;
+const formationSizes = require('../gameplay/formation.cjs').packets.sizes;
 const jingjieSizes = require('../gameplay/jingjie.cjs').packets.sizes;
 const flyingSizes = require('../gameplay/flying-effects.cjs').packets.sizes;
 const feastSizes = require('../gameplay/feast.cjs').packets.sizes;
@@ -94,7 +96,7 @@ function validate(id, b) {
     ...huashanSizes,                                 // Hoa Sơn Luận Kiếm C 2600–2610 (2607 varies)
     ...duguSizes,                                    // Độc Cô C 762–765
     ...dckSizes, ...gl18Sizes,                       // Dịch Cân Kinh C 760/761, GM 775; Giáng Long C 766–768
-    ...dantianSizes, ...jingjieSizes, ...liantiSizes,                // Đan Điền C 740/742, Cảnh giới C 740/743
+    ...dantianSizes, ...jingjieSizes, ...liantiSizes, ...synthesisSizes, ...formationSizes, 2243: 0, 2244: 1,                // Đan Điền C 740/742, Cảnh giới C 740/743
     ...flyingSizes,                                  // Hiệu ứng bay C 0xc9e (3230)
     1123: 2, 1124: 3,                                // Đồ Đằng thẻ
     700: 7, 707: 7, 708: 4,                          // Đồ Đằng khắc thuộc tính (shared equip family)

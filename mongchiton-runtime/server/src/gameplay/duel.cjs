@@ -41,7 +41,7 @@ module.exports = function duel({ send, clients, world, save, notice, now = Date.
     if (bad) { notice(ws, bad); return bad; }
     invites.set(targetId, { from: ws, until: now() + cfg.inviteMs });
     notice(ws, `Đã gửi lời mời tỷ võ tới ${target.role.name}.`);
-    notice(target, `${ws.role.name} mời bạn tỷ võ. Chấp nhận để giao đấu (không mất mạng thật).`);
+    notice(target, `${ws.role.name} mời bạn tỷ võ (không mất mạng thật). Gõ @dongy vào khung chat để nhận lời, @tuchoi để từ chối.`);
     return "";
   }
 
@@ -55,6 +55,22 @@ module.exports = function duel({ send, clients, world, save, notice, now = Date.
     const bad = why(from, ws);
     if (bad) { notice(ws, bad); if (online(from.role?.id)) notice(from, bad); return false; }
     start(from, ws);
+    return true;
+  }
+
+  // Chat commands: "@tyvo <tên>", "@dongy", "@tuchoi" (chat.cjs). True when the line was one of them.
+  function command(ws, text) {
+    const [, word, name] = /^@(tyvo|dongy|tuchoi)(?:\s+(.*))?$/i.exec(text) || [];
+    if (!word) return false;
+    if (word.toLowerCase() !== "tyvo") {
+      if (!invites.has(ws.role.id)) notice(ws, "Không có lời mời tỷ võ nào.");
+      else respond(ws, word.toLowerCase() === "dongy");
+      return true;
+    }
+    const want = (name || "").trim().toLowerCase(), target = want && [...clients].find(p => p.ready && p.role?.name.normalize("NFC").toLowerCase() === want);
+    if (!want) notice(ws, "Cách dùng: @tyvo tên người chơi.");
+    else if (!target) notice(ws, "Đối thủ không trực tuyến.");
+    else invite(ws, target.role.id);
     return true;
   }
 
@@ -122,6 +138,6 @@ module.exports = function duel({ send, clients, world, save, notice, now = Date.
 
   function logout(ws) { invites.delete(ws.role?.id); if (matchOf(ws)) forfeit(ws); }
 
-  return { invite, respond, tick, logout, onDeath, inDuel, isOpp,
+  return { invite, respond, command, tick, logout, onDeath, inDuel, isOpp,
     inMatch: (ws, peer) => { const m = matchOf(ws); return !!m && (m.a === peer || m.b === peer); } };
 };

@@ -80,11 +80,13 @@ test("PvP over the wire: mode packet, hits in a PvP scene, refusal in a safe sce
       a.ws.send(frame(10061, Buffer.from([0, 122 + (i % 2), 0, 11, 2, 0x33, 0])));
       await delay(20);
     }
-    await until(() => of(b.messages, 105).length === 8);
+    // S105 also carries monsters on the move, so only the walker's own count.
+    const walked = () => of(b.messages, 105).filter(p => p.readUInt32BE(6) === 1);
+    await until(() => walked().length === 8);
     // A route starting outside the scene is dropped silently.
     a.ws.send(frame(10061, Buffer.from([0x7f, 0, 0, 11, 1, 0x30, 0])));
     await delay(80);
-    assert.equal(of(b.messages, 105).length, 8);
+    assert.equal(walked().length, 8);
     assert.equal(of(a.messages, 107).length, 0, "no S107 for walking");
     assert.equal(a.ws.readyState, WebSocket.OPEN);
   } finally {

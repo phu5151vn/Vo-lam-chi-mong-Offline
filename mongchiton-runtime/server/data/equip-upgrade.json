@@ -2,8 +2,8 @@
   "_comment": "LOCAL balance for the equipment-upgrade systems (Cường hóa / Khảm ngọc / Tẩy luyện / Thiên sinh / Thăng cấp). The original server-side formulas were NOT captured (the client carries only the panel text and the opcode tables; see docs/PROTOCOL-REN-TRANG-BI.md). Every curve below is this server's own, flagged LOCAL exactly like the EXP, respawn and Đồ Đằng engrave rules. Design intent (from the task): difficulty rises with level (more materials, more copper, lower success at higher levels) and the stat gain per level rises too (higher levels give larger bonuses). Success rates are per ten-thousand, the unit the captured weapon.json upgrade rows use. Material and gem item ids are REAL catalog ids; where the exact captured id is absent from the local catalog a substitute is used and named in materialNote.",
 
   "optTypes": {
-    "_comment": "opts / gems carry a 1-byte attribute type. The client's opt reader (chunk-LTSCT4IL) numbers them; types 1-7 are the stats this server models.",
-    "1": "atk", "2": "def", "3": "crit", "4": "dodge", "5": "hp", "6": "mp", "7": "pp"
+    "_comment": "opts / gems carry a 1-byte attribute type. The client's opt reader (chunk-LTSCT4IL) numbers them and chunk-JDZN5XQZ names them: 5 attack speed, 7 HP, 8 MP, 9 thể lực (6 is unused here).",
+    "1": "atk", "2": "def", "3": "crit", "4": "dodge", "5": "attackSpeed", "7": "hp", "8": "mp", "9": "pp"
   },
 
   "strengthen": {
@@ -27,24 +27,60 @@
     "materialNote": "thay cho Tẩy Luyện Thạch (x.Wash 1002) không có trong catalog local",
     "copper": 50000, "materialCount": 1,
     "lines": { "min": 2, "max": 5 },
-    "types": [1, 2, 3, 4, 5, 6, 7],
+    "types": [1, 2, 3, 4, 7, 8, 9],
     "valueByType": {
       "1": [20, 80], "2": [15, 60], "3": [8, 30], "4": [8, 30],
-      "5": [100, 400], "6": [60, 240], "7": [20, 80]
+      "7": [100, 400], "8": [60, 240], "9": [20, 80]
     },
     "gradeScale": 0.02
   },
 
   "gems": {
-    "_comment": "Khảm ngọc (gem socketing): inlay C710, remove C711. The captured panel text (m-da-quy) states socketing/removing costs no copper or Chân khí and is 100%. maxSockets is LOCAL (the client shows up to 6 socket cells; the achievement is at 5, so 5 sockets are offered here). Inlay consumes one gem from the bag and writes {id,type,val} into the next free socket (C710 `extra` picks a socket when empty, else the first free one). Remove (C711 `extra` = socket index) returns the gem to the bag. Gem -> stat is LOCAL. Gems 6101-6106 are real catalog ids.",
+    "_comment": "Khảm ngọc (gem socketing): inlay C710, remove C711. The captured panel text (m-da-quy) states socketing/removing costs no copper or Chân khí and is 100%. maxSockets is LOCAL (the client shows up to 6 socket cells; the achievement is at 5, so 5 sockets are offered here). Inlay consumes one gem from the bag and writes {id,type,val} into the next free socket (C710 `extra` picks a socket when empty, else the first free one). Remove (C711 `extra` = socket index) returns the gem to the bag. Which stat a gem gives is its own item text; the amounts are LOCAL (loại N = N x loại 1). The +100 HP of every loại 7 gem is the client's (chunk-JDZN5XQZ dt). Merging: 3 gems of one kind make one of the next loại (the client asks for at least 3), loại 6 + one Ngọc Tỉ Thuần (9119) makes loại 7; see gameplay/synthesis.cjs.",
     "infoPacket": 700, "inlayPacket": 710, "removePacket": 711, "maxSockets": 5,
     "catalog": {
-      "6101": { "type": 1, "val": 30, "name": "Hồng Ngọc" },
-      "6102": { "type": 5, "val": 200, "name": "Mã Não" },
-      "6103": { "type": 6, "val": 100, "name": "Lam Thủy Tinh" },
-      "6104": { "type": 2, "val": 25, "name": "Phỉ Thúy" },
-      "6105": { "type": 4, "val": 18, "name": "Trân Châu" },
-      "6106": { "type": 3, "val": 18, "name": "Hắc Noãn" }
+      "6101": { "type": 1, "val": 30, "name": "Hồng Ngọc (loại 1)" },
+      "6102": { "type": 2, "val": 25, "name": "Mã Não (loại 1)" },
+      "6103": { "type": 7, "val": 200, "name": "Lam Thủy Tinh (loại 1)" },
+      "6104": { "type": 5, "val": 10, "name": "Phỉ Thúy (loại 1)" },
+      "6105": { "type": 4, "val": 18, "name": "Trân Châu (loại 1)" },
+      "6106": { "type": 3, "val": 18, "name": "Hắc Noãn (loại 1)" },
+      "6201": { "type": 1, "val": 60, "name": "Hồng Ngọc (loại 2)" },
+      "6202": { "type": 2, "val": 50, "name": "Mã Não (loại 2)" },
+      "6203": { "type": 7, "val": 400, "name": "Lam Thủy Tinh (loại 2)" },
+      "6204": { "type": 5, "val": 20, "name": "Phỉ Thúy (loại 2)" },
+      "6205": { "type": 4, "val": 36, "name": "Trân Châu (loại 2)" },
+      "6206": { "type": 3, "val": 36, "name": "Hắc Noãn (loại 2)" },
+      "6301": { "type": 1, "val": 90, "name": "Hồng Ngọc (loại 3)" },
+      "6302": { "type": 2, "val": 75, "name": "Mã Não (loại 3)" },
+      "6303": { "type": 7, "val": 600, "name": "Lam Thủy Tinh (loại 3)" },
+      "6304": { "type": 5, "val": 30, "name": "Phỉ Thúy (loại 3)" },
+      "6305": { "type": 4, "val": 54, "name": "Trân Châu (loại 3)" },
+      "6306": { "type": 3, "val": 54, "name": "Hắc Noãn (loại 3)" },
+      "6401": { "type": 1, "val": 120, "name": "Hồng Ngọc (loại 4)" },
+      "6402": { "type": 2, "val": 100, "name": "Mã Não (loại 4)" },
+      "6403": { "type": 7, "val": 800, "name": "Lam Thủy Tinh (loại 4)" },
+      "6404": { "type": 5, "val": 40, "name": "Phỉ Thúy (loại 4)" },
+      "6405": { "type": 4, "val": 72, "name": "Trân Châu (loại 4)" },
+      "6406": { "type": 3, "val": 72, "name": "Hắc Noãn (loại 4)" },
+      "6501": { "type": 1, "val": 150, "name": "Hồng Ngọc (loại 5)" },
+      "6502": { "type": 2, "val": 125, "name": "Mã Não (loại 5)" },
+      "6503": { "type": 7, "val": 1000, "name": "Lam Thủy Tinh (loại 5)" },
+      "6504": { "type": 5, "val": 50, "name": "Phỉ Thúy (loại 5)" },
+      "6505": { "type": 4, "val": 90, "name": "Trân Châu (loại 5)" },
+      "6506": { "type": 3, "val": 90, "name": "Hắc Noãn (loại 5)" },
+      "6601": { "type": 1, "val": 180, "name": "Hồng Ngọc (loại 6)" },
+      "6602": { "type": 2, "val": 150, "name": "Mã Não (loại 6)" },
+      "6603": { "type": 7, "val": 1200, "name": "Lam Thủy Tinh (loại 6)" },
+      "6604": { "type": 5, "val": 60, "name": "Phỉ Thúy (loại 6)" },
+      "6605": { "type": 4, "val": 108, "name": "Trân Châu (loại 6)" },
+      "6606": { "type": 3, "val": 108, "name": "Hắc Noãn (loại 6)" },
+      "6701": { "type": 1, "val": 210, "hp": 100, "name": "Hồng Ngọc (loại 7)" },
+      "6702": { "type": 2, "val": 175, "hp": 100, "name": "Mã Não (loại 7)" },
+      "6703": { "type": 7, "val": 1400, "hp": 100, "name": "Lam Thủy Tinh (loại 7)" },
+      "6704": { "type": 5, "val": 70, "hp": 100, "name": "Phỉ Thúy (loại 7)" },
+      "6705": { "type": 4, "val": 126, "hp": 100, "name": "Trân Châu (loại 7)" },
+      "6706": { "type": 3, "val": 126, "hp": 100, "name": "Hắc Noãn (loại 7)" }
     }
   },
 

@@ -42,7 +42,7 @@ function setup({ queue = [], rest = 0.99, members } = {}) {
 
 test('every drop id is an original catalogue item, never a local 900xxx one', () => {
   const defs = new Map(createInventory.itemDefinitions.map(d => [d.id, d]));
-  const original = new Set([...require('../../resolved-data/original-mall.json').items, ...require('../data/original-items.json').items].map(d => d.id));
+  const original = new Set([...require('../../resolved-data/original-mall.json').items, ...require('../data/original-items.json').items, ...Object.values(require('../../resolved-data/captured/item-defs.json')).flat()].map(d => d.id));
   for (const pool of rules.pools) for (const e of pool.items) {
     assert.ok(original.has(e.id), `${e.id} comes from captured data`);
     assert.ok(e.id < 900000 || e.id > 999999, `${e.id} is not a local id`);

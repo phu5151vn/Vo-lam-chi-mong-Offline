@@ -45,7 +45,7 @@ const HARD_LOCKED = new Set(PK_RULES.hardLockedScenes.ids);
 const FLAG = PK_RULES.guildFlagBuffs;
 
 module.exports = function pvp({ send, clients, world, scenes, roles, save, notice, members = () => [],
-  hp, maxHp, def, flying = () => false, died, refresh, now = Date.now, locked = () => false, arenaSide = () => null,
+  hp, maxHp, def, flying = () => false, woken = () => false, died, refresh, now = Date.now, locked = () => false, arenaSide = () => null,
   // Combat rolls and warpaint, wired by gameplay.cjs; the defaults leave a blow as it is.
   roll = () => ({ miss: false, crit: false, multiplier: 1 }), paint = () => ({ ignoreDefPct: 0, reducePct: 0, reflectPct: 0 }),
   deflect = () => false, struck = () => {},
@@ -167,11 +167,12 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
   // Applies one hit of `raw` skill damage; returns the HP actually removed. `pure` skips the defence
   // term: an ám khí hit is "N% lực tấn công của nhân vật" on the panel, a share of the attacker's
   // attack, so it lands as computed (weapon.fire).
-  // `pure` (ám khí) skips the roll and the victim's defence.
-  function hit(ws, peer, raw, skill, { pure = false } = {}) {
+  // `pure` (ám khí) skips the roll and the victim's defence; `track` (Dụ Đạo Tiễn) reaches a jumping victim.
+  function hit(ws, peer, raw, skill, { pure = false, track = false } = {}) {
     const v = peer.role;
-    if (flying(peer) || hp(v) <= 0) return 0;
+    if ((flying(peer) && !track) || hp(v) <= 0) return 0;
     engage(ws, peer);
+    if (woken(peer)) return 0;
     const viewers = new Set(world.observers(peer.entity));
     viewers.add(ws); viewers.add(peer);
     const blow = pure ? { miss: false, crit: false, multiplier: 1 } : roll(ws, peer);

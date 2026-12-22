@@ -181,7 +181,7 @@ module.exports = function twitchgift({ send, save, inventory, defs, now = Date.n
     if (it.opts.every(o => o.val >= cap(d, o))) return { rate: 0, text: 'Thuộc tính cộng thêm đã đạt tối đa.' };
     return { rate: OPT_RATE[hammer], text: '' };
   }
-  const cap = (d, o) => OPT_CAP * Math.max(o.base || 0, d?.optMax?.[o.type - 1] || 0, 1);
+  const cap = (d, o) => OPT_CAP * Math.max(o.base || 0, d?.optMax?.[equipUpgrade.TYPE_MAX_INDEX[o.type]] || 0, 1);
   function forgeBody(b) {
     const q = reader(b, 0, 'hammer');
     const body = { slot: q.i16(), id: q.i32(), op: q.u8(), hammer: q.i32() };

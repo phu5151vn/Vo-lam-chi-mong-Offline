@@ -34,5 +34,109 @@
   "spiritCraftItem": 2022,
   "spiritCraftMs": 86400000,
   "advanceCharm": 1009,
-  "luckyItem": 1011
+  "luckyItem": 1011,
+  "ridePassives": {
+    "54001": {
+      "name": "Ý Chí",
+      "stat": 0,
+      "base": 200,
+      "perGrade": 10
+    },
+    "54002": {
+      "name": "Khai Thông",
+      "stat": 1,
+      "base": 100,
+      "perGrade": 5
+    },
+    "54003": {
+      "name": "Hoạt Lực",
+      "stat": 2,
+      "base": 20,
+      "perGrade": 1
+    },
+    "54004": {
+      "name": "Cường Công",
+      "stat": 3,
+      "base": 30,
+      "perGrade": 2
+    },
+    "54005": {
+      "name": "Phòng thủ",
+      "stat": 4,
+      "base": 20,
+      "perGrade": 1
+    },
+    "54006": {
+      "name": "Bạo Kích",
+      "stat": 5,
+      "base": 10,
+      "perGrade": 0.5
+    },
+    "54007": {
+      "name": "Né Tránh",
+      "stat": 6,
+      "base": 10,
+      "perGrade": 0.5
+    },
+    "54008": {
+      "name": "Tật Bôn",
+      "stat": 8,
+      "base": 10,
+      "perGrade": 0.1
+    },
+    "54009": {
+      "name": "Truy Ảnh",
+      "stat": 7,
+      "base": 10,
+      "perGrade": 0.1
+    }
+  },
+  "maxSkills": 9,
+  "fightPassives": {
+    "54013": {
+      "name": "Cuồng Công",
+      "stat": 3,
+      "base": 30,
+      "perGrade": 2
+    },
+    "54014": {
+      "name": "Miễn Thương",
+      "stat": 4,
+      "base": 20,
+      "perGrade": 1
+    },
+    "54015": {
+      "name": "Cuồng Bạo",
+      "stat": 5,
+      "base": 10,
+      "perGrade": 0.5
+    },
+    "54016": {
+      "name": "Linh Hoạt",
+      "stat": 6,
+      "base": 10,
+      "perGrade": 0.5
+    }
+  },
+  "fightRegenMs": 5000,
+  "fightRegen": {
+    "54010": {
+      "name": "Sung Bái",
+      "of": "hp",
+      "base": 50,
+      "perGrade": 5
+    },
+    "54011": {
+      "name": "Tụ Lực",
+      "of": "mp",
+      "base": 20,
+      "perGrade": 2
+    },
+    "54012": {
+      "name": "Dũng Mãnh",
+      "of": "pp",
+      "base": 5,
+      "perGrade": 0.5
+    }
+  }
 }

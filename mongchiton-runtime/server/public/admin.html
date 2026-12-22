@@ -85,6 +85,7 @@
     .layout { grid-template-columns: 1fr; }
     aside { border-right: none; border-bottom: 1px solid var(--line); max-height: 40vh; }
   }
+  .picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 14px; margin-bottom: 10px; }
 </style>
 </head>
 <body>
@@ -415,6 +416,44 @@ function skillsTab(r) {
         body))));
 }
 
+// Skills of one mount: two quick sets, or a pick of single ones. A skill works only in its own role
+// (riding or fighting), so the lists are split that way.
+const MOUNT_SKILL_GROUPS = [
+  ['ride', 'Thú cưỡi – bị động, tăng chỉ số khi cưỡi'],
+  ['fight', 'Thú chiến – bị động, buff cho chủ nhân khi trợ chiến'],
+  ['active', 'Thú chiến – chủ động (bấm dùng khi trợ chiến)'],
+];
+function mountSkillEditor(m) {
+  const boxes = [];
+  const count = h('span', { class: 'muted' });
+  const picked = () => boxes.filter(([, el]) => el.checked).map(([id]) => id);
+  // Kept skills stay in their order, new ones follow: the game draws the first eight.
+  const ordered = () => { const now = picked(); return [...m.skills.filter(id => now.includes(id)), ...now.filter(id => !m.skills.includes(id))]; };
+  const recount = () => { count.textContent = `Đã chọn ${picked().length} / ${catalog.mountSkillMax}`; };
+  const groups = MOUNT_SKILL_GROUPS.map(([kind, title]) => h('div', {},
+    h('p', {}, h('strong', { text: title })),
+    h('div', { class: 'picks' }, catalog.mountSkills.filter(s => s.kind === kind).map(s => {
+      const el = h('input', { type: 'checkbox', checked: m.skills.includes(s.id), onchange: () => {
+        if (picked().length > catalog.mountSkillMax) { el.checked = false; toast(`Mỗi thú tối đa ${catalog.mountSkillMax} kỹ năng.`, false); }
+        recount();
+      } });
+      boxes.push([s.id, el]);
+      return h('label', { title: s.desc }, el, ` ${s.name} `, h('span', { class: 'muted', text: s.desc }));
+    }))));
+  recount();
+  const quick = (preset, text, use) => h('button', { type: 'button', class: 'primary', text, onclick: () => act('mount-skills', { mountId: m.id, preset },
+    `${text} cho ${m.name}? Kỹ năng hiện tại sẽ được thay, thú được nuôi tối đa và ${use}.`) });
+  return h('div', {}, h('h3', { text: 'Kỹ năng thú' }),
+    h('p', { class: 'muted', text: 'Kỹ năng thú cưỡi chỉ có tác dụng khi đang cưỡi, kỹ năng thú chiến chỉ khi thú đang trợ chiến. Mức tăng lớn dần theo cấp thú.' }),
+    h('div', { class: 'row' },
+      quick('fight', 'Full stat thú chiến (buff chủ nhân)', 'cho trợ chiến'),
+      quick('ride', 'Full stat thú cưỡi (tăng chỉ số)', 'cho cưỡi')),
+    ...groups,
+    h('div', { class: 'row' },
+      h('button', { type: 'button', text: 'Lưu kỹ năng đã chọn', onclick: () => act('mount-skills', { mountId: m.id, skills: ordered() }) }),
+      h('button', { type: 'button', text: 'Bỏ chọn hết', onclick: () => { for (const [, el] of boxes) el.checked = false; recount(); } }), count));
+}
+
 // One stable row plus its mount-gear slots, so gear can be fitted without going through the game UI.
 function mountCard(m) {
   const gearItems = catalog.items.filter(isMountGear);
@@ -432,6 +471,7 @@ function mountCard(m) {
       h('button', { type: 'button', text: 'Gắn đủ bộ trang bị Chí Tôn', onclick: () => act('mount-gear-add', { mountId: m.id, set: true }) }),
       h('button', { type: 'button', text: 'Tháo hết trang bị', disabled: !m.gear.length, onclick: () => act('mount-gear-remove', { mountId: m.id, all: true }) }),
       h('button', { type: 'button', class: 'danger', text: 'Xóa thú', onclick: () => act('mount-remove', { mountId: m.id }, `Xóa thú cưỡi ${m.name}? Trang bị của thú sẽ về túi.`) })),
+    mountSkillEditor(m),
     h('h3', { text: 'Trang bị thú cưỡi' }),
     h('table', {},
       h('thead', {}, h('tr', {}, h('th', { text: 'Ô' }), h('th', { text: 'Trang bị' }), h('th'))),

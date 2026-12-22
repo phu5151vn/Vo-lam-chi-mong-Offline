@@ -82,3 +82,14 @@ test("logout forfeits an ongoing duel", () => {
   duel.logout(a);
   assert.ok(!duel.inDuel(b), "B's duel is resolved when the opponent leaves");
 });
+
+test("chat commands invite, accept and refuse; other lines are left to the chat", () => {
+  const { duel, a, b, notices } = setup();
+  assert.equal(duel.command(a, "xin chào"), false);
+  assert.equal(duel.command(a, "@tyvo"), true); assert.match(notices.at(-1).text, /Cách dùng/);
+  duel.command(a, "@tyvo nobody"); assert.match(notices.at(-1).text, /không trực tuyến/);
+  duel.command(b, "@dongy"); assert.match(notices.at(-1).text, /Không có lời mời/);
+  duel.command(a, "@tyvo b"); assert.match(notices.at(-1).text, /@dongy/);
+  duel.command(b, "@tuchoi"); assert.ok(!duel.inDuel(a));
+  duel.command(a, "@TyVo B"); duel.command(b, "@dongy"); assert.ok(duel.inDuel(a) && duel.inDuel(b));
+});

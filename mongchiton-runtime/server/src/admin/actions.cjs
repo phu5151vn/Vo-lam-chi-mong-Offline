@@ -35,7 +35,7 @@ const skills = require('../../data/skills.json');
 const mountModels = require('../../data/mount-models.json');
 const { itemDefinitions, presetTail, fits, bodyPosition } = require('../gameplay/inventory.cjs');
 const equipUpgrade = require('../gameplay/equip-upgrade.cjs');
-const { makeVip, maxMeridian, growMount, learnable, grantable, SKILL_GROUPS, VIP_GEAR } = require('./vip.cjs');
+const { makeVip, maxMeridian, growMount, MOUNT_PRESETS, learnable, grantable, SKILL_GROUPS, VIP_GEAR } = require('./vip.cjs');
 
 const MONEY_MAX = 1e12;
 const MAX_PAGES = 10;
@@ -489,6 +489,29 @@ function maxMount(r, b) {
     : `Đã nuôi tối đa ${mountName(list[0].horseId)} (cấp ${growth.rules.maxGrade}, phẩm Thần, tư chất và kỹ năng đầy đủ).`;
 }
 
+// The skills of one mount: picked one by one, or a quick set for riding / fighting that also grows the
+// mount to the maximum and puts it to that use (the passives only work then).
+const mountSkills = new Map(require('../../data/mount-skills.json').map(d => [d.id, d]));
+function setMountSkills(r, b) {
+  const m = findMount(r, b.mountId), s = r.mounts;
+  if (b.preset !== undefined) {
+    if (!Object.hasOwn(MOUNT_PRESETS, b.preset)) throw new AdminError('Bộ kỹ năng nhanh không hợp lệ.');
+    growMount(m);
+    m.skills = MOUNT_PRESETS[b.preset].slice(); m.skillsPicked = true;
+    const riding = b.preset === 'ride';
+    if (riding) { if (s.fightId === m.id) s.fightId = 0; s.rideId = m.id; }
+    else { if (s.rideId === m.id) s.rideId = 0; s.fightId = m.id; }
+    return `${mountName(m.horseId)}: full stat ${riding ? 'thú cưỡi' : 'thú chiến'} (${m.skills.length} kỹ năng, nuôi tối đa, ${riding ? 'đang cưỡi' : 'đang trợ chiến'}).`;
+  }
+  if (!Array.isArray(b.skills) || b.skills.length > growth.rules.maxSkills) throw new AdminError(`Chọn tối đa ${growth.rules.maxSkills} kỹ năng.`);
+  const ids = b.skills.map(v => int(v, 1, 2 ** 31 - 1, 'Mã kỹ năng thú'));
+  if (new Set(ids).size !== ids.length) throw new AdminError('Kỹ năng thú bị trùng.');
+  const bad = ids.find(id => !mountSkills.has(id) || !growth.skillKind(id));
+  if (bad) throw new AdminError(`Kỹ năng thú #${bad} không có hoặc chưa có tác dụng trên máy chủ này.`);
+  m.skills = ids; m.skillsPicked = true; m.skillVersion = 1;
+  return ids.length ? `Đã gán ${ids.length} kỹ năng cho ${mountName(m.horseId)}: ${ids.map(id => mountSkills.get(id).name).join(', ')}.` : `Đã gỡ hết kỹ năng của ${mountName(m.horseId)}.`;
+}
+
 // Which mount is ridden or fighting, and the illusion skins. guild/mount packets are only resent on
 // login, so these are relogin actions like the rest of the stable edits.
 function mountState(r, b) {
@@ -680,7 +703,7 @@ function equipForge(r, b) {
   }
   if (b.opts !== undefined) {
     if (!Array.isArray(b.opts)) throw new AdminError('Danh sách thuộc tính không hợp lệ.');
-    const lines = b.opts.map((o, i) => ({ type: int(o?.type, 1, 7, `Loại thuộc tính ${i + 1}`), val: int(o?.val, 0, 1_000_000, `Giá trị thuộc tính ${i + 1}`) }));
+    const lines = b.opts.map((o, i) => ({ type: int(o?.type, 1, 9, `Loại thuộc tính ${i + 1}`), val: int(o?.val, 0, 1_000_000, `Giá trị thuộc tính ${i + 1}`) }));
     apply(equipUpgrade.setOpts(it, lines), lines.length ? `${lines.length} dòng tẩy luyện` : 'xóa thuộc tính tẩy luyện');
   }
   if (!done.length) throw new AdminError('Không có thay đổi nào (cần stars, innate, ascend, gems hoặc opts).');
@@ -990,6 +1013,7 @@ const ACTIONS = {
   'mount-add': { run: addMount, live: true },
   'mount-remove': { run: removeMount, live: true },
   'mount-max': { run: maxMount, live: true },
+  'mount-skills': { run: setMountSkills, live: true },
   'mount-slots': { run: setMountSlots, live: true },
   'mount-state': { run: mountState, live: true },
   'mount-gear-add': { run: addMountGear, live: true },

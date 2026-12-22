@@ -131,3 +131,13 @@ test('sync drops quests the client still shows after an admin clear',()=>{
  ws.role.tasks={active:{},completed:{100:1}};packets.length=0;t.sync(ws);
  assert.deepEqual(packets.filter(p=>p.id===322).map(p=>parseUpdate(p.b)),[{id:100,state:3,counts:[0]}]);
 });
+
+test('an online player is offered the daily quest again after midnight, once',()=>{
+ let time=new Date(2026,0,5,23,59).getTime();const packets=[],daily={...base,id:6001,repeat:'daily',objectives:[{kind:2,id:7,need:1}]};
+ const ws={ready:true,role:{level:5,party:1,scene:1,x:10,y:10,copper:0}},t=create({definitions:[daily],now:()=>time,send:(_,id)=>packets.push(id),save(){},scenes:new Map([[1,{npcs:[npc]}]]),reward(){}});
+ t.login(ws);ws.role.tasks.completed[6001]=time;t.refresh(ws);packets.length=0;
+ t.refresh(ws);assert.equal(packets.length,0,'same day: nothing to resend');
+ time+=2*60000;t.refresh(ws);assert.ok(packets.length>0,'the quest list goes out again');
+ packets.length=0;t.refresh(ws);assert.equal(packets.length,0);
+ t.handle(ws,302,action(7,6001));assert.ok(ws.role.tasks.active[6001]);
+});

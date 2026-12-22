@@ -209,6 +209,13 @@ code the same way the EXP and respawn formulas are:
    ignores defence (`pvp.hit(..., {pure: true})`), because it is a separate weapon hit with its own
    formula. Each throw adds 1 training progress (with carry-over) and counts kills for achievements
    childKind 61 / 62.
+   **Arrow procs** (`weapon.arrows`, same hook, only after a blow that took HP): each loaded slot whose tiễn
+   thuật is learned nocks its arrow with 10 / 20 / 50 % (Thường / Bạc / Vàng), which spends it, then rolls the
+   tiễn thuật. SOURCED from the item and skill texts: 57001 15 %, ≤ 10 s, 10 targets; 57002 7.5 % (players 5 %), 60 s, 3 targets,
+   players lose 10 % defence per hit, three at most, 10 s; 57003 30 %, 30 s, hits a jumping target; 57004 30 %
+   (players 5 %), 90 s, 2 s without control; 57005 30 %, ≤ 30 s, area; 57006 7.5 % (players 5 %), 90 s, sleep for one minute, the waking
+   blow does no damage; 57007 resists 18 %. LOCAL: damage shares (`TIEN_THUAT.coef`), the 3-tile radius, one
+   arrow per nock.
 4. **Ám khí status effects** (`HIDDEN_BUFF_RULES`, LOCAL numbers; names, icons and texts are
    `weapon.json` `buffs`): 5001 Trì slows movement ×0.7 for 4 s, 5002 Ma Mộc slows attack speed ÷1.3
    for 4 s, 5003–5006 bleed 5 / 7 / 9 / 11 % of the shot's damage per second for 5 s (S109 with the

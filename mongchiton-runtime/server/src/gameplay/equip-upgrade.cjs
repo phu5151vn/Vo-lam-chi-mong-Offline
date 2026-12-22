@@ -52,8 +52,11 @@ const SIZES = {
   // C_INFO (700) and C_AGREE (708) are already registered by the Đồ Đằng block in codec.cjs.
 };
 
-// opt / gem attribute type (1-7) -> the stat key this server adds in combat.
-const TYPE_STAT = { 1: "atk", 2: "def", 3: "crit", 4: "dodge", 5: "hp", 6: "mp", 7: "pp" };
+// opt / gem attribute type -> the stat key this server adds in combat. The codes are the client's
+// (chunk-QG56HPWB constants, printed by chunk-JDZN5XQZ `rt` / `pt`): 5 is attack speed, HP is 7.
+const TYPE_STAT = { 1: "atk", 2: "def", 3: "crit", 4: "dodge", 5: "attackSpeed", 7: "hp", 8: "mp", 9: "pp" };
+// The same codes -> column of a definition's optMax (S240 order: atk, def, crit, dodge, hp, mp, sp).
+const TYPE_MAX_INDEX = { 1: 0, 2: 1, 3: 2, 4: 3, 7: 4, 8: 5, 9: 6 };
 
 const clampInt = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(n) || 0)));
 const cum = (arr, n) => { let s = 0; for (let i = 0; i < n && i < arr.length; i++) s += arr[i] || 0; return s; };
@@ -116,7 +119,7 @@ function ascendBonus(level) {
   return { atk: cum(a.atkInc, level), def: cum(a.defInc, level), hp: cum(a.hpInc, level) };
 }
 function bonuses(role) {
-  const out = { atk: 0, def: 0, hp: 0, crit: 0, dodge: 0, mp: 0, pp: 0 };
+  const out = { atk: 0, def: 0, hp: 0, crit: 0, dodge: 0, mp: 0, pp: 0, attackSpeed: 0 };
   const add = (type, val) => { const k = TYPE_STAT[type]; if (k) out[k] += Math.max(0, val || 0); };
   for (const it of role?.inventory?.slots || []) {
     if (it.slot >= 100) continue; // worn gear only
@@ -125,7 +128,8 @@ function bonuses(role) {
     const lv = Math.min(starLevel(it), cfg.strengthen.maxLevel) + (it.star11 ? 1 : 0);
     if (lv > 0) { const g = starBonus(d, lv); for (const k of Object.keys(g)) out[k] += g[k]; }
     for (const o of it.opts || []) add(o.type, o.val);
-    for (const g of it.gems || []) add(g.type, g.val);
+    // Every loại 7 gem also carries +100 HP (the client's tooltip adds them up as "Tổng đá khảm").
+    for (const g of it.gems || []) { add(g.type, g.val); out.hp += cfg.gems.catalog[g.id]?.hp || 0; }
     const inn = Math.min(it.innate || 0, cfg.innate.maxLevel);
     if (inn > 0) { const g = innateBonus(d, inn); for (const k of Object.keys(g)) out[k] += g[k]; }
     const asc = Math.min(it.ascend || 0, cfg.ascend.maxLevel);
@@ -158,8 +162,8 @@ function setOpts(it, lines) {
   if (lines.length > 8) return "Tối đa 8 dòng thuộc tính.";
   const out = [];
   for (const l of lines) {
-    const type = clampInt(l?.type, 1, 7);
-    if (!TYPE_STAT[type]) return "Loại thuộc tính không hợp lệ (1-7).";
+    const type = clampInt(l?.type, 1, 9);
+    if (!TYPE_STAT[type]) return "Loại thuộc tính không hợp lệ (1-5, 7-9).";
     out.push({ type, val: clampInt(l?.val, 0, 1_000_000) });
   }
   if (out.length) it.opts = out; else delete it.opts;
@@ -173,7 +177,7 @@ function setGems(it, gems) {
   for (const g of gems) {
     const id = clampInt(g?.id ?? g, 1, 2 ** 31 - 1);
     const info = cfg.gems.catalog[id];
-    if (!info) return `Không phải đá quý khảm được (ví dụ 6101-6106).`;
+    if (!info) return `Không phải đá quý khảm được (6101-6106 ... 6701-6706).`;
     out.push({ id, type: info.type, val: info.val });
   }
   if (out.length) it.gems = out; else delete it.gems;
@@ -435,6 +439,7 @@ module.exports.starBonus = starBonus;
 module.exports.innateBonus = innateBonus;
 module.exports.ascendBonus = ascendBonus;
 module.exports.TYPE_STAT = TYPE_STAT;
+module.exports.TYPE_MAX_INDEX = TYPE_MAX_INDEX;
 module.exports.wearable = wearable;
 module.exports.cfg = cfg;
 module.exports.packets = {
