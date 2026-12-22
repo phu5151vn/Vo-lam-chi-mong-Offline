@@ -48,7 +48,7 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
   for (const q of questDrops) {
     if (!defs.has(q.item)) continue;
     let m = questByScene.get(q.sceneId); if (!m) questByScene.set(q.sceneId, m = new Map());
-    (m.get(q.cfgId) || m.set(q.cfgId, []).get(q.cfgId)).push(q.item);
+    (m.get(q.cfgId) || m.set(q.cfgId, []).get(q.cfgId)).push(q);
   }
   const ground = new Map();
   let nextId = FIRST_ID, lastSweep = 0;
@@ -157,8 +157,9 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
     const scene = d.entity.scene, place = d.entity.place ?? scene;
     const list = roll(d, ws.role);
     // Publisher quest items this monster drops on this scene (guaranteed), added to the rolled loot.
-    for (const itemId of questByScene.get(scene)?.get(d.cfgId) || [])
-      list.push({ itemId, count: 1, quality: defs.get(itemId)?.quality || 1, rare: false, category: 'task' });
+    // A row with a `chance` (Rèn Luyện foods, lianti.cjs) is rolled.
+    for (const { item: itemId, chance } of questByScene.get(scene)?.get(d.cfgId) || [])
+      if (chance === undefined || random() < chance) list.push({ itemId, count: 1, quality: defs.get(itemId)?.quality || 1, rare: false, category: 'task' });
     if (!list.length) return [];
     const owners = members(ws), spots = places(scene, d.x, d.y, list.length, place);
     return list.slice(0, spots.length).map((drop, i) => spawn(scene, spots[i], drop, owners, place));

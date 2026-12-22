@@ -67,13 +67,13 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const jump = new (require("../movement/jump.cjs").Jump)({send,world,collision,stats,effects,save,speed:movementSpeed});
   const status = (r,id) => (r.combat?.effects?.[id]?.until||0)>Date.now();
   // 53021 and the ám khí status 5001 "Ám Khí Trì" (its 0.7 is a LOCAL value, weapon.cjs) slow walking.
-  function movementSpeed(ws) {const api=require('./mounts.cjs');return Math.floor((150+api.bonuses(ws.role)[8]+(ws.role.inventory?inventory.bonuses(ws.role).moveSpeed:0))*(status(ws.role,53021)||status(ws.role,5001)?.7:1));}
+  function movementSpeed(ws) {const api=require('./mounts.cjs');return Math.floor((150+api.bonuses(ws.role)[8]+(ws.role.inventory?inventory.bonuses(ws.role).moveSpeed+lianti.extra(ws.role).moveSpeed:0))*(status(ws.role,53021)||status(ws.role,5001)?.7:1));}
   const online = id => id ? [...clients].find(p => p.ready && p.role?.id === id) : undefined;
   const monsterAI=require('./monster-ai.cjs')({world,collision,effects,send,
     alive:ws=>currentHp(ws.role)>0,
     hurt:(ws,d)=>{
       if(jump.flying(ws))return;
-      const own=stats(ws.role),paint=tuteng.bonuses(ws.role);
+      const own=stats(ws.role),paint=guardPct(ws.role);
       if(hitRoll({level:d.level||1,dodge:own.dodge,foeLevel:ws.role.level}).miss){
         ws.role.combat.inCombatUntil=Date.now()+10000;
         for(const peer of world.observers(ws.entity))send(peer,109,w=>writeAttack(w,{attacker:d.id,target:ws.role.id,skill:50000,flags:HIT.MISS,hp:currentHp(ws.role)}));
@@ -189,7 +189,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     duelOpp:(ws,id)=>duel.isOpp(ws,id),duelMatch:(ws,peer)=>duel.inMatch(ws,peer),onDuelDeath:peer=>duel.onDeath(peer),
     arenaMatch:(ws,peer)=>arena.inArena(ws)&&arena.inArena(peer),arenaSide:(ws,peer)=>arena.versus(ws,peer),
     roll:(ws,peer)=>hitRoll({crit:stats(ws.role).crit,level:ws.role.level,dodge:stats(peer.role).dodge,foeLevel:peer.role.level,blind:effects.has(ws.entity,58006)}),
-    paint:r=>{const p=tuteng.bonuses(r);return {...p,ignoreDefPct:p.ignoreDefPct+weapon.bonuses(r).defScale};},deflect:(peer,damage)=>deflect(peer,damage),struck:peer=>meditation.stop(peer),
+    paint:r=>guardPct(r),deflect:(peer,damage)=>deflect(peer,damage),struck:peer=>meditation.stop(peer),
     died:(ws,killer,mode=0)=>{fallen(ws,killer,mode);
       const by=[...clients].find(p=>p.ready&&p.role?.id===killer.id);if(by&&!arena.kill(by,ws))huashan.kill(by,ws);},refresh:ws=>{self(ws);resources(ws);sheet(ws);}});
   const meditation = require("./meditation.cjs")({send,world,auto,notice,
@@ -260,7 +260,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Side quests whose reward is a system: 508 Ám khí, 509 Cung (weapon.cjs), 510 Đan điền (dantian.cjs).
   const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,transfer:(ws,scene)=>transfer?.(ws,scene),onChange:ws=>{sheet(ws);self(ws);},
     onComplete:(ws,d)=>{weapon.questDone(ws,d.id);dantian.questDone(ws,d.id);}});
-  const drops = require("./drops.cjs")({send,world,save,collision,notice,members:ws=>social.members(ws),grant:(r,id,n)=>inventory.grant(r,id,n),changed:ws=>{self(ws);inventory.snapshot(ws);},questDrops:require("../data/publisher.cjs").questDrops});
+  const drops = require("./drops.cjs")({send,world,save,collision,notice,members:ws=>social.members(ws),grant:(r,id,n)=>inventory.grant(r,id,n),changed:ws=>{self(ws);inventory.snapshot(ws);},questDrops:[...require("../data/publisher.cjs").questDrops,...require("./lianti.cjs").foodDrops]});
   // Systems read out of the original client; each one's protocol and provenance is in docs/PROTOCOL-*.md.
   const refreshAll = ws => { sheet(ws); self(ws); inventory.snapshot(ws); };
   const roleById = id => roles().find(r => r.id === id);
@@ -305,6 +305,9 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const dantian = require("./dantian.cjs")({send,save,onChange:refreshAll,
     learnSkill:(ws,id)=>{const r=ws.role;r.known[id] ||= {level:1,slot:0};state(ws);}});
   const jingjie = require("./jingjie.cjs")({send,save,onChange:refreshAll});
+  const lianti = require("./lianti.cjs")({send,save,onChange:refreshAll});
+  // Damage percentages from the warpaint, the drawn bow and Rèn Luyện, together.
+  const guardPct = r => { const p=tuteng.bonuses(r),l=lianti.extra(r); return {...p,ignoreDefPct:p.ignoreDefPct+weapon.bonuses(r).defScale,reducePct:p.reducePct+l.reducePct,reflectPct:p.reflectPct+l.reflectPct}; };
   const tuteng = require("./tuteng.cjs")({send,save,inventory});
   const prestige = require("./prestige.cjs")({send,save,inventory,onChange:ws=>sheet(ws),
     arenaPool:{get:r=>arena.state(r).prestige,set:(r,v)=>{arena.state(r).prestige=v;}}});
@@ -410,6 +413,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     gl18.init(r);
     dantian.init(r);
     jingjie.init(r);
+    lianti.init(r);
     r.points ||= [0, 0, 0, 0];
     r.free ??= 10;
     r.copper ??= 10000;
@@ -435,12 +439,12 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     // Công pháp (Dịch Cân Kinh, Độc Cô, Giáng Long), Đan Điền and Cảnh giới use the same
     // [atk,def,crit,dodge,hp,mp,pp] shape as meridian.add; Binh khí reports the equipped bow/flute
     // lines in its own named shape.
-    const systems = [dck.add(r), dugu.add(r), gl18.add(r), dantian.add(r), jingjie.add(r), amulet.add(r)]
+    const systems = [dck.add(r), dugu.add(r), gl18.add(r), dantian.add(r), jingjie.add(r), lianti.add(r), amulet.add(r)]
       .reduce((sum, add) => sum.map((v, i) => v + (add[i] || 0)), Array(7).fill(0));
     const bk = weapon.bonuses(r);
     gear.hp += bk.hp; gear.atk += bk.atk; gear.def += bk.def;
     passive.mp += bk.mp; passive.pp += bk.sp; passive.crit += bk.crit;
-    timing.setGearSpeed(r, (gear.attackSpeed || 0) + (bk.attackSpeed || 0));
+    timing.setGearSpeed(r, (gear.attackSpeed || 0) + (bk.attackSpeed || 0) + lianti.extra(r).attackSpeed);
     const paint = tuteng.bonuses(r);
     // Rèn trang bị: enhancement (stars), gems, opts, innate and ascend on worn gear.
     const equipUp = equipUpgrade.bonuses(r);
@@ -757,6 +761,9 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // vigor, so it feeds mount EXP like 900020). One per use; limitGrade gates it.
   function useDrug(ws, item, d, notify) {
     const r = ws.role;
+    // drugType 59: the Rèn Luyện foods 30501-30508.
+    const eaten = lianti.eat(ws, item.id);
+    if (eaten) { if (eaten.spent) { item.count--; save(); lianti.state(ws); sheet(ws); self(ws); } return true; }
     // 2007 Lệnh Ân Sư (drugType 12) is spent by the mentor panel; drugType 10 is also Cường Hóa Đơn-Cung
     // (9683, the bow panel), so only Đào Thực Tinh Túy gives potential points here.
     if (![10, 12, 14, 19].includes(d.drugType) || !(d.drugValue > 0) || d.id === 2007 || (d.drugType === 10 && d.id !== 9114)) return false;
@@ -848,6 +855,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     // either order works; both return false for the other's system.
     if (dantian.handle(ws, id, b)) return true;
     if (jingjie.handle(ws, id, b)) return true;
+    if (lianti.handle(ws, id, b)) return true;
     if (dugu.handle(ws, id, b) || dck.handle(ws, id, b) || gl18.handle(ws, id, b)) return true;
     if (weapon.handle(ws, id, b)) return true;
     if (tuteng.handle(ws, id, b)) return true;
@@ -1155,7 +1163,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     mounts,
     tasks,
     meridian,
-    weapon, dugu, dck, gl18, dantian, jingjie, tuteng, prestige, mentor, wedding, arena, huashan, solo,
+    weapon, dugu, dck, gl18, dantian, jingjie, lianti, tuteng, prestige, mentor, wedding, arena, huashan, solo,
     amulet, feast, luckycard,
     economy,
     instances, activity, flying,

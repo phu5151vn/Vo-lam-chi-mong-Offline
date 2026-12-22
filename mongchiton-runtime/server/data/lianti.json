@@ -1,0 +1,215 @@
+{
+  "_source": "Rèn Luyện / Lianti (system 5 of the C740 / S750 tab group), client build 7c1bebf98598. SOURCED: the eight realms' names and order, the food item of each realm and the monster and map it drops from (item texts of 30501-30508 and resolved-data/client-data-29ee050459b0/renluyen.json); Bồ Đề Đơn 1222, Bồ Đề Đơn thần kỳ 9113 and its use from realm 4 on; the blessing goal 900 that guarantees a rise (chunk-3LTENEVM). LOCAL: every number in `values`, foodCount, itemCount, prob, luckyPerFail, foodDropChance, and the shop prices of 1222 and 9113.",
+  "_values": "values = [sinh lực, nội lực, thể lực, công, phòng, tốc đánh, chạy, phản đòn %, giảm đòn %, tỷ lệ ám khí (1/10000)], the most each realm adds on its own; a finished realm keeps its full value.",
+  "version": 1,
+  "top": 8,
+  "luckyGoal": 900,
+  "luckyPerFail": 60,
+  "itemMagic": 9113,
+  "magicMinRealm": 4,
+  "itemAdvanced": 9112,
+  "foodDropChance": 0.5,
+  "levels": [
+    {
+      "id": 1,
+      "name": "Nhục Thể Phàm Thai",
+      "desc": "Dùng 20 Nhung Hươu để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đột phá để bước vào Thân Khinh Thể Kiện.",
+      "values": [400, 100, 5, 20, 12, 0, 0, 0, 0, 0],
+      "foodId": 30501,
+      "foodName": "Nhung Hươu",
+      "foodCount": 20,
+      "foodMap": "Chung Nam Sơn 2",
+      "foodMonster": "Hươu",
+      "foodCfgId": 1030,
+      "foodScene": 20001,
+      "location": "20001,98,138",
+      "itemId": 1222,
+      "itemCount": 5,
+      "prob": 8000
+    },
+    {
+      "id": 2,
+      "name": "Thân Khinh Thể Kiện",
+      "desc": "Dùng 30 Thịt Cáo Đỏ để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đột phá để bước vào Hàn Thực Bất Xâm.",
+      "values": [800, 200, 10, 45, 27, 0, 0, 0, 0, 0],
+      "foodId": 30502,
+      "foodName": "Thịt Cáo Đỏ",
+      "foodCount": 30,
+      "foodMap": "Đại Thắng Quan",
+      "foodMonster": "Cáo Đỏ",
+      "foodCfgId": 1080,
+      "foodScene": 20003,
+      "location": "20003,120,81",
+      "itemId": 1222,
+      "itemCount": 10,
+      "prob": 6000
+    },
+    {
+      "id": 3,
+      "name": "Hàn Thực Bất Xâm",
+      "desc": "Dùng 40 Xương Sói để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đột phá để bước vào Thoát Thai Hoán Cốt.",
+      "values": [1400, 350, 15, 80, 48, 5, 0, 0, 0, 0],
+      "foodId": 30503,
+      "foodName": "Xương Sói",
+      "foodCount": 40,
+      "foodMap": "Ngưu Gia Thôn",
+      "foodMonster": "Sói",
+      "foodCfgId": 1110,
+      "foodScene": 20004,
+      "location": "20004,18,39",
+      "itemId": 1222,
+      "itemCount": 20,
+      "prob": 4500
+    },
+    {
+      "id": 4,
+      "name": "Thoát Thai Hoán Cốt",
+      "desc": "Dùng 50 Mật Rắn để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đột phá để bước vào Dịch Cân Hoán Hình.",
+      "values": [2200, 550, 20, 130, 78, 10, 1, 0, 1, 0],
+      "foodId": 30504,
+      "foodName": "Mật Rắn",
+      "foodCount": 50,
+      "foodMap": "Đào Hoa",
+      "foodMonster": "Thanh Xà",
+      "foodCfgId": 1200,
+      "foodScene": 20009,
+      "location": "20009,74,91",
+      "itemId": 1222,
+      "itemCount": 40,
+      "prob": 3000
+    },
+    {
+      "id": 5,
+      "name": "Dịch Cân Hoán Hình",
+      "desc": "Dùng 60 Mật Gấu để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đột phá để bước vào Phạt Thể Tẩy Tủy.",
+      "values": [3200, 800, 30, 190, 114, 15, 1, 1, 1, 0],
+      "foodId": 30505,
+      "foodName": "Mật Gấu",
+      "foodCount": 60,
+      "foodMap": "Tuyệt Tình Cốc",
+      "foodMonster": "Gấu Xám",
+      "foodCfgId": 1240,
+      "foodScene": 20005,
+      "location": "20005,11,20",
+      "itemId": 1222,
+      "itemCount": 60,
+      "prob": 2000
+    },
+    {
+      "id": 6,
+      "name": "Phạt Thể Tẩy Tủy",
+      "desc": "Dùng 80 Báo Đơn để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đột phá để bước vào Thần Lực Quán Thể.",
+      "values": [4500, 1100, 40, 260, 156, 20, 2, 1, 1, 0],
+      "foodId": 30506,
+      "foodName": "Báo Đơn",
+      "foodCount": 80,
+      "foodMap": "Tuyệt Tình Thác",
+      "foodMonster": "Báo",
+      "foodCfgId": 1350,
+      "foodScene": 20007,
+      "location": "20007,84,91",
+      "itemId": 1222,
+      "itemCount": 80,
+      "prob": 1500
+    },
+    {
+      "id": 7,
+      "name": "Thần Lực Quán Thể",
+      "desc": "Dùng 100 Cao Hổ để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đột phá để bước vào Bất Hoại Kim Thân.",
+      "values": [6000, 1500, 50, 340, 204, 25, 2, 2, 2, 0],
+      "foodId": 30507,
+      "foodName": "Cao Hổ",
+      "foodCount": 100,
+      "foodMap": "Thần Điêu Cốc",
+      "foodMonster": "Mãnh Hổ",
+      "foodCfgId": 1530,
+      "foodScene": 20011,
+      "location": "20011,96,135",
+      "itemId": 1222,
+      "itemCount": 100,
+      "prob": 1000
+    },
+    {
+      "id": 8,
+      "name": "Bất Hoại Kim Thân",
+      "desc": "Dùng 120 Hạt Đơn để tôi luyện thân thể đến cực hạn của cảnh giới.",
+      "descTupo": "Đã đạt cảnh giới cao nhất.",
+      "values": [8000, 2000, 60, 430, 258, 30, 3, 2, 2, 0],
+      "foodId": 30508,
+      "foodName": "Hạt Đơn",
+      "foodCount": 120,
+      "foodMap": "Chung Nam Sơn",
+      "foodMonster": "Bò Cạp",
+      "foodCfgId": 1610,
+      "foodScene": 20012,
+      "location": "20012,147,135",
+      "itemId": 1222,
+      "itemCount": 150,
+      "prob": 0
+    }
+  ],
+  "items": [
+    {
+      "id": 1222,
+      "name": "Bồ Đề Đơn",
+      "icon": 4399
+    },
+    {
+      "id": 9113,
+      "name": "Bồ Đề Đơn thần kỳ",
+      "icon": 4122
+    },
+    {
+      "id": 9112,
+      "name": "Bồ Đề Tinh Túy",
+      "icon": 4541
+    },
+    {
+      "id": 30501,
+      "name": "Nhung Hươu",
+      "icon": 4394
+    },
+    {
+      "id": 30502,
+      "name": "Thịt Cáo Đỏ",
+      "icon": 4398
+    },
+    {
+      "id": 30503,
+      "name": "Xương Sói",
+      "icon": 4402
+    },
+    {
+      "id": 30504,
+      "name": "Mật Rắn",
+      "icon": 4393
+    },
+    {
+      "id": 30505,
+      "name": "Mật Gấu",
+      "icon": 4396
+    },
+    {
+      "id": 30506,
+      "name": "Báo Đơn",
+      "icon": 4397
+    },
+    {
+      "id": 30507,
+      "name": "Cao Hổ",
+      "icon": 4401
+    },
+    {
+      "id": 30508,
+      "name": "Hạt Đơn",
+      "icon": 4395
+    }
+  ]
+}
