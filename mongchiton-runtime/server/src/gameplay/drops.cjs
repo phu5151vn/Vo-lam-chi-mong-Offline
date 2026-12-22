@@ -38,7 +38,8 @@ const excluded = new Set(rules.excludeCfgIds);
 
 module.exports = function drops({ send, world, save, collision, notice, changed = () => {},
   members = ws => [ws.role.id], random = Math.random, now = Date.now,
-  itemDefs = require('./inventory.cjs').itemDefinitions, grant, questDrops = [] }) {
+  itemDefs = require('./inventory.cjs').itemDefinitions, grant, questDrops = [],
+  needs = () => false /* (ws, itemId): the auto quest runner needs this quest item */ }) {
   const defs = new Map(itemDefs.map(d => [d.id, d]));
   // Publisher quest drops (resolved-data/publisher/quest-drops.json, wired in gameplay.cjs): a monster
   // cfgId on a scene drops a specific quest item. It reuses this pipeline — the item spawns as a normal
@@ -226,7 +227,7 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
     for (const id of skip) if (!ground.has(id)) skip.delete(id);
     const list = [...ground.values()].filter(item => item.place === (ws.entity?.place ?? r.scene) && t < item.expires && !skip.has(item.id)
       && !protectedFor(ws, item, t) && (!ws.entity?.visible || ws.entity.visible.has(item.entity))
-      && distance(a, item) <= c.afkRangeCount && wanted(c, item, r))
+      && distance(a, item) <= c.afkRangeCount && (wanted(c, item, r) || (item.category === 'task' && needs(ws, item.itemId))))
       .sort((x, y) => distance(r, x) - distance(r, y));
     const item = list[0];
     if (!item) { ws.loot = null; return false; }

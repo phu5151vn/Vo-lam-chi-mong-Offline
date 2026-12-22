@@ -54,7 +54,14 @@ module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,spee
     wild.set(d.entityId,horse);world.add(horse.entity);
   }}
   function cancel(ws){delete ws.mountCapture;send(ws,362,w=>w.u8(0).u16(0));}
-  function captureValid(ws,c){const r=ws.role,d=wild.get(c.entityId);return d&&r.scene===d.scene&&r.x===c.x&&r.y===c.y&&Math.max(Math.abs(r.x-d.x),Math.abs(r.y-d.y))<=2&&canRide(ws)&&init(r).list.length<init(r).maxSlot;}
+  const CAPTURE_RANGE=3; // the client walks to 3 tiles (main.js y6) and then sends C354
+  function captureValid(ws,c){const r=ws.role,d=wild.get(c.entityId);return d&&r.scene===d.scene&&r.x===c.x&&r.y===c.y&&Math.max(Math.abs(r.x-d.x),Math.abs(r.y-d.y))<=CAPTURE_RANGE&&canRide(ws)&&init(r).list.length<init(r).maxSlot;}
+  // Tự làm nhiệm vụ: the wild horse of this kind to go for (one standing now first), or null when the
+  // stable is full or no such horse lives anywhere.
+  function wildFor(r,horseId){const s=init(r);if(s.list.length>=s.maxSlot)return null;
+    const near=d=>r.scene===d.scene?Math.max(Math.abs(r.x-d.x),Math.abs(r.y-d.y)):0;
+    const pick=list=>list.filter(d=>d.horseId===horseId&&models[d.horseId]).sort((a,b)=>near(a)-near(b))[0];
+    return pick([...wild.values()])||pick(wildDefinitions)||null;}
   function capture(ws,id,b){
     if(b.length!==(id===354?4:0))throw Error('mount capture length');
     if(!ws.ready)return true;
@@ -130,7 +137,7 @@ module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,spee
     if(err){notice(ws,err);return true;}
     item.count--;m.skills.push(item.id);changed(ws);info(ws,m);notice(ws,'Thú đã học kỹ năng mới.');return true;
   }
-  return {init,handle,list,state,info,use(ws,item){if(learn(ws,item))return true;if([1218,1224,9120].includes(item.id)){send(ws,1770,w=>w.i32(item.id));return true;}if(item.id===900020){const s=init(ws.role),m=s.list.find(m=>m.id===s.rideId)||s.list.find(m=>m.id===s.fightId)||s.list[0];if(!m){notice(ws,'Chưa có thú để cho ăn.');return true;}if(m.grade>=growth.rules.maxGrade){notice(ws,'Thú đã đạt cấp tối đa.');return true;}item.count--;growth.gain(m,100);changed(ws);info(ws,m);return true;}return false;},bonuses:bonuses,gain(ws,exp){const s=init(ws.role);const ids=new Set([s.rideId,s.fightId]);for(const m of s.list)if(ids.has(m.id))growth.gain(m,exp);if(ids.size){save();list(ws);fightState(ws);}},tick(ws){const pet=ws.role.mounts?.fightId&&ws.role.mounts.list.find(m=>m.id===ws.role.mounts.fightId);if(pet&&now()-(ws.petRegenAt||0)>=growth.rules.fightRegenMs){ws.petRegenAt=now();const back=growth.regen(pet);if(back)onRegen(ws,back);}if(ws.mountCapture&&!captureValid(ws,ws.mountCapture))cancel(ws);},login(ws){spawnWild(ws.role.scene);list(ws);state(ws);fightState(ws);send(ws,363,w=>{const ids=[...new Set(wildDefinitions.map(d=>d.cfgId))];w.u16(ids.length);for(const id of ids)w.i32(id);});}};
+  return {init,handle,list,state,info,wildFor,use(ws,item){if(learn(ws,item))return true;if([1218,1224,9120].includes(item.id)){send(ws,1770,w=>w.i32(item.id));return true;}if(item.id===900020){const s=init(ws.role),m=s.list.find(m=>m.id===s.rideId)||s.list.find(m=>m.id===s.fightId)||s.list[0];if(!m){notice(ws,'Chưa có thú để cho ăn.');return true;}if(m.grade>=growth.rules.maxGrade){notice(ws,'Thú đã đạt cấp tối đa.');return true;}item.count--;growth.gain(m,100);changed(ws);info(ws,m);return true;}return false;},bonuses:bonuses,gain(ws,exp){const s=init(ws.role);const ids=new Set([s.rideId,s.fightId]);for(const m of s.list)if(ids.has(m.id))growth.gain(m,exp);if(ids.size){save();list(ws);fightState(ws);}},tick(ws){const pet=ws.role.mounts?.fightId&&ws.role.mounts.list.find(m=>m.id===ws.role.mounts.fightId);if(pet&&now()-(ws.petRegenAt||0)>=growth.rules.fightRegenMs){ws.petRegenAt=now();const back=growth.regen(pet);if(back)onRegen(ws,back);}if(ws.mountCapture&&!captureValid(ws,ws.mountCapture))cancel(ws);},login(ws){spawnWild(ws.role.scene);list(ws);state(ws);fightState(ws);send(ws,363,w=>{const ids=[...new Set(wildDefinitions.map(d=>d.cfgId))];w.u16(ids.length);for(const id of ids)w.i32(id);});}};
 };
 module.exports.init=init;module.exports.ridden=ridden;module.exports.model=model;
 

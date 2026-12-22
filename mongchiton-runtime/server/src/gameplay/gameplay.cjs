@@ -163,6 +163,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     needsHealing: (ws) => currentHp(ws.role) < stats(ws.role).hp,
     supply,
     loot: (ws, c, a, t) => drops.autoPick(ws, c, a, t),
+    prefer: (ws) => ws.autoQuest ? autoQuest.wanted(ws) : null,
   });
   const death = require("./death.cjs")({send,world,stats,save,landing,notice,
     transfer:(ws,scene)=>transfer?.(ws,scene),stay:ws=>arena.inArena(ws)||duel.inDuel(ws),
@@ -279,7 +280,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Side quests whose reward is a system: 508 Ám khí, 509 Cung (weapon.cjs), 510 Đan điền (dantian.cjs).
   const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,extraRows:(r,npc)=>cisha.menu(r,npc),transfer:(ws,scene)=>transfer?.(ws,scene),onChange:ws=>{sheet(ws);self(ws);},
     onComplete:(ws,d)=>{weapon.questDone(ws,d.id);dantian.questDone(ws,d.id);}});
-  const drops = require("./drops.cjs")({send,world,save,collision,notice,members:ws=>social.members(ws),grant:(r,id,n)=>inventory.grant(r,id,n),changed:ws=>{self(ws);inventory.snapshot(ws);},questDrops:[...require("../data/publisher.cjs").questDrops,...require("./lianti.cjs").foodDrops]});
+  const drops = require("./drops.cjs")({send,world,save,collision,notice,members:ws=>social.members(ws),grant:(r,id,n)=>inventory.grant(r,id,n),changed:ws=>{self(ws);inventory.snapshot(ws);},questDrops:[...require("../data/publisher.cjs").questDrops,...require("./lianti.cjs").foodDrops],needs:(ws,item)=>autoQuest.needs(ws,item)});
   // Systems read out of the original client; each one's protocol and provenance is in docs/PROTOCOL-*.md.
   const refreshAll = ws => { sheet(ws); self(ws); inventory.snapshot(ws); };
   const roleById = id => roles().find(r => r.id === id);
@@ -440,6 +441,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Quái theo nhiệm vụ (server-side only, no client packet); see docs/PROTOCOL-QUEST-SPAWNS.md.
   const questSpawns = require("./quest-spawns.cjs")({send,world,collision,save,effects,
     actors:key=>dummies.get(key),placeKey:ws=>where(ws),definitions:tasks.definitions});
+  // Tự làm nhiệm vụ: tells the client's quest runner where the next step of a quest is (docs/AUTO-QUEST.md).
+  const autoQuest = require("./auto-quest.cjs")({send,tasks,grid:scene=>collision?.maps?.get(scene),
+    spawns:(scene,grid)=>require("./monsters.cjs").spawns(scene,grid),questDrops:require("../data/publisher.cjs").questDrops,
+    verify:require("./quest-spawns.cjs").DEFAULT_VERIFY,seller:inventory.sellerOf,buy:inventory.buyFrom,horse:mounts.wildFor});
   function syncJumpAppearance(ws) {
     const flags=require('../movement/jump-appearance.cjs').flags(ws.role);
     ws.lastJumpAppearance=flags;jump.state(ws);
@@ -934,6 +939,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (achievements.handle(ws, id, b)) return true;
     if (inventory.handle(ws, id, b)) return true;
     if (auto.handle(ws, id, b)) return true;
+    if (autoQuest.handle(ws, id, b)) return true;
     if (id === 370) {
       sheet(ws);
       return true;
@@ -1234,5 +1240,6 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     welfare,
     achievements,
     questSpawns,
+    autoQuest,
   };
 };

@@ -5,8 +5,8 @@ const { World } = require(ROOT + 'world/world.cjs');
 const { Writer, validate } = require(ROOT + 'network/codec.cjs');
 const { CollisionMaps } = require(ROOT + 'map/collision.cjs');
 
-function boot({ scene = 20001, x = 90, y = 94, players = 1, role = {}, opts = {} } = {}) {
-  const scenes = new Map([20001, 20002, 20003].map(id => [id, JSON.parse(fs.readFileSync(DATA + `scene/${id}.json`))]));
+function boot({ scene = 20001, x = 90, y = 94, players = 1, role = {}, opts = {}, maps = [20001, 20002, 20003] } = {}) {
+  const scenes = new Map(maps.map(id => [id, JSON.parse(fs.readFileSync(DATA + `scene/${id}.json`))]));
   const collision = new CollisionMaps(scenes, DATA + 'map', []);
   const packets = [], clients = new Set(), roles = [], saves = { n: 0 };
   let game;
@@ -34,6 +34,6 @@ function boot({ scene = 20001, x = 90, y = 94, players = 1, role = {}, opts = {}
   const pkt = (ws, id, fn = () => {}) => { const w = new Writer(); fn(w); const b = w.bytes(); validate(id, b); return game.handle(ws, id, b); };
   const got = (id, ws = wss[0]) => packets.filter(p => p.id === id && p.to === ws.role.id).map(p => p.b);
   const notices = (ws = wss[0]) => got(112, ws).map(b => b.toString('utf8', 3));
-  return { game, world, wss, ws: wss[0], packets, clients, roles, saves, pkt, got, notices, clear: () => { packets.length = 0; } };
+  return { game, collision, world, wss, ws: wss[0], packets, clients, roles, saves, pkt, got, notices, clear: () => { packets.length = 0; } };
 }
 module.exports = { boot };

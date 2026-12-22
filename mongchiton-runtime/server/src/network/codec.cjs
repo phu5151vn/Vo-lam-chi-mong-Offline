@@ -68,6 +68,7 @@ const feastSizes = require('../gameplay/feast.cjs').packets.sizes;
 const luckycardSizes = require('../gameplay/luckycard.cjs').packets.sizes;
 const amuletOpSizes = require('../gameplay/amulet.cjs').packets.opSizes;
 const inspectSizes = require('../gameplay/inspect.cjs').sizes;
+const autoQuestSizes = require('../gameplay/auto-quest.cjs').sizes;
 const equipUpgradeSizes = require('../gameplay/equip-upgrade.cjs').packets.sizes;
 const pvpSizes = require('../gameplay/pvp.cjs').packets.sizes;
 // Newer-build (29ee050459b0) ADD-SAFE modules; dormant for the mirrored build 7c1bebf98598.
@@ -106,6 +107,7 @@ function validate(id, b) {
     1123: 2, 1124: 3,                                // Đồ Đằng thẻ
     700: 7, 707: 7, 708: 4,                          // Đồ Đằng khắc thuộc tính (shared equip family)
     ...equipUpgradeSizes,                            // Rèn trang bị C 701/703/704/710/711/716/717/1362
+    ...autoQuestSizes,                               // Tự làm nhiệm vụ C 62001 (LOCAL, docs/AUTO-QUEST.md)
     ...inspectSizes,                                 // Xem thông tin C 1501, theo dõi mục tiêu C 2947, bãi quái C 1140
     1402: 4, 1403: 3,                                // Tâm pháp, vật phẩm trên thanh phím tắt
     2160: 6, 2161: 6,                                // Danh vọng

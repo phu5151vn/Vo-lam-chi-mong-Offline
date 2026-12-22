@@ -440,6 +440,21 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     send(ws,247,w=>w.u8(id===267?1:2).i32(itemId).i32(count).f64(amount));
     return true;
   }
+  // Tự làm nhiệm vụ (auto-quest.cjs): who sells an item on a publisher scene, and buying it there without
+  // opening the shop panel. The purchase itself is the ordinary C267 (range, price, bag space, stock).
+  function sellerOf(scene,itemId) {
+    const d=defById.get(itemId),price=d&&priceOf(d);
+    if(!price||!publisherScene(scene)) return null;
+    let npcs;try { npcs=require('../../../resolved-data/scene/'+scene+'.json').npcs||[]; } catch { return null; }
+    const npc=npcs.find(n=>merchantKind(n)&&publisherGoods(scene,merchantKind(n)).some(g=>g.id===itemId));
+    return npc?{npc,price}:null;
+  }
+  function buyFrom(ws,npcId,itemId,count) {
+    if(!merchant(ws.role,npcId)) return;
+    const open=ws.itemShop,b=Buffer.alloc(12);b.writeInt32BE(npcId);b.writeInt32BE(itemId,4);b.writeInt32BE(count,8);
+    init(ws.role);ws.itemShop={npcId,scene:ws.role.scene};
+    try { shop(ws,267,b); } finally { ws.itemShop=open; }
+  }
   function handle(ws,id,b) {
     if (![260,261,262,263,264,265,266,267,268,269,300,840,841,842,843,844,1663].includes(id)) return false;
     const r=ws.role; init(r);
@@ -612,7 +627,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
       else if(ok)ok=add(r,d,it.count);
       if(!ok){inv.slots=before;return false;}}
     return true;}
-  return {init,login,qualities,held,handle,merchantMenu,snapshot,body,wallet,bonuses,writeItem,mountGear,mountBonuses,take,receive,grant(r,id,count){init(r);const d=defById.get(id);return !!d&&Number.isSafeInteger(count)&&count>0&&add(r,d,count);}};
+  return {init,login,qualities,held,handle,merchantMenu,sellerOf,buyFrom,snapshot,body,wallet,bonuses,writeItem,mountGear,mountBonuses,take,receive,grant(r,id,count){init(r);const d=defById.get(id);return !!d&&Number.isSafeInteger(count)&&count>0&&add(r,d,count);}};
 };
 
 module.exports.itemDefinitions=defs;

@@ -22,9 +22,17 @@
 // buttons are 80 px wide with nowrap, which is why the client shortened them, so kungfu.css lets a
 // button wrap to two lines (one-line buttons keep their 20 px height). Readable form only for the JS:
 // with CLIENT_READABLE=0 the encoded strings are left as they are.
+//
+// Tự làm nhiệm vụ (user request, 2026-12-22): a switch in the quest tracker for the client's own "Tự chơi"
+// runner, which so far only the chat command /tuchoi reached. The added code is src/client/auto-quest.js,
+// inserted before the runner; the other aq-* patches are the call sites. docs/AUTO-QUEST.md.
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const BUILD = 'v/7c1bebf98598/src/';
+const MAIN = BUILD + 'main.js', AFK_PANEL = BUILD + 'm-treo-may-JO6HQT2V.js';
+const AUTO_QUEST = fs.readFileSync(path.join(__dirname, 'client/auto-quest.js'), 'utf8');
 const DUGU = 'Độc Cô Cửu Kiếm', GL18 = 'Giáng Long Thập Bát Chưởng';
 // Each entry: { id, file: BUILD + '<chunk>.js', find: "<exact text>", replace: "<text>", variant? }.
 const PATCHES = Object.freeze([
@@ -41,6 +49,72 @@ const PATCHES = Object.freeze([
   { id: 'kf-tab-wrap', file: 'v/7c1bebf98598/css/kungfu.css',
     find: '.kf-menu-btn{position:relative;isolation:isolate;width:80px;height:20px;padding:0;border:0;background:none;color:var(--c-blue50);text-align:center;line-height:19px;white-space:nowrap;cursor:pointer}',
     replace: '.kf-menu-btn{position:relative;isolation:isolate;width:80px;min-height:20px;height:auto;padding:3px 2px;border:0;background:none;color:var(--c-blue50);text-align:center;line-height:14px;white-space:normal;cursor:pointer}' },
+  // The runner's quests: chính tuyến as before, plus phụ tuyến.
+  { id: 'aq-kinds', file: MAIN, variant: 'readable',
+    find: 'var hp = Object.freeze([a4m]),', replace: 'var hp = Object.freeze([a4m, a4n]),' },
+  { id: 'aq-runner', file: MAIN, variant: 'readable',
+    find: 'function oK(al1, al2) {\n', replace: AUTO_QUEST + 'function oK(al1, al2) {\n' },
+  { id: 'aq-create', file: MAIN, variant: 'readable',
+    find: 'al1.ui.appendChild(al7));\n  function al8(alp) {\n    al6.status !== alp',
+    replace: `al1.ui.appendChild(al7));
+  let vlcmQuest = vlcmAutoQuest({
+    bus: akC, socket: al5, game: al3, scene: al4, state: al6, skip: al6.skip,
+    notice: (alp) => al9(alp), isMain: (alp) => hp.includes(alp),
+  });
+  akC.on("vlcm:autoquest", (alp) => alc(alp && alp.on ? !0 : !al6.on));
+  function al8(alp) {
+    al6.status !== alp` },
+  { id: 'aq-died', file: MAIN, variant: 'readable',
+    find: '    al6.diedAt = 0;\n    let alr = ala();', replace: '    al6.diedAt > 0 && vlcmQuest.died();\n    al6.diedAt = 0;\n    let alr = ala();' },
+  { id: 'aq-pick', file: MAIN, variant: 'readable',
+    find: '? H_(alr.store.list(), alb(), (alx) => al6.skip.has(alx), al6.kinds)',
+    replace: '? al6.kinds === hp\n          ? vlcmQuest.pick(alr.store.list(), alb(), alp) || { kind: "grind" }\n          : H_(alr.store.list(), alb(), (alx) => al6.skip.has(alx), al6.kinds)' },
+  { id: 'aq-run', file: MAIN, variant: 'readable',
+    find: '      als.kind === "npc"\n        ? alh(als, alp)', replace: '      als.kind === "vlcm"\n        ? vlcmQuest.run(als, alp, al8)\n        : als.kind === "npc"\n        ? alh(als, alp)' },
+  // The mobile "Tự chơi" button and the Treo máy panel share the daily/weekly runner (cK); "chinh" hands over
+  // to the runner above. The button did nothing until a kind was ticked in the panel: now it starts this one.
+  { id: 'aq-choose', file: MAIN, variant: 'readable',
+    find: 'let alq = $k[alp] ? alp : "";', replace: 'let alq = $k[alp] || alp === "chinh" ? alp : "";' },
+  { id: 'aq-button', file: MAIN, variant: 'readable',
+    find: '    if (!$k[al5.chon]) {\n      al6(Yat);',
+    replace: `    if (al2.selfPlay && al2.selfPlay.state.on && alp !== !0) {
+      al2.selfPlay.off();
+      return;
+    }
+    if (al5.chon === "chinh" || (!al5.chon && alp !== !0)) {
+      akC.emit("vlcm:autoquest", { on: !0 });
+      return;
+    }
+    if (!$k[al5.chon]) {
+      al6(Yat);` },
+  { id: 'aq-button-state', file: MAIN, variant: 'readable',
+    find: 'akC.emit("auto:selfplay", { on: alp }));', replace: 'akC.emit("auto:selfplay", { on: alp }),\n        akC.emit("tuchoi:state", { on: alp }));' },
+  { id: 'aq-stop', file: MAIN, variant: 'readable',
+    find: 'dungTay: () => al5.on && alg(),', replace: 'dungTay: () => (al5.on ? alg() : al2.selfPlay && al2.selfPlay.state.on && al2.selfPlay.off()),' },
+  // Stopping auto-battle by hand while it fights for a quest stops the runner, or it would start again at once.
+  { id: 'aq-afk', file: MAIN, variant: 'readable',
+    find: '(!al5.isStart && alB.tuLamNv && alB.tuLamNv.dungTay(), alg(!al5.isStart));',
+    replace: `if (al5.isStart && alB.selfPlay && alB.selfPlay.state.on) {
+        alB.selfPlay.off();
+        return;
+      }
+      (!al5.isStart && alB.tuLamNv && alB.tuLamNv.dungTay(), alg(!al5.isStart));` },
+  { id: 'aq-switch', file: MAIN, variant: 'readable',
+    find: 'this.box.append(al4, this.bgEl, this.bodyEl),', replace: 'this.box.append(al4, vlcmAutoQuestSwitch(akC), this.bgEl, this.bodyEl),' },
+  { id: 'aq-panel', file: AFK_PANEL, variant: 'readable',
+    find: '["", "Làm nhiệm vụ chính tuyến & phụ tuyến"],', replace: '["chinh", "Làm nhiệm vụ chính tuyến & phụ tuyến"],' },
+  { id: 'aq-panel-state', file: AFK_PANEL, variant: 'readable',
+    find: 'aB().chon === ["ngay", "tuan"][aH]', replace: 'aB().chon === ["ngay", "tuan", "chinh"][aH]' },
+  { id: 'aq-css', file: 'v/7c1bebf98598/css/npc.css',
+    find: '.tt-bg{position:absolute;left:0;top:40px;',
+    replace: '.tt-auto{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;width:183px;height:20px;padding:0 6px;border:0;background:#00000080;color:#f5d680;font:inherit;line-height:20px;text-shadow:inherit;cursor:pointer}'
+      + '.tt-auto:hover{color:#fff}.tt-auto:focus-visible{outline:1px solid #f5d680;outline-offset:-1px}'
+      + '.tt-auto-sw{position:relative;flex:none;width:26px;height:12px;border:1px solid #6b7a5a;border-radius:7px;background:#1c2620}'
+      + '.tt-auto-sw:after{content:"";position:absolute;left:1px;top:1px;width:8px;height:8px;border-radius:50%;background:#9aa58c}'
+      + '.tt-auto.is-on{color:#0f0}.tt-auto.is-on .tt-auto-sw{border-color:#4fae3a;background:#2c6a1f}.tt-auto.is-on .tt-auto-sw:after{left:15px;background:#d9ffc9}'
+      + '.mkh-nvu-the .tt-auto{width:280px;height:34px;padding:0 10px;font:500 17px/34px var(--mk-font)}'
+      + '.mkh-nvu-the .tt-auto-sw{width:44px;height:22px;border-radius:12px}.mkh-nvu-the .tt-auto-sw:after{width:16px;height:16px;top:2px;left:2px}.mkh-nvu-the .tt-auto.is-on .tt-auto-sw:after{left:24px}'
+      + '.tt-bg{position:absolute;left:0;top:60px;' },
 ]);
 
 function count(text, find) {

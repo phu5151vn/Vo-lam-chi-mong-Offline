@@ -234,6 +234,6 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
  // Per-tick: objectives counted from owned state (bag, stable, position) change without a packet.
  // Past midnight the daily quests are open again: an online player is offered them without logging in anew.
  function refresh(ws){const s=init(ws.role),day=midnight(now());if(ws.taskDay!==day){const turned=ws.taskDay!==undefined;ws.taskDay=day;if(turned)sync(ws);}ws.taskCounts ||= {};let changed=false;for(const id of Object.keys(s.active)){const d=byId.get(Number(id));if(!d)continue;const signature=JSON.stringify([counts(ws.role,d),ready(ws.role,d)]);if(ws.taskCounts[id]!==signature){ws.taskCounts[id]=signature;update(ws,d,stateOf(ws.role,d));changed=true;}}if(changed){save();marks(ws);}}
- return {init,handle,sync,event,refresh,login(ws){send(ws,325,w=>w.u8(ws.role.party||0));sync(ws);},definitions:defs};
+ return {init,handle,sync,event,refresh,counts,available,login(ws){send(ws,325,w=>w.u8(ws.role.party||0));sync(ws);},definitions:defs};
 };
 module.exports.init=init;module.exports.writeInfo=writeInfo;module.exports.validate=validate;module.exports.KINDS=KINDS;module.exports.loadCatalog=loadCatalog;

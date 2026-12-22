@@ -99,6 +99,7 @@ function createAuto({
   loot = () => false,
   costOf = () => 10,
   comeback = () => {},
+  prefer = () => null, // (ws): Set of cfgIds to fight first (auto-quest.cjs), or null
 }) {
   // These four only weaken players: against a monster the cast is spent for nothing.
   const AGAINST_PLAYERS = new Set([52002, 52003, 52004, 52005]);
@@ -233,13 +234,14 @@ function createAuto({
       a.next = t + timing.actionDelay(r);
       return;
     }
+    const first = prefer(ws), rank = (d) => (first?.has(d.cfgId) ? 0 : 1);
     let list = targets(ws)
       .filter(
         (d) => d.hp > 0 && distance(a.x, a.y, d.x, d.y) <= c.afkRangeCount &&
           !(a.skip?.[d.id] > t),
       )
       .sort(
-        (d, e) => distance(r.x, r.y, d.x, d.y) - distance(r.x, r.y, e.x, e.y),
+        (d, e) => rank(d) - rank(e) || distance(r.x, r.y, d.x, d.y) - distance(r.x, r.y, e.x, e.y),
       );
     let target = list.find((d) => d.id === a.target) || list[0];
     if (!target) {
