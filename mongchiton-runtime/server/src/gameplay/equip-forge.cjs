@@ -38,6 +38,26 @@ function maxOf(d, type) {
 }
 // Drilled holes of the pieces that need them. Gems set before holes existed keep their sockets.
 const drills = it => HOLED.has(it?.id);
+// The most a legendary attribute of this type can hold on this piece.
+const orangeTop = (d, type) => cfg.orange.types[type] * (1 + (Math.max(cfg.orange.minLevel, d?.limitGrade || 0) - cfg.orange.minLevel) * cfg.orange.perLevel);
+// The finished piece the admin page hands out: full stars, five lines (what makes it purple) and the legendary
+// attribute, all at their top values. Lines, stars and an attribute it already has are kept, never lowered.
+// The level-60 rule of the in-game panel is not applied: that is the player's road to it, not a limit of the item.
+const LEGEND = { atk: 1, def: 2, hp: 5 };
+function perfect(it) {
+  if (!wearable(it)) return false;
+  const d = defs.get(it.id);
+  if (starLevel(it) < cfg.orange.stars) upgrade.setStars(it, cfg.orange.stars);
+  const opts = (it.opts || []).map(o => ({ ...o }));
+  for (const type of reroll.types) if (opts.length < reroll.lines.max && !opts.some(o => o.type === type)) opts.push({ type, val: maxOf(d, type) });
+  it.opts = opts;
+  if (!it.orange) {
+    const type = d.position <= 2 ? LEGEND.atk : d.position <= 6 ? LEGEND.def : LEGEND.hp;
+    it.orange = { type, val: Math.round(orangeTop(d, type)) };
+  }
+  if (it.quality < cfg.orange.quality) delete it.quality; // a colour set by hand would hide the orange
+  return true;
+}
 const holesOf = it => Math.min(cfg.holes.max, Math.max(it?.holes || 0, it?.gems?.length || 0));
 
 module.exports = function createEquipForge({ send, save, inventory, changed, random = () => Math.random() }) {
@@ -119,7 +139,7 @@ module.exports = function createEquipForge({ send, save, inventory, changed, ran
       : count(r, c.material) < 1 ? `Không có ${c.materialName}.` : null;
     if (error) { notice(ws, error); return result(ws, c.op, false, slot); }
     const types = Object.keys(o.types), type = Number(types[Math.floor(random() * types.length)]);
-    const top = o.types[type] * (1 + (Math.max(o.minLevel, d.limitGrade || 0) - o.minLevel) * o.perLevel);
+    const top = orangeTop(d, type);
     spend(r, c.material, 1);
     it.orange = { type, val: Math.max(1, Math.round(top * (o.low + random() * (1 - o.low)))) };
     done(ws); result(ws, c.op, true, slot);
@@ -195,4 +215,4 @@ module.exports = function createEquipForge({ send, save, inventory, changed, ran
   }
   return { handle, use };
 };
-Object.assign(module.exports, { packets: { sizes: SIZES }, cfg, maxOf, drills, holesOf });
+Object.assign(module.exports, { packets: { sizes: SIZES }, cfg, maxOf, drills, holesOf, perfect });

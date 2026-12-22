@@ -13,14 +13,17 @@
 // shown only to the attacker and only without CRIT), 55000-55099 mount, 57001-57099 tiễn thuật.
 const FLAG = Object.freeze({ CRIT: 1, MISS: 2, DEAD: 4, JUMP: 8, PURE: 16, ANQI_SILENT: 32, DOT: 64 });
 const S_ATTACK = 109;
+const I32_MAX = 0x7fffffff;
 
 // A hit that leaves the target at 0 HP carries DEAD: the client's landHit then plays the death at once
 // (entityDied) instead of a hurt pose on a corpse; the S 111 that follows is ignored by an already-dead
 // actor. A DOT tick never does: the client reads DOT first (landDot) and has no death path there.
 function writeAttack(w, { attacker, target, skill = 0, dmg = 0, flags = 0, hp = 0 }) {
-  hp = Math.max(0, hp | 0);
+  // Clamped, not `| 0`: a blow above the i32 range would wrap to a negative number.
+  hp = Math.max(0, Math.min(I32_MAX, Math.trunc(hp) || 0));
+  dmg = Math.max(-I32_MAX, Math.min(I32_MAX, Math.trunc(dmg) || 0));
   if (hp === 0 && !(flags & FLAG.DOT)) flags |= FLAG.DEAD;
-  return w.u32(attacker >>> 0).u32(target >>> 0).i32(skill | 0).i32(dmg | 0).u8(flags & 0xff).i32(hp);
+  return w.u32(attacker >>> 0).u32(target >>> 0).i32(skill | 0).i32(dmg).u8(flags & 0xff).i32(hp);
 }
 
 // Body offsets, for tests and tools that read the packet back.

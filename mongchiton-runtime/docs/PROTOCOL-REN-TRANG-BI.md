@@ -139,6 +139,9 @@ is sourced and what is LOCAL. In short:
   values for the same lines. Both offer the result in S723 and change nothing before C708.
 - **Orange**: purple, level 60 or more, ten stars, Đá Chế Tạo-Trang Bị 9168, always succeeds. One legendary
   attribute and a sixth gem socket. 9169 rolls the attribute again.
+- **Admin**: `gear-set {orange:true}` (worn gear), `gear-set {set, orange:true}` and `item-add {equip:true, orange:true}`
+  give ten stars, five lines and the legendary attribute at their top values (`equip-forge.cjs` `perfect`). They skip
+  the level-60 rule; anything already forged is kept.
 - **Holes**: Thần Long Thạch 9231 drills 113601 / 113701, Hổ Dực Thạch 9606 drills 119201 / 119401, one hole per
   stone, five at most. These four pieces hold only as many gems as they have holes; gems set earlier count as
   holes. The other stones (9604, 9742, 9743, 9781, 40187) drill gear this build has no slot for, so using one

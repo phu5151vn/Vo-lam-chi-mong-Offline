@@ -126,6 +126,48 @@ test('admin gear: every set the catalog contains can be worn whole', () => {
   assert.throws(() => run('gear-set', role(), { set: 'nope' }), /Không có bộ trang bị/);
 });
 
+test('admin gear: sets, single pieces and worn gear can be made orange with ten stars', () => {
+  const { qualityOf } = require('../src/gameplay/inventory.cjs');
+  const { bonuses } = require('../src/gameplay/equip-upgrade.cjs');
+  const perfect = it => {
+    assert.equal(it.stars.filter(s => s > 0).length, 10, `${it.id} stars`);
+    assert.equal(it.opts.length, 5, `${it.id} lines`);
+    assert.ok(it.orange.val > 0, `${it.id} legendary attribute`);
+    assert.equal(qualityOf(it), 5, `${it.id} is orange`);
+  };
+  const r = role();
+  assert.throws(() => run('gear-set', r, { orange: true }), /chưa mặc trang bị/);
+  run('gear-set', r, {});
+  const plain = bonuses(r).hp;
+  assert.match(run('gear-set', r, { orange: true }), /Đã nâng 14 trang bị/);
+  assert.equal(r.inventory.slots.length, 14, 'upgraded in place, nothing moved');
+  r.inventory.slots.forEach(perfect);
+  assert.ok(bonuses(r).hp > plain, 'the attributes reach combat');
+  assert.throws(() => run('gear-set', r, { orange: true }), /đã là cam/);
+
+  // A set already worn plain is upgraded by asking for it orange.
+  const set = role();
+  run('gear-set', set, { set: 'vip' });
+  assert.match(run('gear-set', set, { set: 'vip', orange: true }), /14 món thành cam 10 sao/);
+  assert.throws(() => run('gear-set', set, { set: 'vip', orange: true }), /đã mặc đủ bộ/);
+
+  const one = role();
+  run('item-add', one, { itemId: 900101, equip: true, orange: true });
+  perfect(one.inventory.slots[0]);
+
+  // What the player already forged is kept.
+  const forged = role();
+  run('item-add', forged, { itemId: 900101, equip: true });
+  const it = forged.inventory.slots[0];
+  Object.assign(it, { stars: Array(12).fill(1), opts: [{ type: 3, val: 9 }], orange: { type: 7, val: 77 }, quality: 4 });
+  run('gear-set', forged, { orange: true });
+  assert.equal(it.stars.length, 12);
+  assert.deepEqual(it.opts[0], { type: 3, val: 9 });
+  assert.equal(it.opts.length, 5);
+  assert.deepEqual(it.orange, { type: 7, val: 77 });
+  assert.equal(qualityOf(it), 5);
+});
+
 test('admin gear: the Chí Tôn set fills every worn slot and can be stripped back', () => {
   const r = role();
   run('item-add', r, { itemId: 900101, equip: true });

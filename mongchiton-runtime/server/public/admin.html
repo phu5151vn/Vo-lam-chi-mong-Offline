@@ -139,6 +139,7 @@ const isMountGear = d => d.kind === 2 && d.position >= 21 && d.position <= 31;
 
 let token = sessionStorage.getItem(KEY) || '';
 let catalog = null, current = null, tab = 'info', searchTimer = 0;
+let orangeGear = false; // the "cam 10 sao" boxes of the item tab: kept while the page redraws after an action
 const $ = id => document.getElementById(id);
 
 // Builds DOM nodes; text always goes through textContent, never HTML.
@@ -333,6 +334,9 @@ function itemsTab(r) {
   const wear = h('button', { type: 'button', text: 'Mặc ngay' });
   const add = h('button', { type: 'button', class: 'primary', text: 'Thêm vào túi' });
   const packCount = h('input', { type: 'number', class: 'small', placeholder: 'đầy ô', min: '1', max: '9999' });
+  const setOrange = h('input', { type: 'checkbox' }), wearOrange = h('input', { type: 'checkbox' });
+  setOrange.checked = wearOrange.checked = orangeGear;
+  for (const box of [setOrange, wearOrange]) box.addEventListener('change', () => { orangeGear = setOrange.checked = wearOrange.checked = box.checked; });
   function fill() {
     const q = search.value.trim().toLowerCase();
     const test = FILTERS.find(([v]) => v === kind.value)[2];
@@ -349,15 +353,18 @@ function itemsTab(r) {
   }
   kind.addEventListener('change', fill); search.addEventListener('input', fill); pick.addEventListener('change', sync);
   add.addEventListener('click', () => act('item-add', { itemId: Number(pick.value), count: Number(count.value) }));
-  wear.addEventListener('click', () => act('item-add', { itemId: Number(pick.value), equip: true }));
+  wear.addEventListener('click', () => act('item-add', { itemId: Number(pick.value), equip: true, orange: wearOrange.checked }));
   fill();
   return h('div', {},
     h('div', { class: 'card' }, h('h2', { text: 'Mặc nguyên bộ' }),
       h('p', { class: 'muted', text: 'Mỗi bộ lấy ra từ chính danh mục vật phẩm, một món cho mỗi ô, trùng ô thì chọn món mạnh hơn — nên trang bị mới thêm vào danh mục sẽ tự vào bộ của nó. Bộ "Trang bị cấp N (theo phái)" là 12 món cơ bản (ô 1–12) cấp đó, vũ khí và y phục chọn theo môn phái của nhân vật (số ô hiển thị theo Thiếu Lâm). Món đang mặc ở cùng ô chuyển vào túi, nên túi cần đủ ô trống.' }),
+      h('div', { class: 'row' }, h('label', {}, setOrange, ' Trang bị cam, đủ 10 sao'),
+        h('button', { type: 'button', class: 'primary', text: 'Nâng đồ đang mặc thành cam 10 sao', disabled: !r.worn.length, onclick: () => act('gear-set', { orange: true }) })),
+      h('p', { class: 'muted', text: 'Mỗi món nhận 10 sao, 5 dòng thuộc tính và 1 thuộc tính truyền thuyết ở mức cao nhất. Sao, dòng và thuộc tính đã có được giữ nguyên.' }),
       h('div', { class: 'row' }, catalog.gearSets.map(s =>
         h('button', {
           type: 'button', class: s.key === 'vip' ? 'primary' : '', disabled: !s.slots,
-          text: `${s.name} (${s.slots} ô)`, onclick: () => act('gear-set', { set: s.key }),
+          text: `${s.name} (${s.slots} ô)`, onclick: () => act('gear-set', { set: s.key, orange: setOrange.checked }),
         }))),
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'danger', text: 'Cởi hết trang bị vào túi', disabled: !r.worn.length, onclick: () => act('gear-set', { clear: true }, `Cởi toàn bộ ${r.worn.length} trang bị của ${r.name} vào túi?`) }))),
@@ -368,7 +375,7 @@ function itemsTab(r) {
         h('span', { class: 'muted', text: 'Để trống là xếp đầy một ô mỗi loại.' }))),
     h('div', { class: 'card' }, h('h2', { text: 'Thêm trang bị / vật phẩm' }),
       h('div', { class: 'row' }, kind, search, found), h('div', { class: 'row' }, pick), h('div', { class: 'row' }, preview),
-      h('div', { class: 'row' }, h('span', { text: 'Số lượng' }), count, add, wear,
+      h('div', { class: 'row' }, h('span', { text: 'Số lượng' }), count, add, wear, h('label', {}, wearOrange, ' cam 10 sao'),
         h('span', { class: 'muted', text: '"Mặc ngay" thay trang bị đang mặc ở cùng vị trí; món cũ chuyển vào túi. Trang bị thú cưỡi gắn trực tiếp ở tab Thú cưỡi.' })),
       h('p', { class: 'muted', text: `Danh sách là toàn bộ ${catalog.items.length} vật phẩm server local có định nghĩa (vật phẩm local, toàn bộ Kỳ Trân Các gốc và vật phẩm thú cưỡi). Vật phẩm gốc nào chưa quan sát được thì server chưa có, nên không thể thêm.` })),
     h('div', { class: 'card' }, h('h2', { text: `Đang mặc (${r.worn.length})` }), itemTable(r.worn, true)),

@@ -5,6 +5,11 @@ const definitions = require("../../data/skills.json");
 const { requiredExp, reward } = require("./progression.cjs");
 const itemBuffRules = require("./item-buffs.cjs");
 const DUMMY_MAX_HP = 2_000_000_000;
+// Some publisher items carry base stats in the trillions (113901 Phong Lôi Phù: 6.9e12 attack, 8.1e12 HP).
+// Their item record is f64, but every packet with a final stat (S113, S380, S110...) uses i32: an uncapped
+// total threw during login, the socket closed and the client reconnected for ever.
+const STAT_CAP = 2_000_000_000;
+const capStats = (s) => { for (const k of Object.keys(s)) s[k] = Math.min(STAT_CAP, s[k]); return s; };
 const { hitRoll, rules: combatRules } = require("../combat/hit-roll.cjs");
 const { passiveStats, drainAmount, level: skillLevel, kungfuBonus } = require("../combat/skill-stats.cjs");
 const combatPower = require("./combat-power.cjs");
@@ -503,7 +508,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     passive.crit += gear.crit || 0; passive.dodge += gear.dodge || 0; passive.mp += gear.mp || 0; passive.pp += gear.sp || 0;
     const active = (id) => (r.combat.buffs[id]?.until || 0) > Date.now();
     // Trang bị tổ hợp (S1214, equip-sets.cjs): the five set effects raise the final stats by a percentage.
-    return itemBuffRules.modify(r, formation.apply(r, equipSets.apply(r, {
+    return capStats(itemBuffRules.modify(r, formation.apply(r, equipSets.apply(r, {
       hp: Math.floor(
         (1000 + (r.level - 1) * 40 + gear.hp + r.points[3] * 8 + passive.hp + meridianAdd[4] + systems[4]) *
           (active(58002) ? 1.25 : 1),
@@ -524,7 +529,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       ),
       crit: Math.floor((r.points[2] + passive.crit + meridianAdd[2] + systems[2])*(status(r,53025)?.8:1)*weak(r,'crit')),
       dodge: Math.floor((r.points[2] * 2 + passive.dodge + meridianAdd[3] + systems[3])*(status(r,53023)?.8:1)*(active(58002)?.75:1)*weak(r,'dodge')),
-    })));
+    }))));
   }
   // Lực chiến (combat power): a single rankable number from the same stats() the server computes,
   // weighted by a LOCAL formula (combat-power.cjs). Used by the ranking "Lực chiến" board so the client

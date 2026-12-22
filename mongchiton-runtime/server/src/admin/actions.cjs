@@ -35,6 +35,7 @@ const skills = require('../../data/skills.json');
 const mountModels = require('../../data/mount-models.json');
 const { itemDefinitions, presetTail, fits, bodyPosition } = require('../gameplay/inventory.cjs');
 const equipUpgrade = require('../gameplay/equip-upgrade.cjs');
+const { perfect } = require('../gameplay/equip-forge.cjs');
 const { makeVip, maxMeridian, growMount, MOUNT_PRESETS, learnable, grantable, SKILL_GROUPS, VIP_GEAR } = require('./vip.cjs');
 
 const MONEY_MAX = 1e12;
@@ -367,8 +368,10 @@ function addItem(r, b, { grant }) {
       if (slot === null) throw new AdminError('Túi đầy, không còn chỗ cho trang bị đang mặc.');
       old.slot = slot;
     }
-    r.inventory.slots.push({ slot: d.position, id: d.id, count: 1, ...presetTail(d) });
-    return `Đã mặc ${d.name}${old ? `; ${itemName(old.id)} chuyển vào túi` : ''}.`;
+    const piece = { slot: d.position, id: d.id, count: 1, ...presetTail(d) };
+    if (b.orange === true) perfect(piece);
+    r.inventory.slots.push(piece);
+    return `Đã mặc ${d.name}${b.orange === true ? ' (cam, 10 sao)' : ''}${old ? `; ${itemName(old.id)} chuyển vào túi` : ''}.`;
   }
   const count = int(b.count ?? 1, 1, MAX_COUNT, 'Số lượng');
   if (!grant(r, d.id, count)) throw new AdminError('Túi đồ không đủ chỗ.');
@@ -431,6 +434,15 @@ function charGear(r, b) {
     for (const it of worn) toBag(r, it);
     return `Đã cởi ${worn.length} trang bị vào túi.`;
   }
+  // { orange: true } alone upgrades what is worn; with a set it wears the set and upgrades its pieces.
+  const orange = b.orange === true;
+  if (orange && b.set === undefined) {
+    const worn = inv.slots.filter(it => it.slot < CHAR_SLOTS);
+    if (!worn.length) throw new AdminError('Nhân vật chưa mặc trang bị nào.');
+    const names = worn.filter(it => { const was = JSON.stringify(it); return perfect(it) && JSON.stringify(it) !== was; });
+    if (!names.length) throw new AdminError('Trang bị đang mặc đã là cam, đủ 10 sao.');
+    return `Đã nâng ${names.length} trang bị đang mặc thành cam, 10 sao.`;
+  }
   const set = gearSets.get(b.set === undefined ? 'vip' : String(b.set));
   if (!set) throw new AdminError('Không có bộ trang bị này.');
   const rows = set.forRole ? set.forRole(r) : set.rows;
@@ -445,8 +457,13 @@ function charGear(r, b) {
     inv.slots.push({ slot: g.position, id: g.id, count: 1, ...presetTail(g) });
     worn++;
   }
-  if (!worn) throw new AdminError(`Nhân vật đã mặc đủ bộ ${set.name}.`);
-  return `Đã mặc ${worn} trang bị bộ ${set.name}${moved ? `; ${moved} món cũ chuyển vào túi` : ''}.`;
+  let raised = 0;
+  if (orange) for (const g of rows) {
+    const it = inv.slots.find(v => v.slot === g.position), was = JSON.stringify(it);
+    if (perfect(it) && JSON.stringify(it) !== was) raised++;
+  }
+  if (!worn && !raised) throw new AdminError(`Nhân vật đã mặc đủ bộ ${set.name}${orange ? ' cam, 10 sao' : ''}.`);
+  return `Đã mặc ${worn} trang bị bộ ${set.name}${orange ? `, ${raised} món thành cam 10 sao` : ''}${moved ? `; ${moved} món cũ chuyển vào túi` : ''}.`;
 }
 
 // Mount gear: one piece straight from the catalog, or the whole Chí Tôn mount set.
