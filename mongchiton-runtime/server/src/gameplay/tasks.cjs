@@ -107,7 +107,7 @@ function loadCatalog(layer=require('./volamcm-layer.cjs').read('tasks.json')){
 function midnight(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
 // onComplete(ws, definition) runs after a hand-in is recorded: the side quests whose reward is a
 // system rather than an item (508 Ám khí, 509 Cung, 510 Đan điền, all rewards:[]) are paid there.
-module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inventory,definitions,transfer=null,now=Date.now,random=Math.random}){
+module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inventory,definitions,transfer=null,extraRows=()=>[],now=Date.now,random=Math.random}){
  const defs=validate(definitions||loadCatalog());
  const byId=new Map(defs.map(d=>[d.id,d]));
  const notice=(ws,text)=>send(ws,112,w=>w.u8(1).str(text));
@@ -146,7 +146,7 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
     else if(d.acceptNpc.id===npc.id||d.endNpc.id===npc.id)rows.push([d,1]);
    }else if(d.acceptNpc.id===npc.id&&available(r,d))rows.push([d,0]);
   }
-  return rows.slice(0,255);
+  return [...rows,...extraRows(r,npc.id)].slice(0,255);
  }
  function complete(ws,d,npc){
   const r=ws.role,s=init(r);

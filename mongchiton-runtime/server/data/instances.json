@@ -37,7 +37,7 @@
       },
       "des": "Vượt 20 tầng Doanh Trại (Bát Bách Lý Liên Doanh). Hạ hết quái trên mỗi tầng để mở cổng sang tầng sau." },
     { "id": 114, "name": "Mê Cung", "floors": [20033, 20177, 20178, 20179, 20180, 20181, 20182, 20183, 20184, 20185, 20186, 20187, 20188, 20189, 20190, 20191],
-      "next": { "x": 40, "y": 26 }, "levelMin": 40, "daily": 1, "lifeMinutes": 60, "reward": { "exp": 20000, "copper": 5000 }, "monsters": "reference-pack",
+      "next": { "x": 40, "y": 26 }, "levelMin": 40, "daily": 1, "lifeMinutes": 60, "reward": { "exp": 20000, "copper": 5000 }, "bonus": { "npc": 1740, "exp": 30000 }, "monsters": "reference-pack",
       "floorMonsters": {
         "20033": { "source": "local-borrowed", "from": 20190, "rule": "nearest-floor" },
         "20177": { "source": "local-borrowed", "from": 20190, "rule": "nearest-floor" },

@@ -461,7 +461,7 @@ const walkGuard = speedGuard || process.env.WALK_GUARD === "1"
   : require("./movement/walk-guard.cjs").createTerrainGuard({ collision, send });
 // Dead-actor packet policy: while a player is dead, gameplay mutations are rejected. docs/PROTOCOL-DEAD-ACTOR.md.
 const deadPolicy = require("./gameplay/dead-policy.cjs")({ send });
-const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole, landHits: process.env.HIT_LANDING !== "0" });
+const gameplay = require("./gameplay/gameplay.cjs")({ send, clients, save, world, collision, scenes, roles:()=>db.roles, bugReports: path.join(path.dirname(store), "bug-reports.jsonl"), trainingDummy: process.env.TRAINING_DUMMY === "1", transfer: transferScene, landing: landingPoint, createRole, landHits: process.env.HIT_LANDING !== "0" });
 // Walkable tile nearest the scene's first NPC (or its centre): where transfers and town revives land.
 function landingPoint(sceneId,origin) {
   const dest=scenes.get(sceneId),map=collision.maps.get(sceneId);
@@ -747,7 +747,7 @@ wss.on("connection", (ws) => {
           // Systems read out of the original client; each answers the panel's "request" op.
           for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
             gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
-            gameplay.arena, gameplay.huashan, gameplay.formation, gameplay.bagLock]) m.login(ws);
+            gameplay.arena, gameplay.huashan, gameplay.formation, gameplay.bagLock, gameplay.cisha]) m.login(ws);
           gameplay.pvp.login(ws);
           gameplay.flying.login(ws);                     // Hiệu ứng bay (S 0xc9f); pushes only if the role owns any
           // Newer-build 29ee050459b0 ADD-SAFE panels; each pushes only if the role uses it (dormant for the mirror).
@@ -758,6 +758,7 @@ wss.on("connection", (ws) => {
           // Once per socket, not per scene: enter() clears ws.ready on every transfer, so C2 comes again.
           if (!ws.loginDone) {
             ws.loginDone = true;
+            gameplay.clientPrefs.login(ws);              // saved settings, tutorial steps
             gameplay.achievements.login(ws);             // silent catch-up of already-met achievements
             gameplay.feast.login(ws);                    // unclaimed red-packet reminder
           }

@@ -59,7 +59,7 @@ test('single skills can be picked, bad picks are refused and Nuôi tối đa kee
   assert.deepEqual(m.skills, [54013, 55004]);
   run('mount-max', r, { mountId: m.id });
   assert.deepEqual(m.skills, [54013, 55004]);
-  for (const [skills, why] of [[[54013, 54013], /trùng/], [[54020], /chưa có tác dụng/], [[1], /#1/], [['x'], /./], [Array.from({ length: 10 }, (_, i) => 54001 + i), /tối đa 9/], [undefined, /tối đa/]])
+  for (const [skills, why] of [[[54013, 54013], /trùng/], [[54099], /chưa có tác dụng/], [[1], /#1/], [['x'], /./], [Array.from({ length: 10 }, (_, i) => 54001 + i), /tối đa 9/], [undefined, /tối đa/]])
     assert.throws(() => run('mount-skills', r, { mountId: m.id, skills }), why);
   assert.throws(() => run('mount-skills', r, { mountId: m.id, preset: 'constructor' }), /không hợp lệ/);
   assert.throws(() => run('mount-skills', r, { mountId: 99, preset: 'ride' }), /Không tìm thấy/);

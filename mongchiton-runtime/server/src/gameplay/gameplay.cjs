@@ -19,7 +19,7 @@ const byId = new Map(definitions.map((d) => [d.id, d]));
 const CHUONG = new Set(require("./gl18.cjs").rows.map((v) => v.skill).filter(Boolean));
 const chuongMp = (id, level) =>
   CHUONG.has(id) ? Math.round(10 + ((byId.get(id)?.depValue || 0) * (level || 0)) / 10) : null;
-module.exports = function gameplay({ send, clients, save, world, collision, roles = () => [...clients].map(p=>p.role).filter(Boolean), scenes = new Map(), transfer, landing = () => null, trainingDummy = !scenes.size, createRole = null, landHits = false }) {
+module.exports = function gameplay({ send, clients, save, world, collision, roles = () => [...clients].map(p=>p.role).filter(Boolean), scenes = new Map(), transfer, landing = () => null, trainingDummy = !scenes.size, createRole = null, bugReports = null, landHits = false }) {
   const dummies = new Map();
   // Monsters are kept per world place: the scene ID, or a private dungeon copy (instances.cjs).
   const where = ws => ws.place?.scene === ws.role.scene ? ws.place.key : ws.role.scene;
@@ -53,6 +53,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   }, onChange: entity => {
     if(entity.peer){const ws=entity.peer;ws.role.combat.hp=Math.min(currentHp(ws.role),stats(ws.role).hp);mana(ws);jump.pp(ws);sheet(ws);self(ws);send(ws,614,w=>w.u16(movementSpeed(ws)));jump.state(ws);save();}
   } });
+  const mountDebuffs = require("./mount-debuffs.cjs");
   const { SkillRuntime } = require("../combat/skill-runtime.cjs");
   const runtime = new SkillRuntime({ effects, definitions: byId, knock: (caster,target,distance) => {
     const dx=Math.sign(target.x-caster.x),dy=Math.sign(target.y-caster.y);
@@ -71,7 +72,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const formation = require("./formation.cjs")({send,save,clients,team:ws=>social.team(ws),teams:()=>social.teams(),
     spouse:r=>r.wedding?.spouse||0,mana:ws=>mana(ws),maxMana:r=>stats(r).mp,
     changed:ws=>{ws.role.combat.hp=Math.min(currentHp(ws.role),stats(ws.role).hp);sheet(ws);self(ws);resources(ws);send(ws,614,w=>w.u16(movementSpeed(ws)));}});
-  function movementSpeed(ws) {const api=require('./mounts.cjs');return Math.floor((150+api.bonuses(ws.role)[8]+(ws.role.inventory?inventory.bonuses(ws.role).moveSpeed+lianti.extra(ws.role).moveSpeed:0))*(1+formation.extra(ws.role).movePct/100)*(status(ws.role,53021)||status(ws.role,5001)?.7:1));}
+  function movementSpeed(ws) {const api=require('./mounts.cjs');return Math.floor((150+api.bonuses(ws.role)[8]+(ws.role.inventory?inventory.bonuses(ws.role).moveSpeed+lianti.extra(ws.role).moveSpeed:0))*(1+formation.extra(ws.role).movePct/100)*(status(ws.role,53021)||status(ws.role,5001)||status(ws.role,54021)?.7:1));}
+  // What the fighting mount's debuffs leave of a stat (1 without one), for a player role or a monster entity.
+  const weak = (r,stat) => mountDebuffs.kept(id=>status(r,id),stat);
+  const weakened = (entity,stat) => mountDebuffs.kept(id=>effects.has(entity,id),stat);
   const online = id => id ? [...clients].find(p => p.ready && p.role?.id === id) : undefined;
   const monsterAI=require('./monster-ai.cjs')({world,collision,effects,send,
     alive:ws=>currentHp(ws.role)>0,
@@ -84,7 +88,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         return;
       }
       if(woken(ws.entity))return;
-      const damage=Math.max(1,Math.floor((12+(d.level||1)*3-own.def*.2)*Math.max(0,1-paint.reducePct/100)));
+      const damage=Math.max(1,Math.floor((12+(d.level||1)*3-own.def*.2)*weakened(d.entity,'atk')*Math.max(0,1-paint.reducePct/100)));
       if(deflect(ws,damage,d))return;
       meditation.stop(ws);
       const before=currentHp(ws.role),hp=Math.max(0,before-damage);
@@ -194,6 +198,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     duelOpp:(ws,id)=>duel.isOpp(ws,id),duelMatch:(ws,peer)=>duel.inMatch(ws,peer),onDuelDeath:peer=>duel.onDeath(peer),
     arenaMatch:(ws,peer)=>arena.inArena(ws)&&arena.inArena(peer),arenaSide:(ws,peer)=>arena.versus(ws,peer),
     roll:(ws,peer)=>hitRoll({crit:stats(ws.role).crit,level:ws.role.level,dodge:stats(peer.role).dodge,foeLevel:peer.role.level,blind:effects.has(ws.entity,58006)}),
+    marked:(a,v)=>cisha.marked(a,v),fallen:(ws,peer,kind)=>cisha.killed(ws,peer,kind),
     woken:peer=>woken(peer.entity),paint:r=>guardPct(r),deflect:(peer,damage)=>deflect(peer,damage),struck:peer=>meditation.stop(peer),
     died:(ws,killer,mode=0)=>{fallen(ws,killer,mode);
       const by=[...clients].find(p=>p.ready&&p.role?.id===killer.id);if(by&&!arena.kill(by,ws))huashan.kill(by,ws);},refresh:ws=>{self(ws);resources(ws);sheet(ws);}});
@@ -225,7 +230,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     self,
     sheet,
     // Items that open a panel or grant a weapon, tried before the generic buff rules.
-    useMount:(ws,item)=>mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item)||formation.use(ws,item)||synthesis.use(ws,item),
+    useMount:(ws,item)=>mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item)||formation.use(ws,item)||synthesis.use(ws,item)||equipForge.use(ws,item),
     // A bow / Động Tiêu (kind 2, position 19) activated from the bag arrives as C261 equip.
     useWeapon:(ws,item)=>weapon.use(ws,item),
     // Skill books (bí kíp): the skill window's "học" button uses the book from the bag (C260; main.js
@@ -251,12 +256,15 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       if(ws.entity)for(const peer of world.observers(ws.entity))send(peer,116,w=>{w.u32(ws.role.id);require("./appearance.cjs").write(w,ws.role)});
     },
   });
+  // Debuffs of the fighting mount (54017-54027), after each blow of its owner.
+  const mountDebuff = mountDebuffs({effects,stats,random:()=>runtime.random(),knock:(r,target)=>runtime.knock(r,target,1),
+    drain:(peer,what,share)=>{const r=peer.role,max=stats(r)[what],have=what==='mp'?mana(peer):jump.pp(peer);r.combat[what]=Math.max(0,have-Math.ceil(max*share));resources(peer);self(peer);jump.state(peer);}});
   const mounts = require("./mounts.cjs")({send,save,world,speed:movementSpeed,
     inventory,combat:require("./mount-combat.cjs")({send,world,stats,
       targets:ws=>dummies.get(where(ws))?.values()||[],
       canAct:ws=>ws.ready&&!jump.flying(ws)&&!effects.blocked(ws.entity)&&currentHp(ws.role)>0,
       heal:(ws,id,n)=>{if(id===55001){if(!inventory.grant(ws.role,900025,1)){notice(ws,'Túi đầy, không thể nhận sữa ngựa.');return;}inventory.snapshot(ws);}else if(id===55006)ws.role.combat.mp=Math.min(stats(ws.role).mp,mana(ws)+n);else if(id===55007)ws.role.combat.pp=Math.min(stats(ws.role).pp,jump.pp(ws)+n);else ws.role.combat.hp=Math.min(stats(ws.role).hp,currentHp(ws.role)+n);resources(ws);self(ws);save();},
-      hurt:(ws,d,id,n)=>{monsterAI.engage(d,ws);if(woken(d.entity))return;n=Math.min(combo.damage(ws,d,n),d.hp);d.hp-=n;broadcast(d,109,w=>writeAttack(w,{attacker:ws.role.id,target:d.id,skill:id,dmg:n,hp:d.hp}));broadcast(d,110,w=>w.u32(d.id).i32(d.hp).i32(d.maxHp));if(d.hp===0)killed(d,ws.role.id);save();}
+      hurt:(ws,d,id,n)=>{monsterAI.engage(d,ws);if(woken(d.entity))return;n=Math.min(Math.floor(combo.damage(ws,d,n)*(2-weakened(d.entity,'def'))),d.hp);d.hp-=n;broadcast(d,109,w=>writeAttack(w,{attacker:ws.role.id,target:d.id,skill:id,dmg:n,hp:d.hp}));broadcast(d,110,w=>w.u32(d.id).i32(d.hp).i32(d.maxHp));if(d.hp===0)killed(d,ws.role.id);else mountDebuff.land(ws,d);save();}
     }),
     wildDefinitions:(()=>{const fs=require('fs'),p=require('path').join(__dirname,'../../data/wild-mounts.json'),local=fs.existsSync(p)?JSON.parse(fs.readFileSync(p)):[];const grid=collision?.maps?.get(20030);const horses=require('./monsters.cjs').allSpawns(20030,grid).filter(row=>require('./wild-horses.cjs').horseId(20030,row.cfgId)).map(row=>({entityId:row.id,scene:20030,cfgId:row.cfgId,horseId:require('./wild-horses.cjs').horseId(20030,row.cfgId),model:row.model,x:row.x,y:row.y}));return [...local,...horses];})(),
     // Thú trợ chiến 54010-54012: gives HP / nội lực / thể lực back to a living owner who lacks some.
@@ -269,7 +277,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     onChange:ws=>{sheet(ws);self(ws);resources(ws);jump.state(ws);send(ws,614,w=>w.u16(movementSpeed(ws)));if(ws.entity)for(const peer of world.observers(ws.entity)){send(peer,116,w=>{w.u32(ws.role.id);require("./appearance.cjs").write(w,ws.role)});}}
   });
   // Side quests whose reward is a system: 508 Ám khí, 509 Cung (weapon.cjs), 510 Đan điền (dantian.cjs).
-  const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,transfer:(ws,scene)=>transfer?.(ws,scene),onChange:ws=>{sheet(ws);self(ws);},
+  const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,extraRows:(r,npc)=>cisha.menu(r,npc),transfer:(ws,scene)=>transfer?.(ws,scene),onChange:ws=>{sheet(ws);self(ws);},
     onComplete:(ws,d)=>{weapon.questDone(ws,d.id);dantian.questDone(ws,d.id);}});
   const drops = require("./drops.cjs")({send,world,save,collision,notice,members:ws=>social.members(ws),grant:(r,id,n)=>inventory.grant(r,id,n),changed:ws=>{self(ws);inventory.snapshot(ws);},questDrops:[...require("../data/publisher.cjs").questDrops,...require("./lianti.cjs").foodDrops]});
   // Systems read out of the original client; each one's protocol and provenance is in docs/PROTOCOL-*.md.
@@ -391,6 +399,13 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const equipUpgrade = require("./equip-upgrade.cjs")({send,save,inventory,self,sheet,resources});
   // Ghép (Lôi Đại Thiết and the gem panel): docs/PROTOCOL-GHEP.md.
   const synthesis = require("./synthesis.cjs")({send,save,inventory,onQi:ws=>meridian.qi(ws),changed:ws=>{inventory.snapshot(ws);self(ws);}});
+  // Tái tạo, số dòng, trị số, trang bị cam, đục lỗ, Thẻ Thuộc Tính, sửa đồ: docs/PROTOCOL-REN-TRANG-BI.md.
+  const equipForge = require("./equip-forge.cjs")({send,save,inventory,changed:ws=>{inventory.snapshot(ws);inventory.body(ws);self(ws);sheet(ws);resources(ws);}});
+  // Hộp khóa (7004, 9180, 9221, 9222), settings / tutorial / bug reports, and Thích Khách with Tiền Trang Ngầm.
+  const lockBoxes = require("./lock-boxes.cjs")({send,save,inventory,defs:require("./inventory.cjs").itemDefinitions});
+  const clientPrefs = require("./client-prefs.cjs")({send,save,reports:bugReports});
+  const cisha = require("./cisha.cjs")({send,save,clients,roles,scenes,inventory,power,setTarget:(r,id,ms)=>pvp.setCisha(r,id,ms),
+    refresh:ws=>{inventory.snapshot(ws);inventory.wallet(ws);self(ws);}});
   // Khóa rương: C 2240-2244, docs/PROTOCOL-KHOA-RUONG.md.
   const bagLock = require("./bag-lock.cjs")({send,save});
   // Trang bị tổ hợp: S1214 counts for the character panel's combination list; stats() applies the effects.
@@ -494,16 +509,16 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         (50 + (r.level - 1) * 5 + gear.atk + r.points[0] * 2 + passive.atk + meridianAdd[0] + systems[0]) *
           (1 + (paint.attackPct + bk.atkScale) / 100) *
           (active(52008) ? 1+Math.min(1,skillLevel(r,52008)*.01) : 1) *
-          (active(58001) ? 1.5 : 1),
+          (active(58001) ? 1.5 : 1) * weak(r,'atk'),
       ),
       def: Math.floor(
         (10 + (r.level - 1) * 2 + gear.def + r.points[1] * 2 + passive.def + meridianAdd[1] + systems[1]) *
           (active(52009) ? 1+Math.min(1,skillLevel(r,52009)*.01) : 1) *
           (1 - (status(r,57002) ? (r.combat.effects[57002].stacks || 1) * .1 : 0)) *   // Xuyên Thích Tiễn: 10% a hit, three at most
-          (active(58001) ? 0.75 : 1),
+          (active(58001) ? 0.75 : 1) * weak(r,'def'),
       ),
-      crit: Math.floor((r.points[2] + passive.crit + meridianAdd[2] + systems[2])*(status(r,53025)?.8:1)),
-      dodge: Math.floor((r.points[2] * 2 + passive.dodge + meridianAdd[3] + systems[3])*(status(r,53023)?.8:1)*(active(58002)?.75:1)),
+      crit: Math.floor((r.points[2] + passive.crit + meridianAdd[2] + systems[2])*(status(r,53025)?.8:1)*weak(r,'crit')),
+      dodge: Math.floor((r.points[2] * 2 + passive.dodge + meridianAdd[3] + systems[3])*(status(r,53023)?.8:1)*(active(58002)?.75:1)*weak(r,'dodge')),
     })));
   }
   // Lực chiến (combat power): a single rankable number from the same stats() the server computes,
@@ -841,11 +856,9 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     send(ws, 112, (w) => w.u8(1).str(text));
   }
   // Panels whose packets this server has no backend for (found by clicking every NPC row): the client
-  // opens them and waits, so a click did nothing at all. Answer with a notice instead. 1948/1950 Tiền Trang
-  // Ngầm (Lục Tiểu Phụng; needs the Thích Khách system), 658 Mê Cung EXP.
-  // Of the twitchgift packets only the lock-box ones (1109, 1111, 1115, 1119) have no backend.
-  // The rest: panels opened by a request with no backend here.
-  const UNOPENED = new Set([1948, 1950, 658, 1109, 1111, 1115, 1119, 1360, 1361]);
+  // opens them and waits, so a click did nothing at all. Answer with a notice instead. 1115 and 1119 answer
+  // the gift-pack and choice windows (S1307 / S1313), which this server never opens.
+  const UNOPENED = new Set([1115, 1119]);
   const unopenedAt = new WeakMap();
   function handle(ws, id, b) {
     const r = ws.role;
@@ -872,6 +885,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (guild.handle(ws,id,b)) return true;
     if (social.handle(ws,id,b)) { if (id === 431 && ws.ready) formation.near(ws); return true; }   // S2292 follows the team list
     if (chat.handle(ws,id,b)) return true;
+    if (clientPrefs.handle(ws,id,b) || cisha.handle(ws,id,b)) return true;
     if (pvp.handle(ws,id,b)) return true;
     if (meditation.handle(ws,id,b)) return true;
     if ([3,10061,10051,819,200,6,351].includes(id)) meditation.stop(ws);
@@ -889,8 +903,8 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (lianti.handle(ws, id, b)) return true;
     if (dugu.handle(ws, id, b) || dck.handle(ws, id, b) || gl18.handle(ws, id, b)) return true;
     if (weapon.handle(ws, id, b)) return true;
-    // C700 is shared: synthesis answers ops 5, 8, 16 and 18 only.
-    if (synthesis.handle(ws, id, b) || formation.handle(ws, id, b)) return true;
+    // C700 is shared: equipForge answers ops 2, 12 and 13, synthesis 5, 8, 16 and 18.
+    if (equipForge.handle(ws, id, b) || synthesis.handle(ws, id, b) || formation.handle(ws, id, b)) return true;
     if (tuteng.handle(ws, id, b)) return true;
     if (equipUpgrade.handle(ws, id, b)) return true;
     if (prestige.handle(ws, id, b)) return true;
@@ -904,7 +918,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (depot.handle(ws, id, b)) return true;
     if (rename.handle(ws, id, b)) return true;
     if (shouji.handle(ws, id, b)) return true;
-    if (twitchgift.handle(ws, id, b)) return true;
+    if (lockBoxes.handle(ws, id, b) || twitchgift.handle(ws, id, b)) return true;
     if (drops.handle(ws, id, b)) return true;
     if (economy.handle(ws, id, b)) return true;
     if (flying.handle(ws, id, b)) return true;
@@ -1102,9 +1116,10 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         if(drains&&alive){r.combat.hp=Math.min(stats(r).hp,currentHp(r)+drainAmount(r,d.player.role,removed));self(ws);}
         if(currentHp(d.player.role)>0&&removed){if(runtime.onHit(r,d.entity,def))pvp.hit(ws,d.player,damage,skill);
           const proc=acupoint({caster:r,target:d.entity,skill:procDef,definitions:byId});
-          if(proc&&currentHp(d.player.role)>0){effects.apply(d.entity,proc);broadcast(d,216,w=>w.u32(d.id).i32(53010));}}
+          if(proc&&currentHp(d.player.role)>0){effects.apply(d.entity,proc);broadcast(d,216,w=>w.u32(d.id).i32(53010));}
+          if(currentHp(d.player.role)>0)mountDebuff.land(ws,d);}
         save();return;}
-      damage = combo.damage(ws,d,damage);
+      damage = Math.floor(combo.damage(ws,d,damage)*(2-weakened(d.entity,'def')));   // a monster has no defence to cut: it takes more
       monsterAI.engage(d,ws);
       if(woken(d.entity))return;
       hurt=true;
@@ -1134,6 +1149,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         }
       }
       if (d.hp === 0) killed(d,r.id);
+      else mountDebuff.land(ws,d);
       save();
       }catch(e){console.error('[combat] landing failed',e);}};
       victims.forEach((d,i)=>schedule(()=>land(d),landing[i]));
@@ -1158,6 +1174,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if(actors)monsterAI.tick(where(ws),actors);
     social.tick(ws);
     formation.tick(ws);
+    cisha.tick(ws);
     combo.tick(ws);
     welfare.tick(ws);                             // quà online: accrue online time, auto-grant tiers
     achievements.tick(ws);                        // Thành tựu: accrue online time, detect new completions
@@ -1211,7 +1228,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     runtime, movementSpeed, jump,
     drops,
     unlocks, rename,
-    equipUpgrade, synthesis, formation, bagLock,
+    equipUpgrade, equipForge, synthesis, formation, bagLock, lockBoxes, clientPrefs, cisha,
     equipSets,
     biguan, voice, chat,
     welfare,

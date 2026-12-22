@@ -55,6 +55,8 @@ const SIZES = {
 // opt / gem attribute type -> the stat key this server adds in combat. The codes are the client's
 // (chunk-QG56HPWB constants, printed by chunk-JDZN5XQZ `rt` / `pt`): 5 is attack speed, HP is 7.
 const TYPE_STAT = { 1: "atk", 2: "def", 3: "crit", 4: "dodge", 5: "attackSpeed", 7: "hp", 8: "mp", 9: "pp" };
+// The legendary attribute of orange equipment has its own codes (chunk-JDZN5XQZ `mt`).
+const ORANGE_STAT = { 1: "atk", 2: "def", 5: "hp", 6: "pp", 7: "mp" };
 // The same codes -> column of a definition's optMax (S240 order: atk, def, crit, dodge, hp, mp, sp).
 const TYPE_MAX_INDEX = { 1: 0, 2: 1, 3: 2, 4: 3, 7: 4, 8: 5, 9: 6 };
 
@@ -134,6 +136,7 @@ function bonuses(role) {
     if (inn > 0) { const g = innateBonus(d, inn); for (const k of Object.keys(g)) out[k] += g[k]; }
     const asc = Math.min(it.ascend || 0, cfg.ascend.maxLevel);
     if (asc > 0) { const g = ascendBonus(asc); out.atk += g.atk; out.def += g.def; out.hp += g.hp; }
+    if (it.orange && ORANGE_STAT[it.orange.type]) out[ORANGE_STAT[it.orange.type]] += Math.max(0, it.orange.val || 0);
   }
   return out;
 }
@@ -326,7 +329,9 @@ module.exports = function createEquipUpgrade({
     if (!it || !wearable(it)) { notice(ws, "Hãy bỏ trang bị vào ô."); result(ws, OP_GEM_INLAY, 0, slot); return; }
     const info = cfg.gems.catalog[gemId];
     if (!info) { notice(ws, "Vật phẩm này không phải đá quý khảm được."); result(ws, OP_GEM_INLAY, 0, slot); return; }
-    if ((it.gems?.length || 0) >= cfg.gems.maxSockets) { notice(ws, `Trang bị đã khảm đủ ${cfg.gems.maxSockets} ô.`); result(ws, OP_GEM_INLAY, 0, slot); return; }
+    // Orange equipment holds six gems; Thần Long Phù and Hổ Dực only as many as they have drilled holes.
+    const forge = require("./equip-forge.cjs"), sockets = forge.drills(it) ? forge.holesOf(it) : cfg.gems.maxSockets + (it.orange ? 1 : 0);
+    if ((it.gems?.length || 0) >= sockets) { notice(ws, forge.drills(it) && sockets < forge.cfg.holes.max ? "Chưa có lỗ trống, hãy đục thêm lỗ." : `Trang bị đã khảm đủ ${sockets} ô.`); result(ws, OP_GEM_INLAY, 0, slot); return; }
     if (!spend(r, gemId, 1)) { notice(ws, "Không có đá quý này trong túi."); result(ws, OP_GEM_INLAY, 0, slot); return; }
     void gemSlot; // the bag slot the gem was dragged from; spend() takes from any stack of that gem.
     it.gems ||= [];
@@ -342,6 +347,8 @@ module.exports = function createEquipUpgrade({
     if (!it || !wearable(it) || !Array.isArray(it.gems) || socket < 0 || socket >= it.gems.length) { result(ws, OP_GEM_INLAY, 0, slot); return; }
     // Removal returns the gem to the bag (LOCAL; the panel text says it costs nothing), so it needs room.
     if (inventory?.grant && !inventory.grant(r, it.gems[socket].id, 1)) { notice(ws, "Túi đồ đã đầy."); result(ws, OP_GEM_INLAY, 0, slot); return; }
+    const forge = require("./equip-forge.cjs");
+    if (forge.drills(it)) it.holes = forge.holesOf(it); // an old save has gems but no holes yet: keep the socket
     it.gems.splice(socket, 1); // an empty list stays: a record without one would get its preset gems back in a trade
     save();
     refresh(ws);

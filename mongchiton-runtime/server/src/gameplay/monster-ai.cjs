@@ -1,11 +1,11 @@
 // Server owns movement; S105 drives the original walk animation on each client.
 const directions=[[-1,0],[0,-1],[1,0],[0,1],[-1,-1],[1,-1],[1,1],[-1,1]];
-const WALK_SLOW=[53021,5001],HIT_SLOW=[53019,5002];
+const WALK_SLOW=[53021,5001,54021],HIT_SLOW=[53019,5002,54022];
 const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 module.exports=({world,collision,effects,send,alive,hurt,random=Math.random})=>{
  const last=new Map();
  // The slows of players (movementSpeed, timing.attackSpeed) hold for monsters too: 53021 / ám khí 5001 walk
- // at 0.7 speed, 53019 / ám khí 5002 strike 1.3 times slower.
+ // at 0.7 speed, 53019 / ám khí 5002 strike 1.3 times slower (mount skills 54021 and 54022 likewise).
  const pace=(d,ids)=>ids.some(id=>effects.has?.(d.entity,id))?(ids===WALK_SLOW?1/.7:1.3):1;
  function step(d,goal){
   const options=directions.map(([dx,dy])=>({x:d.x+dx,y:d.y+dy})).filter(p=>collision.canStep(d.entity.scene,d.x,d.y,p.x,p.y));

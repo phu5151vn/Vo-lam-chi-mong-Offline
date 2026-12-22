@@ -138,5 +138,22 @@
       "base": 5,
       "perGrade": 0.5
     }
+  },
+  "fightDebuffs": {
+    "_comment": "LOCAL numbers of 54017-54027 (gameplay/mount-debuffs.cjs); the client only names the effects. chance + chancePerGrade x mount level per blow, then cooldownMs for that skill.",
+    "chance": 0.05, "chancePerGrade": 0.001, "cooldownMs": 8000, "durationMs": 5000,
+    "skills": {
+      "54017": { "effect": "atk", "cut": 0.2, "text": "Lực công giảm 20%." },
+      "54018": { "effect": "def", "cut": 0.2, "text": "Lực phòng giảm 20%." },
+      "54019": { "effect": "crit", "cut": 0.3, "text": "Bạo kích giảm 30%." },
+      "54020": { "effect": "dodge", "cut": 0.3, "text": "Né tránh giảm 30%." },
+      "54021": { "effect": "walk", "text": "Tốc độ di chuyển giảm 30%." },
+      "54022": { "effect": "haste", "text": "Tốc độ tấn công giảm." },
+      "54023": { "effect": "poison", "share": 0.15, "text": "Trúng độc, mất sinh lực mỗi giây." },
+      "54024": { "effect": "mp", "share": 0.1 },
+      "54025": { "effect": "pp", "share": 0.1 },
+      "54026": { "effect": "stun", "durationMs": 1500, "cooldownMs": 20000, "text": "Bị định thân." },
+      "54027": { "effect": "knock", "tiles": 2 }
+    }
   }
 }

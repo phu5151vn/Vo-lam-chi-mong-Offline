@@ -107,7 +107,10 @@ const defById=new Map(defs.map(d=>[d.id,d]));
 // overrides applied), which keeps the login packet order protocol.test.cjs pins.
 const loginDefs=defs.filter(d=>taken.has(d.id));
 // An instance's colour byte (S241 record): its own quality, else the one the client tables give the item.
-const qualityOf=it=>it.quality??itemAssets.quality(it.id);
+// Equipment takes its colour from its additional attributes ("càng nhiều dòng thì phẩm chất màu càng cao"), never below
+// its catalog colour; five lines are purple (4), a legendary attribute is orange (5). LOCAL: the steps in between.
+const LINE_COLOURS=[0,2,2,3,3,4];
+const qualityOf=it=>it.quality??(it.orange?5:Math.max(itemAssets.quality(it.id)||0,it.opts?.length&&defById.get(it.id)?.kind===2?LINE_COLOURS[Math.min(5,it.opts.length)]:0));
 // Preset forge state carried by a catalog definition (task-items.json): a shop-bought/granted weapon
 // arrives already starred/opted/innate. Reuses the existing instance stars/opts/innate fields.
 function presetTail(d){
@@ -134,7 +137,9 @@ const bodyPosition=p=>Number.isInteger(p)&&p>=1&&p<=19;
 // the one place stars/opts/gems/innate/ascend reach the wire so the equip-upgrade systems show up
 // (gameplay/equip-upgrade.cjs, docs/PROTOCOL-REN-TRANG-BI.md). cvType/cvVal still carry Đồ Đằng.
 // Record flags byte: 1 bound, 2 carries the amulet / Xá Lợi block that writeInstanceTail appends.
-const recordFlags=it=>1|(require('./amulet.cjs').record(it)?2:0);
+// 8 carries the legendary attribute, 32 the drilled holes (equip-forge.cjs).
+const forge=()=>require('./equip-forge.cjs');
+const recordFlags=it=>1|(require('./amulet.cjs').record(it)?2:0)|(it.orange?8:0)|(forge().drills(it)?32:0);
 function writeInstanceTail(w,it){
   w.i32(it.dur||0).u8(it.innate||0);
   const stars=Array.isArray(it.stars)?it.stars:[];w.u8(stars.length);for(const s of stars)w.u8((s||0)&0xff);
@@ -144,6 +149,8 @@ function writeInstanceTail(w,it){
   w.u8((it.cvType||0)&0x3f).u8(it.cvVal||0).u8(it.ascend||0);
   const amulet=require('./amulet.cjs').record(it);
   if(amulet){w.i32(amulet.skill).u8(amulet.level).u8(amulet.relics.length);for(const x of amulet.relics)w.i32(x.id).i32(x.skill).u8(Math.min(255,x.level));}
+  if(it.orange)w.u8(it.orange.type).i32(it.orange.val);
+  if(forge().drills(it))w.u8(forge().holesOf(it)).u8(forge().cfg.holes.max);
 }
 const localPrices=require('../../data/local-shop-items.json').prices||{};
 module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useDrug, useMount, useWeapon, transfer, resources, look, publisherShops }) {

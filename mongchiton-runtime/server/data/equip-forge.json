@@ -1,0 +1,20 @@
+{
+  "_comment": "Numbers of gameplay/equip-forge.cjs (docs/PROTOCOL-REN-TRANG-BI.md). Sourced from the client's texts: the materials, 'tối đa 6 dòng', the 100% rates of orange equipment and of the Thẻ Thuộc Tính, level 60 and full stars for orange equipment, five holes, one per stone. LOCAL: every rate, cost and value range below; a failure never destroys the piece (the client text says it may).",
+  "restar": { "op": 2, "material": 1002, "materialName": "Đá Tẩy Luyện", "count": 1, "copper": 10000, "rate": 5000, "luckyBoost": 500, "innateMin": 1, "innateMax": 10 },
+  "rows": { "op": 12, "material": 9109, "materialName": "Đá Huyền Tinh", "count": 1, "copper": 10000, "rate": 5000, "luckyBoost": 500, "maxRows": 6 },
+  "values": { "op": 13, "material": 9109, "materialName": "Đá Huyền Tinh", "count": 1, "copper": 10000, "rate": 10000, "luckyBoost": 0, "low": 0.3, "luckyLow": 0.06 },
+  "luckyItem": 1011,
+  "luckyMax": 10,
+  "card": { "op": 24, "item": 1228 },
+  "orange": {
+    "make": { "op": 27, "material": 9168, "materialName": "Đá Chế Tạo-Trang Bị" },
+    "reset": { "op": 28, "material": 9169, "materialName": "Đá Tinh Luyện-TT" },
+    "minLevel": 60,
+    "stars": 10,
+    "quality": 5,
+    "low": 0.5,
+    "perLevel": 0.02,
+    "types": { "1": 200, "2": 150, "5": 3000, "6": 50, "7": 500 }
+  },
+  "holes": { "op": 34, "max": 5, "stones": { "9231": [113601, 113701], "9606": [119201, 119401] }, "noTarget": [9604, 9742, 9743, 9781, 40187] }
+}

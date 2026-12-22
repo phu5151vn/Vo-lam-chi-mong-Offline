@@ -25,8 +25,8 @@ system is `chunk-BL6TMPPL.js`. Server modules: `server/src/gameplay/pvp.cjs`, `d
 | 801 `0x321` | C | `u8 choice` | 0 = revive here, 1 = return to town |
 | 814 `0x32e` | S | `u32 id` · `u8 left` | other player's revive countdown float (cosmetic; this server uses S111/S115) |
 | 815 `0x32f` | S | `u32 id` | other player's revive effect (cosmetic; not sent) |
-| 1947 `0x79b` | C | `i32 target` | **Avenge** (Báo thù): pursue a killer — `chunk-BL6TMPPL.js Ht.Avenge` |
-| 1945 `0x799` | C | `u8 op` | **Reward** claim: 0 cisha, 1 fuchou, 2 refresh avenge — `Ht.Reward` |
+| 1947 `0x79b` | C | `i32 target` | **Avenge**: takes a revenge prize by row when one waits (`cisha.cjs`), else pursues a killer — `chunk-BL6TMPPL.js Ht.Avenge` |
+| 1945 `0x799` | C | `u8 op` | **Reward**: 0 contract, 1 revenge prizes, 2 new prizes, 3 introduction → S1964 (`cisha.cjs`) |
 
 `enemy` (`Gx`) = `u32 id` · `str name` · `i32 hate` · `u16 level` · `u8 online`.
 Inbound sizes in `codec.cjs validate()`: 801→1, 1947→4, 1945→1 (800/802/803/804 are read by
@@ -74,14 +74,12 @@ follows (`duel`→3, `cisha`→1).
   (`pkEnemies[id] > 0`) may be pursued; the id goes into `role.pkPursue`, making them pkExempt.
   Killing a pursued enemy fires "BÁO THÙ THÀNH CÔNG! … (lần báo thù thứ N)", clears the pursue entry,
   bumps `role.pkAvenged`, and grants `pk-rules.json revengeReward` (LOCAL — the client's reward table
-  is on the cross-server Thích Khách backend). The C1945 Reward claim is accepted and swallowed, since
-  the reward is granted on the kill.
+  is on the cross-server Thích Khách backend). C1945 and the prizes are `cisha.cjs`.
 - **Ám sát targeting (cisha)** — `setCisha(role, targetId, ms)` assigns an assassination target
   (`role.cishaTarget = {id, until}`), making them pkExempt; a kill fires death-notice mode 1 and the
-  `cishaReward` (LOCAL). **Skipped:** the full Thích Khách Mật Lệnh contract flow — Order/Clue/Bank/
-  Exchange/State/Marks (`Ht` 0x798–0x79e, `Ut` 0x7aa–0x7af), scattered-silver currency and clue search
-  — is a cross-server task system that the client itself drops without a task/NPC backend
-  ("chưa có hệ nhiệm vụ (features/npc): bỏ qua nhiệm vụ Thích Khách"); this local server does not host it.
+  `cishaReward` (LOCAL). The contract itself (order, clues, Bạc lẻ, Tiền Trang Ngầm) is `cisha.cjs`,
+  [PROTOCOL-THICH-KHACH.md](PROTOCOL-THICH-KHACH.md). An assassin on a contract may also be struck by anyone who is not on
+  one (`exemptKind` `'mark'`), but area skills and auto-fight never pick such a player.
 - **Guild-flag buff** — on a `permitPvp === false` map the victim's active buff 80005 (always) or
   80002/80003 (attacker in a guild) opens PK, matching `ku`/`bu`. The buff ids are decoded; no item in
   this build's captured data grants them, so a buff is applied through the normal effect pipeline

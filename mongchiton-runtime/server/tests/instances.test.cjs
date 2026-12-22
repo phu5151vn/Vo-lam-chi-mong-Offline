@@ -95,6 +95,24 @@ test('NPC Truyền Tống offers the instance function and lists the catalog in 
  }finally{h.close();}
 });
 
+test('Mê Cung: the messenger on the last floor pays once per run, after the run is won',()=>{
+ const h=harness();
+ try{
+  const def=catalog.dungeons.find(d=>d.id===114),a=h.player('A');
+  h.game.handle(a,658,body());assert.match(h.last(a,112).b.toString(),/tầng cuối/);
+  h.enter(a,def);
+  const run=h.game.instances.runs.get(a.place.run);
+  for(let i=0;i<def.floors.length-1;i++){for(const d of h.actors(a))h.kill(a,d);h.settle();stepFloor(h,a,def);h.settle();}
+  assert.equal(a.role.scene,20191);
+  const n=scenes.get(20191).npcs.find(n=>n.id===1740),there=()=>{a.role.x=n.x;a.role.y=n.y+1;h.world.move(a.entity,n.x,n.y+1);};
+  there();h.game.handle(a,658,body());assert.match(h.last(a,112).b.toString(),/hạ hết quái/);
+  for(const d of h.actors(a))h.kill(a,d);h.settle();assert.equal(run.done,true);
+  const total=()=>JSON.stringify([a.role.level,a.role.exp]);
+  there();let was=total();h.game.handle(a,658,body());assert.notEqual(total(),was);
+  was=total();h.game.handle(a,658,body());assert.equal(total(),was);assert.match(h.last(a,112).b.toString(),/đã nhận/);
+ }finally{h.close();}
+});
+
 test('two solo players get isolated copies of the same dungeon scene',()=>{
  const h=harness();
  try{

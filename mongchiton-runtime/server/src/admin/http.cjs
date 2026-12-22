@@ -35,7 +35,7 @@ const skillById = new Map(skills.map(s => [s.id, s]));
 // Thú cưỡi / thú chiến skills with the client's own description (skilltip.json), minus the ones without effect here.
 const mountTips = new Map(require('../../../resolved-data/client-data/skilltip.json').skills.map(s => [s.i, s.d]));
 const mountSkillRows = require('../../data/mount-skills.json').filter(d => growth.skillKind(d.id))
-  .map(d => ({ id: d.id, name: d.name, kind: growth.skillKind(d.id), desc: (mountTips.get(d.id) || '').replace(/^\[[^\]]*\]\s*(Khi cưỡi, chủ nhân có thể |Khi chiến đấu giúp chủ nhân: )?/, '') }));
+  .map(d => ({ id: d.id, name: d.name, kind: growth.skillKind(d.id), desc: (mountTips.get(d.id) || '').replace(/^\[[^\]]*\]\s*(Khi cưỡi, chủ nhân có thể |Khi chiến đấu giúp chủ nhân: |Khi chiến đấu làm đối thủ: )?/, '') }));
 const itemById = new Map(itemDefinitions.map(d => [d.id, d]));
 // Icon URL (every catalog item has its small icon in the mirror) and the client's quality colour.
 const itemAssets = require('../data/items.cjs');

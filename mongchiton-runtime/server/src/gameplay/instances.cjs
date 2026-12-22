@@ -19,7 +19,7 @@
 // Catalog and every number in it: server/data/instances.json (local rules are marked there).
 const catalog = require('../../data/instances.json');
 const NPC_MENUS = require('../data/npc-menus.cjs').load();
-const OP = { list: 650, enter: 651, reply: 652, portal: 654, talk: 300, portalCore: 10051, travel: 2041 };
+const OP = { list: 650, enter: 651, reply: 652, portal: 654, bonus: 658, talk: 300, portalCore: 10051, travel: 2041 };
 const S = { menu: 320, list: 670, ask: 671, status: 672, countdown: 673, fail: 674, state: 675, ports: 678, notice: 112 };
 const MODE_LENH = 3, GUARDS = new Set([2456, 2457]);
 
@@ -345,6 +345,20 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     }
     save();
   }
+  // C658 (no body): "Nhận thưởng" of an NPC standing on the last floor, Sứ Giả Mê Cung 1740 (function 24).
+  // Once per run and character, after the run is won. The amount is LOCAL (`bonus` in instances.json).
+  function bonus(ws) {
+    const run = runs.get(ws.place?.run), r = ws.role, b = run?.def.bonus;
+    const npcRow = b && scenes.get(r.scene)?.npcs?.find(n => n.id === b.npc);
+    if (!npcRow || !near(r, npcRow.x, npcRow.y, 8)) return notice(ws, 'Hãy đến gặp Sứ Giả Mê Cung ở tầng cuối.');
+    if (!run.done) return notice(ws, 'Hãy hạ hết quái trên tầng này rồi mới nhận thưởng.');
+    run.paid ||= new Set();
+    if (run.paid.has(r.id)) return notice(ws, 'Bạn đã nhận thưởng của lượt này.');
+    run.paid.add(r.id);
+    const levels = reward(r, b.exp || 0, b.copper || 0);
+    save(); refresh(ws);
+    notice(ws, `Sứ Giả Mê Cung thưởng +${b.exp} EXP.${levels ? ` Đạt cấp ${r.level}!` : ''}`);
+  }
   function clear(run, f) {
     f.cleared = true;
     if (f.index === run.def.floors.length - 1) complete(run);
@@ -412,6 +426,7 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
       send(ws, S.menu, w => { w.i32(npc.id).i32(row.icon || 0).i32(0).u8(funcs.length); for (const f of funcs) w.i32(f.id).str(f.name).u8(f.kind); w.u8(0); NPC_MENUS.writeTrans(w, npc.id); w.u8(1).u8(0); });
       return true;
     }
+    if (id === OP.bonus) { if (b.length) throw Error('658 length'); if (ws.ready) bonus(ws); return true; }
     if (id === OP.list) { if (ws.ready) list(ws, b.readInt32BE(0)); return true; }
     if (id === OP.enter) { if (ws.ready) enter(ws, b.readInt32BE(0), b.readInt32BE(4), b[8]); return true; }
     if (id === OP.reply) { reply(ws, b.readInt32BE(0), b[4] === 1); return true; }

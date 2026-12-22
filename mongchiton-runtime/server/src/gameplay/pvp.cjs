@@ -49,7 +49,9 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
   // Combat rolls and warpaint, wired by gameplay.cjs; the defaults leave a blow as it is.
   roll = () => ({ miss: false, crit: false, multiplier: 1 }), paint = () => ({ ignoreDefPct: 0, reducePct: 0, reflectPct: 0 }),
   deflect = () => false, struck = () => {},
-  duelOpp = () => false, arenaMatch = () => false, duelMatch = () => false, onDuelDeath = () => {} }) {
+  duelOpp = () => false, arenaMatch = () => false, duelMatch = () => false, onDuelDeath = () => {},
+  // Thích Khách (cisha.cjs): marked(attacker role, victim role), and every kill with the reason it was allowed.
+  marked = () => false, fallen = () => {} }) {
   const role = id => roles().find(r => r.id === id);
   const guildOf = id => roles().map(r => r.guildData).filter(Boolean).find(g => g.members.some(m => m.id === id))?.id || 0;
   const online = id => [...clients].find(p => p.ready && p.role?.id === id);
@@ -66,6 +68,8 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     if (duelOpp(ws, id)) return "duel";                                    // Tỷ võ opponent
     if (r.cishaTarget && r.cishaTarget.id === id && (r.cishaTarget.until || Infinity) > now()) return "cisha";
     if (Array.isArray(r.pkPursue) && r.pkPursue.includes(id)) return "revenge"; // Truy kích / Báo thù
+    const foe = online(id)?.role;
+    if (foe && marked(r, foe)) return "mark";                                // an assassin in disguise
     return "";
   }
   // The guild-flag buff (80005 / 80002 / 80003) is read off the VICTIM, as the client does (`al9`).
@@ -117,7 +121,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
   // Players an area skill may also catch: visible to the caster and allowed by the caster's mode and the map.
   function candidates(ws) {
     if (!ws.entity) return [];
-    return world.observers(ws.entity).filter(p => p !== ws && p.role && !reason(ws, p)
+    return world.observers(ws.entity).filter(p => p !== ws && p.role && !reason(ws, p) && exemptKind(ws, p.role.id) !== "mark"   // a disguise is struck on purpose only
       && (!ws.entity.visible || ws.entity.visible.has(p.entity))).map(target);
   }
   function refuse(ws, peer, text) {
@@ -150,6 +154,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     if (kind === "duel") onDuelDeath(peer);
     else if (kind === "cisha") { delete ws.role.cishaTarget; grantReward(ws, PK_RULES.cishaReward, `Ám sát thành công! Đã hạ ${v.name}.`); }
     else if (kind === "revenge") revengeDone(ws, peer);
+    fallen(ws, peer, kind);
   }
   function revengeDone(ws, peer) {
     const r = ws.role, id = peer.role.id;
@@ -258,7 +263,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
     if (!ws.ready) return true;
     const r = ws.role;
     if (id === AVENGE) { if (b.length !== 4) throw Error("pk length"); avenge(ws, b.readInt32BE(0)); return true; }
-    // The cross-server Thích Khách reward UI is not hosted locally; rewards are granted on the kill itself.
+    // cisha.cjs answers this packet first; kept so a pvp-only setup still accepts it.
     if (id === REWARD) { if (b.length !== 1) throw Error("pk length"); return true; }
     const q = read(b);
     if (id === 0x320) {

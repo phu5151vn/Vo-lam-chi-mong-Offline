@@ -55,7 +55,7 @@ Bang hội were written without quest gates (their `PROTOCOL-*.md` files say so)
 | 2090 | Công pháp → Dịch Cân Kinh, guide `dan-dien` | **open** |
 | 2092 | guide `dan-dien` | **open** |
 | 2099 | event-bar "Bảng Xếp Hạng" button | closed: operator switch |
-| 2221 | "Tiền Trang Chi Mộng" button | closed: system not implemented |
+| 2221 | "Tiền Trang Chi Mộng" button | closed: system not implemented (not the Tiền Trang Ngầm of `cisha.cjs`) |
 | 3004 | "Đoạn Chiến Thương" button | closed: system not implemented |
 | 3005 | "Điểm danh" button | closed: system not implemented |
 

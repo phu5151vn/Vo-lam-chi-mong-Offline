@@ -6,7 +6,7 @@ const path = require('node:path');
 const table = require('../data/npc-functions.json');
 const SCENES = path.join(__dirname, '../../resolved-data/scene');
 // The client's own NPC function ids (chunk-E7EFUOWM depot `a`; chunk-XO7GRDPU `N`).
-const CLIENT_FUNCTIONS = new Set([5, 6, 8, 19, 23]);
+const CLIENT_FUNCTIONS = new Set([5, 6, 8, 19, 23, 24]);
 
 test('every NPC function row names a captured NPC and a client function id', () => {
   const npcs = new Map();

@@ -114,14 +114,44 @@ its own system.
 | **Khảm ngọc** (gem inlay/remove) | C710 / C711 | **implemented** | `gems` (array of `{id,type,val}`) |
 | **Thiên sinh** (innate) | op 15, C704 | **implemented** | `innate` (byte) |
 | **Thăng cấp** (ascend) | op 17, C717 | **implemented** | `ascend` (byte) |
-| Restar (thăng sao) | op 2, C702 | skipped | the mirror panel's star display is the same `stars` field; no distinct flow was needed, so C702 is left for a future module |
+| **Tái tạo** (restar) | op 2, C702 | **implemented**, `equip-forge.cjs` | clears `stars`, sets `innate` |
+| **Số dòng / Trị số** (rows, values) | ops 12 and 13, C705 / C706 → S723 → C708 | **implemented**, `equip-forge.cjs` | `opts` |
+| **Trang bị cam** (orange) | ops 27 and 28, C1360 / C1361 → S722 | **implemented**, `equip-forge.cjs` | `orange` (`{type,val}`) |
+| **Đục lỗ** (holes) | C2200 / C2201 → S2211 / S2212 | **implemented** for 9231 and 9606 | `holes` (byte) |
+| **Thẻ Thuộc Tính** | op 24, C2205 / C2206 → S2215, S722 | **implemented** | `opts` (one line to its maximum) |
 | Synth / GemMerge / GemAdvance | op 5/8/18, C709/712/713 | skipped | no local reward/stat tables were captured |
-| Repair | C714/715 | skipped | durability is already a no-op here (every instance ships `dur 0`, `durMax 0`) |
+| Repair | C714/715 → S725/726 | answered, free | nothing wears out here (every instance ships `dur 0`, `durMax 0`) |
 | Thần Binh (Hổ Dực 虎翼) wash | own packets 0x730-0x733 / 0x73a-0x73d (`m-than-binh`) | skipped | a separate packet family, not this one |
 | Thần Long Hộ Thân Phù reroll (`m-tay-luyen-than-long`) | — | skipped | that panel rerolls an amulet (护身符), part of the amulet system |
 
 All five implemented ops are driven by panels the **mirrored** client ships (`m-cuong-hoa`, `m-da-quy`),
 so none of this is dormant-for-the-mirror code.
+
+## Flows `equip-forge.cjs` implements
+
+Packet layouts are at the top of the file; all numbers are in `server/data/equip-forge.json`, which says what
+is sourced and what is LOCAL. In short:
+
+- **Tái tạo** (Đá Tẩy Luyện 1002): 50 %, +5 % per lucky stone. Success clears the stars and gives a natural
+  (thiên sinh) level of 1-10, never below the old one. A failure costs the materials only; the client's text
+  allows the piece to be lost, this server never does that.
+- **Số dòng** (Đá Huyền Tinh 9109): one line more, up to six, or the last line lost. **Trị số** (9109): new
+  values for the same lines. Both offer the result in S723 and change nothing before C708.
+- **Orange**: purple, level 60 or more, ten stars, Đá Chế Tạo-Trang Bị 9168, always succeeds. One legendary
+  attribute and a sixth gem socket. 9169 rolls the attribute again.
+- **Holes**: Thần Long Thạch 9231 drills 113601 / 113701, Hổ Dực Thạch 9606 drills 119201 / 119401, one hole per
+  stone, five at most. These four pieces hold only as many gems as they have holes; gems set earlier count as
+  holes. The other stones (9604, 9742, 9743, 9781, 40187) drill gear this build has no slot for, so using one
+  only says so.
+- **Thẻ Thuộc Tính** 1228: lifts one line of a purple piece to its maximum (the item's own `optMax`, or the LOCAL
+  reroll range when the definition has none).
+
+Quality colour (`inventory.qualityOf`): the client asks for purple gear but every wearable of the catalog is
+white or green. LOCAL: the colour follows the number of additional attributes, 1-2 blue, 3-4 green, 5 or more
+purple, and a legendary attribute is orange; never below the catalog colour.
+
+The record carries the new fields after the hammer block: `flags & 0x08` → `u8 type, i32 val` (orange),
+`flags & 0x20` → `u8 holes, u8 holeMax`.
 
 ## Flows `equip-upgrade.cjs` implements
 

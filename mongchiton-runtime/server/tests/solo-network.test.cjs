@@ -55,10 +55,13 @@ test('solo over the wire: dungeon alone, then a Liên Đấu match against a bot
   await ready(p,20215);
   const team=await until(()=>p.messages.find(m=>id(m)===929),8000,'S929');
   assert.equal(team[6],1,'yellow');
-  // S810 (3, locked) on entry, and again from the scene-ready login push, so the lock survives it.
-  await until(()=>p.messages.filter(m=>id(m)===0x32a&&m[7]===1).length>=2,8000,'S810 locked twice');
-  const locks=p.messages.filter(m=>id(m)===0x32a&&p.messages.indexOf(m)>p.messages.indexOf(team));
-  assert.ok(locks.length&&locks.every(m=>m[6]===3&&m[7]===1),"PK fixed on Toàn thể inside the arena");
+  // S810 (3, locked) on entry, and again from the scene-ready login push, so the lock survives it. Only those of
+  // the arena count: the start town is locked too (mode 0), and its S810s can arrive after the reset above.
+  const locks=()=>p.messages.filter(m=>id(m)===0x32a&&m[6]===3);
+  await until(()=>locks().length>=2,8000,'S810 locked twice in the arena');
+  assert.ok(locks().every(m=>m[7]===1),"PK fixed on Toàn thể inside the arena");
+  const last=p.messages.filter(m=>id(m)===0x32a).at(-1);
+  assert.deepEqual([last[6],last[7]],[3,1]);
   // The bot enters the AOI as a player-kind entity (S103 kind 1) named after who it copies.
   const seen=await until(()=>p.messages.find(m=>id(m)===103&&m.readUInt32BE(8)>=rules.arena.botIdBase),8000,'bot S103');
   const botId=seen.readUInt32BE(8);

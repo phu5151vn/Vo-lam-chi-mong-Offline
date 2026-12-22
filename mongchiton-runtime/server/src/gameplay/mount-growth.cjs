@@ -35,6 +35,6 @@ const amount=(p,m)=>Math.floor(p.base+p.perGrade*(m.grade||1));
 function passives(m,fighting=false){const out=Array(9).fill(0),table=fighting?rules.fightPassives:rules.ridePassives;for(const id of m.skills||[])if(table[id])out[table[id].stat]+=amount(table[id],m);return out;}
 // What the fighting mount gives back every fightRegenMs: {hp, mp, pp}, or null without such a skill.
 function regen(m){let out=null;for(const id of m.skills||[]){const p=rules.fightRegen[id];if(p)(out||={hp:0,mp:0,pp:0})[p.of]+=amount(p,m);}return out;}
-// The passives that do something here; 54017-54027 (debuffs on the opponent) have no effect yet.
-const skillKind=id=>rules.ridePassives[id]?'ride':rules.fightPassives[id]||rules.fightRegen[id]?'fight':id>=55001&&id<=55007?'active':null;
+// 54017-54027 weaken the opponent (mount-debuffs.cjs).
+const skillKind=id=>rules.ridePassives[id]?'ride':rules.fightPassives[id]||rules.fightRegen[id]?'fight':rules.fightDebuffs.skills[id]?'debuff':id>=55001&&id<=55007?'active':null;
 module.exports={prepare,passives,regen,skillKind,baseValues,dreamValues,values,gain,expMax,pay,rules};

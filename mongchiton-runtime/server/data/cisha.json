@@ -1,0 +1,9 @@
+{
+  "_comment": "Thích Khách (gameplay/cisha.cjs, docs/PROTOCOL-THICH-KHACH.md). Sourced from the client's text: NPC Lục Tiểu Phụng 1681, three hours, once a day (VIP twice), at most three clues, 5 tpoint for a new target, 1 tpoint for new revenge prizes. LOCAL: the levels, the Bạc lẻ amounts, the exchange rows and the revenge prizes. Rows: [item id, Bạc lẻ] and [item id, count].",
+  "npc": { "id": 1681, "scene": 20002 },
+  "minutes": 180, "dailyMax": 1, "vipMax": 2, "minLevel": 30, "minPower": 0,
+  "silverBase": 10, "silverStep": 10,
+  "orderCost": 5, "avengeCost": 1, "clues": 3, "avengeChoices": 5,
+  "bank": [[1011, 3], [1002, 4], [9109, 5], [2004, 5], [2013, 6], [1224, 6], [1218, 8], [9169, 12], [9231, 15], [9606, 15], [9221, 8], [9222, 25], [9168, 30], [1228, 40]],
+  "avenge": [[1001, 10], [1003, 8], [1011, 3], [1021, 5], [9109, 2], [2003, 3], [2004, 1], [2010, 5], [1012, 5], [1002, 1], [9221, 1], [1224, 1]]
+}
