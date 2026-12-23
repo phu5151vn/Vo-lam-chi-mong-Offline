@@ -498,7 +498,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     sets:r=>require('./equip-sets.cjs').counts(r),look:r=>require('./appearance.cjs').entries(r)});
   const inspect = require("./inspect.cjs")({send,roles,online,notice,requiredExp,guildName,
     stats:r=>{init(r);return stats(r);},hp:r=>currentHp(r),mp:r=>mana({role:r}),sp:r=>jump.pp({role:r}),
-    attackSpeed:r=>timing.attackSpeed(r),moveSpeed:ws=>movementSpeed(ws),writeItem:inventory.writeItem,held:inventory.held,
+    attackSpeed:r=>timing.attackSpeed(r),moveSpeed:ws=>movementSpeed(ws),writeItem:inventory.writeItem,held:inventory.held,mountBonuses:inventory.mountBonuses,
     achievements:r=>({points:r.achievements?.points||0,max:achievements.maxPoints}),prestige:r=>prestige.siege(r),
     grid:scene=>collision?.maps?.get(scene)});
   // Quái theo nhiệm vụ (server-side only, no client packet); see docs/PROTOCOL-QUEST-SPAWNS.md.

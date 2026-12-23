@@ -2,6 +2,7 @@
 // all through the real dispatcher.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const { boot } = require('./fixtures/game.cjs');
+const { NEWER } = require('../src/client-build.cjs');
 const { spotFor } = require('../src/gameplay/inspect.cjs');
 const reader = b => { let p = 0; const r = {
   u8: () => b.readUInt8(p++), u16: () => { p += 2; return b.readUInt16BE(p - 2); }, i16: () => { p += 2; return b.readInt16BE(p - 2); },
@@ -42,7 +43,8 @@ test('C1500 answers with the sheet the client reads, field for field', () => {
     assert.equal(q.u8(), 1, 'only the worn piece'); assert.deepEqual([q.i16(), q.i32()], [1, 101611]);
     // Bare record tail: count, quality, flags, dur, innate, 0 stars, 0 opts, durMax, 0 gems, three bytes.
     q.skip(4 + 1 + 1 + 4 + 1 + 1 + 1 + 4 + 1 + 3);
-    q.skip(q.u8()); assert.equal(q.u32(), 0); assert.equal(q.u8(), 0); q.u8(); q.f64(); assert.equal(q.left(), 0);
+    // Tab bits, no flag, online, no last-seen time; the longer tail of the newer build is read in inspect-pages.test.cjs.
+    q.skip(q.u8()); assert.equal(q.u32() & 0b111111, 0b111110); assert.equal(q.u8(), 0); assert.equal(q.u8(), 0); q.f64(); assert.equal(q.left(), NEWER ? 12 + 4 + 32 + 3 + 4 : 0);
   }
   g.clear(); g.pkt(a, 1500, w => w.i32(999)); assert.match(g.notices(a)[0], /Không tìm thấy/);
   g.pkt(a, 2947, w => w.u32(r.id));

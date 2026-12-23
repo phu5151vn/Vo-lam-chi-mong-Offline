@@ -580,6 +580,7 @@ function detach(ws) {
   if(ws.role)for(const m of [gameplay.mentor,gameplay.wedding,gameplay.arena,gameplay.huashan])m.logout(ws);
   if(ws.role)gameplay.questSpawns.logout(ws);
   if(ws.role)gameplay.extra.leave(ws);
+  if(ws.role&&owners.get(ws.role.id)===ws){ws.role.lastSeen=Date.now();save();}
   gameplay.meditation.stop(ws);
   gameplay.jump.stop(ws);
   gameplay.death.stop(ws);
