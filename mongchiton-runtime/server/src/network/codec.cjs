@@ -81,6 +81,7 @@ const honHoanSizes = require('../gameplay/hon-hoan.cjs').packets.sizes;
 const lucLongSizes = require('../gameplay/luc-long.cjs').packets.sizes;
 const thienPhuSizes = require('../gameplay/thien-phu.cjs').packets.sizes;
 const newerSizes = require('../gameplay/newer-systems.cjs').sizes;
+const extraSizes = require('../gameplay/extra-systems.cjs').sizes;
 // Mirrored-build features read out of this client's chunks.
 const biguanSizes = require('../gameplay/biguan.cjs').packets.sizes;
 const voiceSizes = require('../gameplay/voice.cjs').packets.sizes;
@@ -124,6 +125,7 @@ function validate(id, b) {
     ...honHoanSizes,                                 // Hồn Hoàn C 3160/3162-3166 (newer build)
     ...lucLongSizes,                                 // Lục Long C 3154 (newer build)
     ...thienPhuSizes,                                // Thiên Phú C 58251-58305 fixed (newer build; Inlay/Fuse vary)
+    ...extraSizes,                                   // every panel of gameplay/extra-systems.cjs (both builds)
     ...newerSizes,                                   // every panel of gameplay/newer-systems.cjs (newer build)
     ...biguanSizes,                                  // Bế Quan C 740 (system 4) / 744
     ...voiceSizes,                                   // Thoại C 2322 play (4) / 2323 mute (5); 2320/2321 variable, self-checked

@@ -13,7 +13,7 @@ function tierBonus(role,id){
   return n;
 }
 const kungfuBonus=(role,id)=>require('../gameplay/dck.cjs').skillBonus(role,id)+require('../gameplay/gl18.cjs').skillBonus(role,id)
-  +tierBonus(role,id)+(FIXED.has(id)?0:require('../gameplay/amulet.cjs').skillBonus(role,id)+(group.has(id)?require('../gameplay/shenbing.cjs').skillBonus(role)+require('../gameplay/thien-phu.cjs').skillBonus(role)+require('../gameplay/newer-systems.cjs').skillBonus(role,id):0));
+  +tierBonus(role,id)+(FIXED.has(id)?0:require('../gameplay/amulet.cjs').skillBonus(role,id)+(group.has(id)?require('../gameplay/shenbing.cjs').skillBonus(role)+require('../gameplay/thien-phu.cjs').skillBonus(role)+require('../gameplay/newer-systems.cjs').skillBonus(role,id)+require('../gameplay/extra-systems.cjs').skillBonus(role,id):0));
 function level(role,id) {
   const n=role.known?.[id]?.level;
   if(!Number.isSafeInteger(n)||n<=0)return 0;

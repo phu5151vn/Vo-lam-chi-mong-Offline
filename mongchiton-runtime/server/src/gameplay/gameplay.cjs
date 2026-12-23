@@ -3,6 +3,7 @@ const timing=require('../combat/timing.cjs');
 const { support, attackSkill, learned } = require("./skill-rules.cjs");
 const { NEWER } = require("../client-build.cjs");
 const newerSystems = require("./newer-systems.cjs");
+const extraSystems = require("./extra-systems.cjs");
 const bookCombat = require("./kungfu/combat.cjs");
 const monsterFactor = r => (NEWER ? newerSystems.MODULES.medals.monsterFactor(r) : 1);
 // The Lục Long, Kim Phụng Điêu and Hồn Vực skills belong to the panels of the newer client build.
@@ -149,12 +150,13 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
         tasks.event(ws,1,d.cfgId||d.id,d.entity.scene);
         shouji.kill(ws,d.name,d.entity.scene);
         mounts.gain(ws,require("../../data/mount-rules.json").killExp*itemBuffRules.mountExpMultiplier(ws.role));
-        const gainedExp = Math.floor(d.exp * (itemBuffRules.expMultiplier(ws.role) + (NEWER ? newerSystems.MODULES.conGiap.expBonus(ws.role) : 0)));
+        const gainedExp = Math.floor(d.exp * (itemBuffRules.expMultiplier(ws.role) + (NEWER ? newerSystems.MODULES.conGiap.expBonus(ws.role) : 0) + extraSystems.expBonus(ws.role)));
         const levels = reward(ws.role, gainedExp, d.copper);
         if (levels && currentHp(ws.role) > 0) { ws.role.combat.hp = stats(ws.role).hp; ws.role.combat.mp = stats(ws.role).mp; state(ws); }
         sheet(ws); self(ws);
         notice(ws, `Hạ ${d.name}: +${gainedExp} EXP, +${d.copper} đồng.${levels ? ` Đạt cấp ${ws.role.level}, +${levels * 5} điểm tiềm năng!` : ""}`);
         drops.killed(ws, d);
+        extra.killed(ws, d);
         save();
       }
     }
@@ -254,7 +256,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     self,
     sheet,
     // Items that open a panel or grant a weapon, tried before the generic buff rules.
-    useMount:(ws,item,count)=>newer.use(ws,item,count)||mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item)||formation.use(ws,item)||synthesis.use(ws,item)||equipForge.use(ws,item)||shenbing.use(ws,item)||chienHon.use(ws,item)||zhenqiDoll.use(ws,item)||(NEWER&&(thienPhu.use(ws,item)||doiPhai.use(ws,item)||flying.use(ws,item)||lucLong.use(ws,item))),
+    useMount:(ws,item,count)=>newer.use(ws,item,count)||extra.use(ws,item,count)||mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item)||formation.use(ws,item)||synthesis.use(ws,item)||equipForge.use(ws,item)||shenbing.use(ws,item)||chienHon.use(ws,item)||zhenqiDoll.use(ws,item)||(NEWER&&(thienPhu.use(ws,item)||doiPhai.use(ws,item)||flying.use(ws,item)||lucLong.use(ws,item))),
     // A bow / Động Tiêu (kind 2, position 19) activated from the bag arrives as C261 equip.
     useWeapon:(ws,item)=>weapon.use(ws,item),
     // Skill books (bí kíp): the skill window's "học" button uses the book from the bag (C260; main.js
@@ -365,7 +367,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const jingjie = require("./jingjie.cjs")({send,save,onChange:refreshAll});
   const lianti = require("./lianti.cjs")({send,save,onChange:refreshAll});
   // Damage percentages from the warpaint, the drawn bow and Rèn Luyện, together.
-  const guardPct = r => { const p=tuteng.bonuses(r),l=lianti.extra(r); const n=newerSystems.percent(r); return {...p,ignoreDefPct:p.ignoreDefPct+weapon.bonuses(r).defScale+n.ignoreDefPct,reducePct:p.reducePct+l.reducePct+n.reducePct+require('./hon-hoan.cjs').reducePct(r),reflectPct:p.reflectPct+l.reflectPct+n.reflectPct}; };
+  const guardPct = r => { const p=tuteng.bonuses(r),l=lianti.extra(r); const n=newerSystems.percent(r),x=extraSystems.percent(r); for(const key in n)n[key]+=x[key]; return {...p,ignoreDefPct:p.ignoreDefPct+weapon.bonuses(r).defScale+n.ignoreDefPct,reducePct:p.reducePct+l.reducePct+n.reducePct+require('./hon-hoan.cjs').reducePct(r),reflectPct:p.reflectPct+l.reflectPct+n.reflectPct}; };
   const tuteng = require("./tuteng.cjs")({send,save,inventory});
   const prestige = require("./prestige.cjs")({send,save,inventory,onChange:ws=>sheet(ws),
     arenaPool:{get:r=>arena.state(r).prestige,set:(r,v)=>{arena.state(r).prestige=v;}}});
@@ -400,7 +402,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const instances = require("./instances.cjs")({send,clients,save,world,scenes,collision,
     team:ws=>social.team(ws),actors:key=>dummies.get(key),alive:ws=>currentHp(ws.role)>0,
     stop:ws=>{meditation.stop(ws);auto.stop(ws);jump.stop(ws);},
-    reward:(r,exp,copper)=>reward(r,exp,copper),refresh:ws=>{sheet(ws);self(ws);},
+    reward:(r,exp,copper)=>reward(r,exp,copper),refresh:ws=>{sheet(ws);self(ws);},cleared:(ws,run)=>extra.cleared(ws,run),
     drop:key=>{for(const d of dummies.get(key)?.values()||[]){effects.clear(d.entity);world.remove(d.entity);}dummies.delete(key);monsterAI.forget(key);}});
   const activity = require("./activity.cjs")({send,clients,collision,actors:key=>dummies.get(key)});
   // Hiệu ứng bay (newer build 29ee050459b0, fresh pair C 0xc9e / S 0xc9f). Dormant for the mirrored
@@ -462,6 +464,13 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     show:(ws,d,cd)=>{for(const peer of world.observers(ws.entity))send(peer,214,w=>w.u32(ws.role.id).i32(d.id).u8(1).u32(ws.role.id).u16(0));
       send(ws,213,w=>w.u8(1).i32(d.id).u32(cd).u32(cd));notice(ws,'Đã dùng '+d.name);sheet(ws);self(ws);}});
   const vanBao = require("./van-bao.cjs")({send,save});
+  // The systems of extra-systems.cjs. `refresh` redraws what a reward or a spent item can change.
+  const extra = extraSystems({send,save,notice,clients,roles,online,world,scenes,collision,where,dummies,transfer:(ws,scene)=>transfer?.(ws,scene),landing,
+    inventory,defs:catalogDefs,grant:(r,id,n)=>inventory.grant(r,id,n),social,guild,instances,tasks,mounts,wedding,feast,effects,drops,economy,monsterAI,pvp,meditation,auto,
+    stats,power,currentHp,mana,movementSpeed,killed:(d,killer)=>killed(d,killer),
+    reward:(ws,exp,copper)=>{const n=reward(ws.role,exp,copper);if(n&&currentHp(ws.role)>0){ws.role.combat.hp=stats(ws.role).hp;ws.role.combat.mp=stats(ws.role).mp;}if(n)state(ws);return n;},
+    refresh:ws=>{inventory.snapshot(ws);inventory.wallet(ws);self(ws);sheet(ws);resources(ws);},onChange:refreshAll,onSkills:ws=>state(ws),onZhenqi:ws=>meridian.qi(ws),
+    cast:(ws,id,b)=>handle(ws,id,b)});
   // Bế Quan (biguan): passive seclusion cultivation (mirrored build). Shares packet 740 (system 4)
   // with the Mạch family; claimed for exp (progression.reward) + chân khí (r.zhenqi). docs/PROTOCOL-BE-QUAN.md.
   const biguan = require("./biguan.cjs")({send,save,reward,onChange:refreshAll,onZhenqi:ws=>meridian.qi(ws)});
@@ -534,7 +543,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     // Công pháp (Dịch Cân Kinh, Độc Cô, Giáng Long), Đan Điền and Cảnh giới use the same
     // [atk,def,crit,dodge,hp,mp,pp] shape as meridian.add; Binh khí reports the equipped bow/flute
     // lines in its own named shape.
-    const systems = [dck.add(r), dugu.add(r), gl18.add(r), dantian.add(r), jingjie.add(r), lianti.add(r), amulet.add(r), require('./shenbing.cjs').add(r), require('./chien-hon.cjs').add(r), require('./hon-hoan.cjs').add(r), require('./thien-phu.cjs').add(r), newerSystems.add(r), require('./luc-long.cjs').add(r)]
+    const systems = [dck.add(r), dugu.add(r), gl18.add(r), dantian.add(r), jingjie.add(r), lianti.add(r), amulet.add(r), require('./shenbing.cjs').add(r), require('./chien-hon.cjs').add(r), require('./hon-hoan.cjs').add(r), require('./thien-phu.cjs').add(r), newerSystems.add(r), extraSystems.add(r), require('./luc-long.cjs').add(r)]
       .reduce((sum, add) => sum.map((v, i) => v + (add[i] || 0)), Array(7).fill(0));
     const bk = weapon.bonuses(r);
     gear.hp += bk.hp; gear.atk += bk.atk; gear.def += bk.def;
@@ -559,7 +568,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
       pp: Math.floor((100 + r.points[3] + passive.pp + meridianAdd[6] + systems[6]) * talents.pp),
       atk: Math.floor(
         (50 + (r.level - 1) * 5 + gear.atk + r.points[0] * 2 + passive.atk + meridianAdd[0] + systems[0]) *
-          (1 + (paint.attackPct + bk.atkScale + newerSystems.percent(r).attackPct) / 100) *
+          (1 + (paint.attackPct + bk.atkScale + newerSystems.percent(r).attackPct + extraSystems.percent(r).attackPct) / 100) *
           (active(52008) ? 1+Math.min(1,skillLevel(r,52008)*.01) : 1) *
           (active(58001) ? 1.5 : 1) * weak(r,'atk'),
       ),
@@ -576,7 +585,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   // Lực chiến (combat power): a single rankable number from the same stats() the server computes,
   // weighted by a LOCAL formula (combat-power.cjs). Used by the ranking "Lực chiến" board so the client
   // shows the player's own power and other players' power (inspect). docs/PROTOCOL-LUC-CHIEN.md.
-  function power(r) { return combatPower.compute(r, stats(r)) + newerSystems.power(r); }
+  function power(r) { return combatPower.compute(r, stats(r)) + newerSystems.power(r) + extraSystems.power(r); }
   function resources(ws) {
     send(ws,212,w=>w.i32(mana(ws)).i32(stats(ws.role).mp));
     send(ws,822,w=>w.i32(jump.pp(ws)).i32(stats(ws.role).pp));
@@ -981,6 +990,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     if (thienPhu.handle(ws, id, b)) return true;
     if (newer.handle(ws, id, b)) return true;
     if (vanBao.handle(ws, id, b)) return true;
+    if (extra.handle(ws, id, b)) return true;
     if (biguan.handle(ws, id, b)) return true;
     if (voice.handle(ws, id, b)) return true;
     if (welfare.handle(ws, id, b)) return true;
@@ -1238,6 +1248,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     combo.tick(ws);
     welfare.tick(ws);                             // quà online: accrue online time, auto-grant tiers
     achievements.tick(ws);                        // Thành tựu: accrue online time, detect new completions
+    extra.tick(ws);                                // every system of extra-systems.cjs
     questSpawns.tick(ws);                          // spawn/clean quest monsters absent from the scene
     const langba=require('../movement/jump-appearance.cjs').flags(ws.role);
     if(ws.lastJumpAppearance!==langba)syncJumpAppearance(ws);
@@ -1281,7 +1292,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     amulet, feast, luckycard,
     economy,
     instances, activity, flying,
-    doiPhai, honHoan, lucLong, thienPhu, newer, vanBao,
+    doiPhai, honHoan, lucLong, thienPhu, newer, vanBao, extra,
     resources,
     power, stats,
     guildName,
