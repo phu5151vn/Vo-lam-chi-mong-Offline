@@ -1518,6 +1518,197 @@
             "minLevel": 40
           }
         ]
+      },
+      {
+        "category": "newer-relics",
+        "newer": true,
+        "chance": 0,
+        "bossChance": 0.5,
+        "bossRolls": 2,
+        "quality": 4,
+        "rare": true,
+        "items": [
+          {
+            "id": 900120,
+            "name": "Thiên Công Đồ",
+            "weight": 12,
+            "count": [
+              1,
+              3
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900121,
+            "name": "Phù Cường Hóa",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900115,
+            "name": "Đăng Hỏa Tinh Hoa",
+            "weight": 12,
+            "count": [
+              1,
+              3
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900110,
+            "name": "Hỏa Chi Nhẫn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900111,
+            "name": "Kim Chi Nhẫn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900112,
+            "name": "Mộc Chi Nhẫn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900113,
+            "name": "Thổ Chi Nhẫn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900114,
+            "name": "Thủy Chi Nhẫn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723361,
+            "name": "Ngũ Hành Đăng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723362,
+            "name": "Kim Hoa Đăng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723373,
+            "name": "Mộc Hoa Đăng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723384,
+            "name": "Thủy Hoa Đăng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723395,
+            "name": "Hỏa Hoa Đăng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723406,
+            "name": "Thổ Hoa Đăng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 350001,
+            "name": "Hiên Viên Bội Kiếm",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 350021,
+            "name": "Hiên Viên Thần Giáp",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 350041,
+            "name": "Hiên Viên Giới Chỉ",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 350061,
+            "name": "Hiên Viên Kim Ấn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          }
+        ]
       }
     ]
   },

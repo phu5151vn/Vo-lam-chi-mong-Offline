@@ -267,7 +267,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     // Items that open a panel or grant a weapon, tried before the generic buff rules.
     useMount:(ws,item,count)=>newer.use(ws,item,count)||extra.use(ws,item,count)||mounts.use(ws,item)||tuteng.use(ws,item)||weapon.use(ws,item)||dck.use(ws,item)||luckycard.use(ws,item)||formation.use(ws,item)||synthesis.use(ws,item)||equipForge.use(ws,item)||shenbing.use(ws,item)||chienHon.use(ws,item)||zhenqiDoll.use(ws,item)||(NEWER&&(thienPhu.use(ws,item)||doiPhai.use(ws,item)||flying.use(ws,item)||lucLong.use(ws,item))),
     // A bow / Động Tiêu (kind 2, position 19) activated from the bag arrives as C261 equip.
-    useWeapon:(ws,item)=>weapon.use(ws,item),
+    useWeapon:(ws,item)=>weapon.use(ws,item)||!!require('./ngu-hanh.cjs').lampOf(item.id)&&extra.use(ws,item,1),
     // Skill books (bí kíp): the skill window's "học" button uses the book from the bag (C260; main.js
     // `learn` -> store.use(bagSlotOf(book))). A skill whose `book` is this item is learned at level 1.
     useBook: (ws,item,notify) => learnFromBook(ws,item,notify),
@@ -1181,13 +1181,13 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
       if(utility && ![53019,53021,53023,53025].includes(skill))return;
       const blow=d.player?{miss:false,crit:false,multiplier:1}:hitRoll({crit:stats(r).crit,level:r.level,foeLevel:d.level||1,blind:effects.has(ws.entity,58006)||books.blind(ws.entity)});
       if(blow.miss){monsterAI.engage(d,ws);broadcast(d,109,w=>writeAttack(w,{attacker:r.id,target:d.id,skill,flags:HIT.MISS,hp:d.hp}));return;}
-      let damage = Math.floor(blow.multiplier*(stats(r).atk + skillLevel(r,skill) * 10)*runtime.beforeHit(r,d.entity,def)*runtime.mix(r,d.entity,mix)*books.factor(ws,d,skill));
+      let damage = Math.floor(blow.multiplier*(stats(r).atk + skillLevel(r,skill) * 10)*runtime.beforeHit(r,d.entity,def)*runtime.mix(r,d.entity,mix)*books.factor(ws,d,skill)*extra.factor(ws,d,skill));
       if(d.player){const removed=pvp.hit(ws,d.player,damage,skill);if(removed)hurt=true;
         if(drains&&alive){r.combat.hp=Math.min(stats(r).hp,currentHp(r)+drainAmount(r,d.player.role,removed));self(ws);}
         if(currentHp(d.player.role)>0&&removed){if(runtime.onHit(r,d.entity,def))pvp.hit(ws,d.player,damage,skill);
           const proc=acupoint({caster:r,target:d.entity,skill:procDef,definitions:byId});
           if(proc&&currentHp(d.player.role)>0){effects.apply(d.entity,proc);broadcast(d,216,w=>w.u32(d.id).i32(53010));}
-          if(currentHp(d.player.role)>0){mountDebuff.land(ws,d);books.landed(ws,d,skill);}}
+          if(currentHp(d.player.role)>0){mountDebuff.land(ws,d);books.landed(ws,d,skill);extra.landed(ws,d,skill);}}
         save();return;}
       damage = Math.floor(combo.damage(ws,d,damage)*monsterFactor(ws.role)*(2-weakened(d.entity,'def')));   // a monster has no defence to cut: it takes more
       monsterAI.engage(d,ws);
@@ -1219,7 +1219,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
         }
       }
       if (d.hp === 0) killed(d,r.id);
-      else {mountDebuff.land(ws,d);books.landed(ws,d,skill);}
+      else {mountDebuff.land(ws,d);books.landed(ws,d,skill);extra.landed(ws,d,skill);}
       save();
       }catch(e){console.error('[combat] landing failed',e);}};
       victims.forEach((d,i)=>schedule(()=>land(d),landing[i]));

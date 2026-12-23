@@ -371,8 +371,8 @@ module.exports = function createWeapon({
   const notice = (ws, text) => send(ws, 112, (w) => w.u8(1).str(text));
 
   function features(ws) {
-    // Ám Khí, Cung, Ống Tiêu; the newer build reads a fourth, Ngũ Hành, which has no system here.
-    send(ws, 795, (w) => { w.u8(1).u8(1).u8(1); if (NEWER) w.u8(0); });
+    // Ám Khí, Cung, Ống Tiêu; the newer build reads a fourth, Ngũ Hành (ngu-hanh.cjs).
+    send(ws, 795, (w) => { w.u8(1).u8(1).u8(1); if (NEWER) w.u8(1); });
   }
   function bag(ws) {
     send(ws, 794, (w) => {

@@ -16,7 +16,7 @@ test('longer bodies, extra tabs and skills on the newer build only', () => {
   const [was, now] = both(`const g=boot();g.game.weapon.login(g.ws);g.pkt(g.ws,1980,w=>w.i32(0).u8(0));require('./server/src/gameplay/unlocks.cjs')({send:(w,i,f)=>{}});
     out({weapon:g.got(795).at(-1).length,power:g.got(1990)[0].length,open:require('./server/src/gameplay/unlocks.cjs').OPEN,npc:require('./server/src/data/npc-menus.cjs').load().rows(1708).map(f=>f.id)})`);
   assert.equal(was.weapon, 3); assert.equal(now.weapon, 4); assert.equal(now.power - was.power, 36);
-  assert.deepEqual(now.open.filter(id => !was.open.includes(id)), Object.values(require('../src/gameplay/unlocks.cjs').NEWER_FEATURE));
+  assert.deepEqual(now.open.filter(id => !was.open.includes(id)), [...Object.values(require('../src/gameplay/unlocks.cjs').NEWER_FEATURE), ...require('../src/gameplay/extra-systems.cjs').newerFeatures]);
   assert.equal(was.npc.includes(62), false); assert.deepEqual(now.npc.filter(id => !was.npc.includes(id)), [62]);
 });
 

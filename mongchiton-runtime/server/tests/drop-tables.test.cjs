@@ -26,7 +26,7 @@ test('every band and boss-bonus entry is a real, level-appropriate catalog item,
   assert.match(tables.source, /LOCAL/);
   // The Chiến Hồn items and those of the newer client's panels are not in any captured catalog: the client only
   // names them (chien-hon.json `_items`, newbuild-items.json `_about`).
-  const local = new Set([...require('../data/chien-hon.json').items, ...require('../data/newbuild-items.json').items].map(d => d.id));
+  const local = new Set([...require('../data/chien-hon.json').items, ...require('../data/newbuild-items.json').items, ...require('../src/gameplay/ngu-hanh.cjs').items, ...require('../src/gameplay/than-khi.cjs').items].map(d => d.id));
   // A pool of the newer client's panels also draws on that build's own captured item table.
   const captured = require('../../resolved-data/captured/item-defs.json'), newer = new Map((Array.isArray(captured) ? captured : Object.values(captured.items || captured)).map(d => [d.id, d.name]));
   const check = (e, maxLevel, where, pool) => {

@@ -1,0 +1,24 @@
+{
+ "_comment": "Ngũ Hành (gameplay/ngu-hanh.cjs, docs/PROTOCOL-NGU-HANH.md). From the client: level 70, five rings that each open one element, one active element, 60 minutes between two changes, +20 % damage on players of the countered element or of none, one lamp per element, ten stars, the row order of the buttons (1 Hỏa, 2 Kim, 3 Mộc, 4 Thổ, 5 Thủy). From the item catalog: 723361 Ngũ Hành Đăng (opens the five lamp slots), the five ten-star lamps with attack 240000, crit and dodge 4800, the ring names and their skills (text of 41556), Bí Kíp Ngũ Hành Binh 41674 with its stats. INFERRED: lamp ids of stars 0-9 (each element has eleven ids that end at its ten-star lamp, the first one right after 723361) and the ring icons (13320, 13322-13325, next to the icon of 41556). LOCAL: ring ids and stats, lamp stats of stars 0-9, the upgrade material, its counts and rates, and the numbers of `proc`: the original gives the skills no chance and no waiting time, and lets Hỏa burn 15 % of the current HP a second for a minute.",
+ "level": 70,
+ "switchMinutes": 60,
+ "edge": 0.2,
+ "lampKey": 723361,
+ "secret": { "item": 41674, "add": [2000000, 2000000, 0, 0, 10000000, 0, 0], "skill": 15 },
+ "ring": { "add": [8000, 4000, 0, 0, 40000, 0, 0], "skill": 1 },
+ "elements": [
+  { "id": 1, "name": "Hỏa", "ring": 900110, "ringIcon": 13322, "ringIconBig": 13315, "lamp": 723395, "position": 3430, "lampIcon": 43224, "lampIconBig": 43211, "skill": "Hỏa Chi Diệm" },
+  { "id": 2, "name": "Kim", "ring": 900111, "ringIcon": 13320, "ringIconBig": 13313, "lamp": 723362, "position": 3427, "lampIcon": 43219, "lampIconBig": 43206, "skill": "Kim Chi Quang" },
+  { "id": 3, "name": "Mộc", "ring": 900112, "ringIcon": 13324, "ringIconBig": 13317, "lamp": 723373, "position": 3428, "lampIcon": 43226, "lampIconBig": 43213, "skill": "Mộc Chi Sâm" },
+  { "id": 4, "name": "Thổ", "ring": 900113, "ringIcon": 13325, "ringIconBig": 13318, "lamp": 723406, "position": 3431, "lampIcon": 43229, "lampIconBig": 43216, "skill": "Thổ Chi Phọc" },
+  { "id": 5, "name": "Thủy", "ring": 900114, "ringIcon": 13323, "ringIconBig": 13316, "lamp": 723384, "position": 3429, "lampIcon": 43225, "lampIconBig": 43212, "skill": "Thủy Chi Hàn" }
+ ],
+ "lamp": {
+  "attack": [3000, 6000, 10000, 16000, 25000, 40000, 60000, 90000, 130000, 180000, 240000],
+  "critShare": 0.02,
+  "rate": [100, 100, 100, 70, 60, 50, 40, 30, 20, 20],
+  "need": [1, 1, 2, 2, 3, 3, 4, 5, 6, 8]
+ },
+ "material": { "id": 900115, "name": "Đăng Hỏa Tinh Hoa", "icon": 22770, "iconBig": 22737, "desc": "Tinh hoa đăng hỏa, dùng để tăng sao Hoa Đăng.\nMở bảng Nhân vật → Binh khí → Ngũ Hành, bấm ô đèn rồi chọn «Tăng sao»." },
+ "proc": { "star": 10, "chancePct": 5, "cooldownMs": 60000, "kimPct": 50, "hoaPct": 10, "hoaMs": 5000, "mocMs": 5000, "thuyMs": 5000, "thoMs": 5000 }
+}

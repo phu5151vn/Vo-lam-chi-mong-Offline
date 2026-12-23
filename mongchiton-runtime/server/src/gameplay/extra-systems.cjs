@@ -5,6 +5,7 @@
 //   npcRows         {npc id: [{id, name, kind: 0}]}, extra function rows of the S320 menu (LOCAL)
 //   add(r), skillBonus(r, id), percent(r), power(r), expBonus(r)     sums for the character, as in newer-systems.cjs
 // Hooks: killed(ws, d) after a player's monster kill, cleared(ws, {id, level, seconds}) after a finished dungeon run,
+// factor(ws, d, skill) multiplies the damage of a cast's blow, landed(ws, d, skill) runs after one that left its target alive,
 // leave(ws) when the socket closes, tick(ws) with every gameplay tick of a player in the world.
 const fs = require('node:fs'), path = require('node:path');
 const { NEWER } = require('../client-build.cjs');
@@ -13,7 +14,8 @@ const FILES = ['small-panels', 'loop-task', 'gift-events', 'tui-nhu-y', 'dungeon
 const MODULES = Object.fromEntries(FILES.filter(f => fs.existsSync(path.join(__dirname, f + '.cjs'))).map(f => [f, require('./' + f + '.cjs')]));
 const list = Object.values(MODULES);
 const sizes = Object.assign({}, ...list.map(m => m.packets?.sizes));
-const features = list.flatMap(m => [...(m.features || []), ...(NEWER && m.newerFeatures || [])]);
+const newerFeatures = list.flatMap(m => m.newerFeatures || []);
+const features = [...list.flatMap(m => m.features || []), ...(NEWER ? newerFeatures : [])];
 const npcRows = {};
 for (const m of list) for (const [npc, rows] of Object.entries(m.npcRows || {})) (npcRows[npc] ||= []).push(...rows);
 
@@ -37,8 +39,9 @@ module.exports = function createExtraSystems(deps) {
   return { ...made,
     handle: (ws, id, b) => all.some(m => m.handle?.(ws, id, b)),
     use: (ws, item, count) => all.some(m => m.use?.(ws, item, count)),
+    factor: (ws, d, skill) => all.reduce((n, m) => n * (m.factor?.(ws, d, skill) ?? 1), 1), landed: (ws, d, skill) => each('landed', ws, d, skill),
     login: ws => each('login', ws), tick: ws => each('tick', ws), leave: ws => each('leave', ws),
     killed: (ws, d) => each('killed', ws, d), cleared: (ws, run) => each('cleared', ws, run),
   };
 };
-Object.assign(module.exports, { MODULES, sizes, features, npcRows, liveRows, add, skillBonus, percent, power, expBonus });
+Object.assign(module.exports, { MODULES, sizes, features, newerFeatures, npcRows, liveRows, add, skillBonus, percent, power, expBonus });

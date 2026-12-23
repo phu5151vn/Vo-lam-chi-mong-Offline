@@ -45,6 +45,7 @@ const systemItems=[
 const panelItems=[
   ...require('../../data/newbuild-items.json').items.map(d=>({kind:1,stack:999,flags:11,drugType:0,value:0,buyPrice:0,salePrice:0,...d})),
   ...require('./thien-phu.cjs').items,...require('./flying-effects.cjs').items,
+  ...require('./ngu-hanh.cjs').items,...require('./than-khi.cjs').items,
 ];
 const base=[...localDefs.filter(d=>!originalIds.has(d.id)),...originalMall.items,...mountItems.filter(d=>!originalIds.has(d.id)&&!localDefs.some(v=>v.id===d.id))];
 // First definition of an id wins, so nothing already in the catalog is silently replaced.
@@ -144,7 +145,7 @@ function fits(d,role){
 const bodyPosition=p=>Number.isInteger(p)&&p>=1&&p<=19;
 // The worn slot of a position: its own number, 26-37 for the Lục Long / Kim Phụng Điêu pieces, 38-80 for the medals (medals.cjs), which only
 // the newer client build has cells for. 0: not worn on the body.
-const bodySlot=p=>bodyPosition(p)?p:require('../client-build.cjs').NEWER?require('./luc-long.cjs').slotOf(p)||require('./medals.cjs').slotOf(p)||require('./kungfu/index.cjs').slotOf(p):0;
+const bodySlot=p=>bodyPosition(p)?p:require('../client-build.cjs').NEWER?require('./luc-long.cjs').slotOf(p)||require('./medals.cjs').slotOf(p)||require('./kungfu/index.cjs').slotOf(p)||require('./than-khi.cjs').slotOf(p):0;
 // Variable-length instance tail (chunk-LTSCT4IL `I`): dur, innate, stars[], opts[], durMax, gems[],
 // cvFlags, cvVal, ascend. Byte-identical to the previous fixed tail for an item with no upgrades, and
 // the one place stars/opts/gems/innate/ascend reach the wire so the equip-upgrade systems show up

@@ -1,0 +1,25 @@
+{
+ "_comment": "Thần Khí Hiên Viên (gameplay/than-khi.cjs, docs/PROTOCOL-THAN-KHI.md). Original (item text of 350001 and the client): the four pieces 350001 / 021 / 041 / 061 on body slots 65-68, ten stars, Bội Kiếm's stats at star 0 (500 / 250 / 2500) and star 10 (17700 / 8850 / 88500), the success rates, one Thiên Công Đồ a try, a failure keeps the piece, Phù Cường Hóa never fails and does not work on Bội Kiếm. INFERRED: the ids of stars 1-10 (the client computes `ma` + star). LOCAL: the stat curve between those two points, the stats of the other three pieces, every set and collection bonus, the ids and icons of the two materials.",
+ "rate": [100, 100, 100, 70, 60, 50, 40, 30, 20, 20],
+ "curve": [500, 1200, 2100, 3200, 4500, 6000, 7800, 9900, 12300, 14900, 17700],
+ "pieces": [
+  { "id": 350001, "slot": 65, "name": "Hiên Viên Bội Kiếm", "icon": 6934, "iconBig": 6933, "charm": false, "max": { "tanCong": 17700, "phongThu": 8850, "sinhLuc": 88500 } },
+  { "id": 350021, "slot": 66, "name": "Hiên Viên Thần Giáp", "icon": 7430, "iconBig": 7417, "charm": true, "max": { "phongThu": 14160, "sinhLuc": 70800 } },
+  { "id": 350041, "slot": 67, "name": "Hiên Viên Giới Chỉ", "icon": 9025, "iconBig": 9024, "charm": true, "max": { "tanCong": 13275, "baoKich": 885 } },
+  { "id": 350061, "slot": 68, "name": "Hiên Viên Kim Ấn", "icon": 6843, "iconBig": 6840, "charm": true, "max": { "tanCong": 8850, "sinhLuc": 35400, "neTranh": 885 } }
+ ],
+ "plan": { "id": 900120, "need": 1, "name": "Thiên Công Đồ", "icon": 3563, "iconBig": 3662, "desc": "Bản vẽ của Thiên Công, dùng để cường hóa trang bị Hiên Viên. Mỗi lần tốn 1 tờ, thất bại không mất trang bị.\nMở bảng Nhân vật → Thần Khí, bấm một món Hiên Viên." },
+ "charm": { "id": 900121, "need": 1, "name": "Phù Cường Hóa", "icon": 2245, "iconBig": 2271, "desc": "Thay Thiên Công Đồ khi cường hóa Thần Giáp, Giới Chỉ, Kim Ấn của bộ Hiên Viên: chắc chắn thành công.\nMở bảng Nhân vật → Thần Khí, bấm một món rồi tick «Phù Cường Hóa»." },
+ "sets": [
+  { "star": 2, "text": "Tấn công +3%", "percent": { "attackPct": 3 } },
+  { "star": 4, "text": "Giảm 5% sát thương nhận vào", "percent": { "reducePct": 5 } },
+  { "star": 6, "text": "Bỏ qua 10% phòng thủ của người chơi", "percent": { "ignoreDefPct": 10 } },
+  { "star": 8, "text": "[Hiên Viên Kiếm Khí]: đòn đánh có 5% tỉ lệ tăng 50% sát thương, chờ 8 giây", "strike": { "chancePct": 5, "factor": 1.5, "cooldownMs": 8000 } },
+  { "star": 10, "text": "[Hiên Viên Hộ Thể]: đòn đánh trúng có 5% tỉ lệ hồi 5% sinh lực, chờ 15 giây", "heal": { "chancePct": 5, "healPct": 5, "cooldownMs": 15000 } }
+ ],
+ "collection": { "name": "Bộ Hiên Viên", "tiers": [
+  { "count": 2, "add": { "tanCong": 1000, "sinhLuc": 5000 } },
+  { "count": 3, "add": { "tanCong": 2000, "phongThu": 1000, "sinhLuc": 10000 } },
+  { "count": 4, "add": { "tanCong": 4000, "phongThu": 2000, "sinhLuc": 20000, "baoKich": 100, "neTranh": 100 } }
+ ] }
+}

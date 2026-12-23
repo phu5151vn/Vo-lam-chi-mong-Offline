@@ -76,6 +76,8 @@ const BOOK_UI = [['res/ui/liumaishenjian/#.jpg', 6], ['res/ui/taixuanshengong/#.
   ['res/ui/beimingshengong/#.jpg', 18], ['res/ui/xisuijing/#.jpg', 10], ['res/ui/baguazhang/#.png', 8]];
 const BOOK_MC = [['res/data/mc/jinzhongzhao/JZZ#.swf', 4], ['res/data/mc/zixiashengong/#.swf', 13], ['res/data/mc/jiuyangshengong/#.swf', 9],
   ['res/data/mc/feilongtanyunshou/L#.swf', 6], ['res/data/mc/xiuwei/#.swf', 13]];
+// The Thần Khí window (chunk-NWZDK2JE).
+const THAN_KHI = ['khung-a', 'khung-m', 'o', 'the0', 'the1', 'nut'];
 const numbered = list => list.flatMap(([p, n]) => Array.from({ length: n }, (_, i) => p.replace('#', i + 1)));
 // chunk-IIAFS7UF `Fe`: /art/res/ui/UIditu/shengsifu/<0..4>.swf/0.png?frame=1..32.
 const SHENGSIFU = { ids: [0, 4], frames: 32 };
@@ -156,6 +158,7 @@ function enumerate(ctx) {
   for (let n = 1; n <= 8; n++) add('ui', `res/data/uiRes/${n}.jpg`);
   for (let n = FORMATIONS[0]; n <= FORMATIONS[1]; n++) add('ui', `res/ui/${n}.jpg`);
   for (const rel of numbered(BOOK_UI)) add('ui', rel);
+  for (const n of THAN_KHI) add('ui', `res/data/h5/thankhi/${n}.webp`);
   add('ui', 'res/ui/feilongtanyunshou/feilongtanyunshou.jpg'); add('ui', 'res/ui/shenzhaojing/shenzhaojing.jpg');
   // chunk-VHO53SYQ, the lucky wheel: names joined to its folder.
   for (const n of ['bg', 'jiantouno', ...['quay', 'nhan'].flatMap(b => ['up', 'over', 'down'].map(s => `btn/${b}_${s}`))]) add('ui', `res/ui/UIditu/zhuanpan/${n}.png`);

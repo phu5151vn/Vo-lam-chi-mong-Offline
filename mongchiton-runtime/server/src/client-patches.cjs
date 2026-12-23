@@ -135,6 +135,11 @@ if (SWITCH_AT < 0) throw Error('client/auto-quest.js: the switch half was not fo
 const old = (id) => PATCHES_7C1B.find((p) => p.id === id);
 const moved = (id, file) => ({ ...old(id), file });
 const PATCHES_29EE = Object.freeze([
+  // The Ngũ Hành ring buttons are the only art with an absolute /art/ address; everything is served under /cdn/.
+  { id: 'ngu-hanh-art', file: NEXT + 'chunk-U43WLN4G.js', variant: 'readable',
+    find: '"--nh-img",\n          \'url("/art/', replace: '"--nh-img",\n          \'url("/cdn/art/' },
+  { id: 'ngu-hanh-art-over', file: NEXT + 'chunk-U43WLN4G.js', variant: 'readable',
+    find: '"--nh-over",\n            \'url("/art/', replace: '"--nh-over",\n            \'url("/cdn/art/' },
   // The open Nhiệm Vụ Ngày / Tuần pop-up shows the new numbers after "dễ hơn" / "thưởng cao hơn".
   { id: 'loop-refresh', file: NEXT_MAIN, variant: 'readable',
     find: 'asm.bad || (asf.loops.set(asn.id, asn), ase.refresh());',
