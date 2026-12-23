@@ -64,6 +64,7 @@ PORT=32180 STATE_FILE=/tmp/mct-staging.json node server/index.cjs  # isolated in
 - `gameplay/unlocks.cjs` sends the S1190 feature list; a panel that "needs a quest" is usually a feature id left closed there.
 - Dungeon floors with no verified monsters borrow real monsters from earlier floors (`instances.json` `floorMonsters`, `borrowRamp`), a deliberate user decision recorded as local.
 - `CLIENT_BUILD` picks the served client build (`src/client-build.cjs`, docs/CLIENT-BUILDS.md): `29ee050459b0` by default, or `7c1bebf98598`, the base build. Guard anything only the newer client understands (features, items in shops, the mall and drops, stats, longer packet bodies) with `NEWER`; the base build must behave as before. A panel only the newer client has is a module in `gameplay/newer-systems.cjs` `MODULES`. Tests run on the default build unless they set `CLIENT_BUILD` before their first `require`.
+- `gameplay/extra-systems.cjs` registers the later systems (ring quests, events, escort, siege, Trợ Chiến, ...) from its `FILES` list. A module there is a factory `(deps) → { handle, use?, login?, tick?, killed?, cleared?, leave? }` with optional statics (`packets.sizes`, `features`, `npcRows`, `add`, `percent`, `power`, `expBonus`); nothing else needs wiring. `login` also runs on every map change, so guard anything meant once per connection. Prefer it for new systems.
 - `CDN_MISS_LOG` records missing `/cdn` paths at runtime; spawning tests should point it at a temp file.
 
 ## Tests

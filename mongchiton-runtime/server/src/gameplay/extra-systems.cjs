@@ -9,7 +9,7 @@
 const fs = require('node:fs'), path = require('node:path');
 const { NEWER } = require('../client-build.cjs');
 
-const FILES = ['small-panels', 'loop-task', 'gift-events', 'tui-nhu-y', 'dungeon-trust', 'ngu-hanh', 'than-khi', 'guild-flags', 'escort', 'banquet', 'assistant', 'siege', 'pair-meditation', 'rank-race', 'festival', 'name-colour', 'bird-flight', 'hints'];
+const FILES = ['small-panels', 'loop-task', 'gift-events', 'tui-nhu-y', 'dungeon-trust', 'ngu-hanh', 'than-khi', 'guild-flags', 'escort', 'banquet', 'assistant', 'siege', 'pair-meditation', 'rank-race', 'festival', 'name-colour', 'bird-flight', 'hints', 'mount-view'];
 const MODULES = Object.fromEntries(FILES.filter(f => fs.existsSync(path.join(__dirname, f + '.cjs'))).map(f => [f, require('./' + f + '.cjs')]));
 const list = Object.values(MODULES);
 const sizes = Object.assign({}, ...list.map(m => m.packets?.sizes));

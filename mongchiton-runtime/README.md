@@ -238,13 +238,20 @@ Tắt game server và sao lưu file state trước khi nạp.
 
 ## Changelog
 
+**2026-12-23: the panels that were still hidden in the client**
+
+- New systems, registered in `gameplay/extra-systems.cjs`: daily and weekly ring quests, the "Nhận quà" events, Túi Như Ý, dungeon difficulty and sending off a cleared dungeon, Trợ Chiến, guild flags, escorts, the wedding banquet, Công Thành Chiến, meditating and healing in pairs, Ngũ Hành, Thần Khí, name colours, the Tết festival, flying on the condor, the ranking race, and the mount depot.
+- Small panels answered: death report, published odds, all tabs of "Xem thông tin", looking at a mount, the arena's pairing marks. Vạn Bảo Các can be reached and plays with real gems.
+- Fixed: joining the arena with the newer client closed the connection; the authored "Tuần hoàn" quests could not be handed in.
+- `scan-client-ops.cjs --sizes` lists client packets whose length the server refuses. Numbers the client does not contain are LOCAL and marked in `server/data/*.json`.
+
 **2026-12-23: more character systems, and a second client build**
 - **Thần Binh Hổ Dực** (`shenbing.cjs`), **Quán đỉnh** (`zhenqi-doll.cjs`), **Chiến Hồn** (`chien-hon.cjs`), the lực chiến detail window (`power-detail.cjs`) and the holy beast exchange (`mounts.cjs`) work on both client builds. Materials drop from bosses and are sold in Tương Dương (LOCAL prices).
 - **Client build `29ee050459b0` is now the default** (docs/CLIENT-BUILDS.md); `CLIENT_BUILD=7c1bebf98598` serves the old one, without anything of the newer panels. Only on the newer build: Hồn Hoàn, Lục Long, Kim Phụng Điêu, Thiên Phú, Đổi phái with gear conversion, and Hiệu ứng bay drawn on the character.
 - **12 Con Giáp** (`con-giap.cjs`), **Tu Hành** (`tu-hanh.cjs`), the **Hoàng Đạo, Bàn Quay and Vương Giả** medal sheets (`medals.cjs`) and the rewritten **lucky wheel** (`yuanpan.cjs`), on the newer build only. Vé Thái Hư Cổ, 55 TPoint and 100 a day, is a LOCAL row of the mall.
 - **The other fourteen Công pháp pages** (`gameplay/kungfu/`, docs/PROTOCOL-KUNGFU-{INFO,TABLE,BIG,COMBAT}.md), on the newer build only, with their skills: the six swords of Lục Mạch, Kiếm Thể Ấn, Phật Quang Phổ Chiếu, Sinh Tử Phù, Cửu Âm claws and the passive effects. Grades, chances and most stats are LOCAL.
 - **LOCAL numbers** are marked in each `server/data/*.json`. The Lục Long and Kim Phụng Điêu pieces keep the original catalog's enormous stats.
-- **Not implemented**: the passive Kim Phụng Điêu skills, part of Hồn Vực Chi Uy level 10, a way into Vạn Bảo Các, Vượt Ngàn Dặm (Tử Hà Công), the stealing skill of Phi Long and the area slow of Huyền Băng Loan.
+- **Not implemented**: the passive Kim Phụng Điêu skills, part of Hồn Vực Chi Uy level 10, Vượt Ngàn Dặm (Tử Hà Công), the stealing skill of Phi Long and the area slow of Huyền Băng Loan.
 
 **2026-12-11: readable original client**
 - **The client JS is served readable** (decision D5): `client-readable/v/7c1bebf98598/src/` holds all 316 files of the mirror's `src/` (`main.js`, `auto-main.js`, every chunk, `features/`, `res/tse.worker.js`). Each string-table call is replaced by the string the client's own decoder returns, the decoder and table are deleted, `o["x"]` is written as `o.x`, hex numbers as decimal, and prettier formats the file. There are no hand edits and no renames. 189,967 strings are inlined and 608 decoder functions removed. `CLIENT_READABLE=0` serves the obfuscated mirror again.
