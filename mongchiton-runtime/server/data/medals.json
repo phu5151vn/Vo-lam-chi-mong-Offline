@@ -1,0 +1,21 @@
+{
+ "source": "The three medal sheets of the character window (gameplay/medals.cjs, docs/PROTOCOL-MEDALS.md). Original: slots, positions, item ids and the medals' own stats (from the item catalog), the 3/6/9/12 thresholds, 'mọi tầng võ công +1' of each Hoàng Đạo medal, which animals carry which special line and its maximum (5, 4, 5, 4). LOCAL: every set value, the special percentages, 'Lực Áp Quần Ma' percentage.",
+ "zodiac": {
+  "kind": 1, "slot": 38, "position": 2551, "item": 722229, "step": 1, "skillEach": 1,
+  "sets": [ { "count": 3, "value": 20000, "skill": 1 }, { "count": 6, "value": 40000, "skill": 1 }, { "count": 9, "value": 60000, "skill": 2 }, { "count": 12, "value": 100000, "skill": 3 } ]
+ },
+ "wheel": {
+  "kind": 2, "slot": 53, "position": 2571, "item": 308353, "step": 1, "skillEach": 0,
+  "sets": [ { "count": 3, "value": 20000, "skill": 1 }, { "count": 6, "value": 40000, "skill": 1 }, { "count": 9, "value": 60000, "skill": 2 }, { "count": 12, "value": 100000, "skill": 3 } ],
+  "special": { "308355": { "type": 3, "pct": 3 }, "308357": { "type": 1, "pct": 3 }, "308362": { "type": 2, "pct": 2 } }
+ },
+ "king": {
+  "kind": 3, "slot": 69, "position": 3450, "item": 723563, "step": 11, "skillEach": 0, "sets": [],
+  "hidden": [
+   { "id": 729147, "name": "Vương Giả - Đế Vương" },
+   { "id": 729765, "name": "Vương Giả - Bí Thuật" },
+   { "id": 731319, "name": "Lực Áp Quần Ma", "monsterDamagePct": 20 },
+   { "id": 733726, "name": "Vũ Khúc Loạn Thế" }
+  ]
+ }
+}

@@ -19,6 +19,8 @@ const honHoanState = require('../gameplay/hon-hoan.cjs');
 const lucLongState = require('../gameplay/luc-long.cjs');
 const thienPhuState = require('../gameplay/thien-phu.cjs');
 const yuanpanState = require('../gameplay/yuanpan.cjs');
+const conGiapState = require('../gameplay/con-giap.cjs');
+const tuHanhState = require('../gameplay/tu-hanh.cjs');
 const vanBaoState = require('../gameplay/van-bao.cjs');
 // Mirrored-build features read out of this client's chunks.
 const biguanState = require('../gameplay/biguan.cjs');
@@ -26,6 +28,8 @@ const voiceState = require('../gameplay/voice.cjs');
 // Ám khí / cung (quest 508 / 509 in-game) and the Đan Điền quest gate (quest 510).
 const weaponState = require('../gameplay/weapon.cjs');
 const dantianState = require('../gameplay/dantian.cjs');
+const shenbingState = require('../gameplay/shenbing.cjs');
+const chienHonState = require('../gameplay/chien-hon.cjs');
 const partyChangeRules = require('../../data/party-change.json');
 const kungfuTable = require('../../../resolved-data/client-data/kungfu.json');
 const itemBuffRules = require('../gameplay/item-buffs.cjs');
@@ -638,7 +642,19 @@ const KUNGFU = {
   dugu: { name: 'Độc Cô Cửu Kiếm', max: duguState.rows.length },
   gl18: { name: 'Giáng Long Thập Bát Chưởng', max: gl18State.TOP, set: gl18State.set },
 };
+// The fourteen pages of the newer client build (gameplay/kungfu/): { g: grade, l: blessing } under r.books. A page with a rule of its
+// own for a set grade exports `set(r, grade, lucky)`.
+const { NEWER } = require('../client-build.cjs'), { PAGES: BOOK_PAGES } = require('../gameplay/kungfu/index.cjs'), bookEngine = require('../gameplay/kungfu/engine.cjs');
+function setBook(r, key, b) {
+  const page = BOOK_PAGES[key], { rules } = page, max = rules.rows.length;
+  if (!NEWER) throw new AdminError('Công pháp này chỉ có ở bản client mới.');
+  const grade = int(b.grade, 0, max, `Số tầng ${rules.name}`), lucky = b.lucky === undefined ? 0 : int(b.lucky, 0, 1e6, 'Điểm chúc phúc');
+  if (page.set) page.set(r, grade, lucky);
+  else { const own = bookEngine.book(r, key); own.g = grade; own.l = Math.min(lucky, rules.rows[grade]?.luckyMax || 0); own.d = bookEngine.dayOf(Date.now(), rules.resetHour); }
+  return `${rules.name} → ${grade} / ${max} tầng.`;
+}
 function kungfu(r, b) {
+  if (Object.hasOwn(BOOK_PAGES, b.system)) return setBook(r, b.system, b);
   const sys = KUNGFU[b.system];
   if (!sys) throw new AdminError('Không có công pháp này.');
   const grade = int(b.grade, 0, sys.max, `Số thức ${sys.name}`);
@@ -671,6 +687,7 @@ function kungfuSummary(r) {
       grade: g.grade, max: gl18State.TOP, lucky: g.lucky,
       mix: g.mix.map(id => (id ? skillById.get(id)?.name || `#${id}` : '')),
     },
+    books: NEWER ? Object.entries(BOOK_PAGES).map(([key, { rules }]) => ({ key, name: rules.name, max: rules.rows.length, grade: bookEngine.grade(rules, r), lucky: r.books?.[key]?.l || 0 })) : [],
   };
 }
 
@@ -875,42 +892,65 @@ function sect(r, b) {
   r.party = party;
   return `Đã đổi môn phái → ${rule.name} (${party}).`;
 }
-// Hồn Hoàn (newer build m-hon-hoan): set the level (broken milestones follow it) or clear the progress.
+// Hồn Hoàn (newer build m-hon-hoan): set the level or clear the progress.
 function honHoan(r, b) {
   if (b.clear === true) { delete r.honhoan; return 'Đã xóa tiến trình Hồn Hoàn.'; }
   const h = honHoanState.init(r);
   if (b.lv !== undefined) {
     const lv = int(b.lv, 0, honHoanState.rules.maxLevel, 'Cấp Hồn Hoàn');
-    h.lv = lv; h.broken = [];
-    for (let m = honHoanState.rules.breakEvery; m <= lv; m += honHoanState.rules.breakEvery) h.broken.push(m);
+    h.lv = lv;
   }
   return `Hồn Hoàn → cấp ${h.lv}.`;
 }
-// Lục Long (newer build m-luc-long): toggle ownership of each dragon kind.
+// Lục Long and Kim Phụng Điêu (newer build): put the six 10-star pieces of a kind on, or take all twelve off
+// (they are destroyed). The skills follow at the next login.
 function lucLong(r, b) {
-  const l = lucLongState.init(r);
-  if (b.long !== undefined) l.long = b.long === true;
-  if (b.dieu !== undefined) l.dieu = b.dieu === true;
-  return `Lục Long: ${l.long ? 'có' : 'không'} Lục Long, ${l.dieu ? 'có' : 'không'} Kim Phụng Điêu.`;
+  const kinds = lucLongState.rules.kinds, kind = kinds[b.wear];
+  if (!kind && b.wear !== 'none') throw new AdminError('Chọn long, dieu hoặc none.');
+  const slots = kind ? kind.skills.map((_, i) => kind.slot + i) : lucLongState.PIECES.map(p => p.slot);
+  r.inventory.slots = r.inventory.slots.filter(it => !slots.includes(it.slot));
+  if (!kind) return 'Đã gỡ Lục Long và Kim Phụng Điêu.';
+  kind.mon10.forEach((id, i) => r.inventory.slots.push({ slot: kind.slot + i, id, count: 1 }));
+  return `Đã mặc đủ 6 món ${kind.label} 10 sao.`;
 }
-// Thiên Phú (newer build m-thien-phu): grant a talent by id, set free đoán-mệnh draws, or clear.
+// Thiên Phú (newer build): open it, put a talent in the first free cell of its hệ, set the free guesses, or clear.
 function thienPhu(r, b) {
   if (b.clear === true) { delete r.thienphu; return 'Đã xóa Thiên Phú.'; }
   const t = thienPhuState.init(r);
+  t.open = true;
   if (b.grant !== undefined) {
-    const id = int(b.grant, 1, 2 ** 31 - 1, 'Mã thiên phú');
-    if (!thienPhuState.talentInfo(id)) throw new AdminError('Mã thiên phú không hợp lệ.');
-    if (!t.talents.some((v) => v.id === id)) t.talents.push({ id, hot: false });
+    const d = thienPhuState.talentInfo(int(b.grant, 1, 2 ** 31 - 1, 'Mã thiên phú'));
+    if (!d) throw new AdminError('Mã thiên phú không hợp lệ.');
+    const cell = t.cells.findIndex((c, i) => !c && thienPhuState.rules.cells[i] === d.he);
+    if (cell < 0) throw new AdminError('Hết ô trống của hệ này.');
+    t.cells[cell] = thienPhuState.entry(b.grant);
   }
-  if (b.free !== undefined) t.free.doan = int(b.free, 0, 9999, 'Lượt đoán mệnh miễn phí');
-  return `Thiên Phú: ${t.talents.length} thiên phú, ${t.free.doan} lượt đoán miễn phí.`;
+  if (b.free !== undefined) t.free.guess = int(b.free, 0, 9999, 'Lượt đoán mệnh miễn phí');
+  return `Thiên Phú: đã khảm ${t.cells.filter(Boolean).length}/${t.cells.length} ô, còn ${t.free.guess} lượt đoán miễn phí.`;
 }
-// Bàn Quay (newer build m-yuanpan): reset the spin state or mark every prize as already won.
+// Bàn Quay (newer build): choose the wheel, with a medal waiting on it or none, or start over.
 function yuanpan(r, b) {
   if (b.clear === true) { delete r.yuanpan; return 'Đã đặt lại Bàn Quay May Mắn.'; }
-  const y = yuanpanState.init(r);
-  if (b.unlockAll === true) { for (const s of yuanpanState.rules.wheel) y.owned[s.itemId] = true; }
-  return `Bàn Quay: đã nhận ${Object.keys(y.owned).length}/${yuanpanState.rules.wheel.length} phần thưởng.`;
+  const { wheels } = yuanpanState.rules, now = yuanpanState.init(r), stone = b.stone === undefined ? now.stone : int(b.stone, 1, 2 ** 31 - 1, 'Mã đá quay');
+  if (b.stone === undefined && b.prize === undefined) throw new AdminError('Không có thay đổi nào.');
+  if (!wheels[stone]) throw new AdminError(`Mã đá quay: chọn ${Object.keys(wheels).join(' hoặc ')}.`);
+  const prize = b.prize === undefined ? 0 : int(b.prize, 0, 2 ** 31 - 1, 'Mã huân chương');
+  if (prize && !wheels[stone].prizes.includes(prize)) throw new AdminError('Huân chương này không có trên vòng quay đã chọn.');
+  if (prize && yuanpanState.owned(r).has(prize)) throw new AdminError(`Nhân vật đã có ${itemName(prize)}.`);
+  r.yuanpan = { stone, prize };
+  return `Bàn Quay → ${itemName(stone)}, ${prize ? `đang chờ nhận ${itemName(prize)}` : 'không có huân chương chờ nhận'}.`;
+}
+// 12 Con Giáp (newer build): how many animals are activated, in their order.
+function conGiap(r, b) {
+  r.congiap = int(b.level, 0, conGiapState.rules.rows.length, 'Số con giáp');
+  return `12 Con Giáp → đã kích hoạt ${r.congiap}/${conGiapState.rules.rows.length}.`;
+}
+// Tu Hành (newer build): the books learned and the bar of the next one.
+function tuHanh(r, b) {
+  const { books } = tuHanhState.rules, learned = int(b.learned, 0, books.length, 'Số cuốn đã ngộ'), next = books[learned];
+  const bar = b.bar === undefined ? 0 : int(b.bar, 0, next ? next.max - 1 : 0, 'Độ tu hành');
+  r.tuhanh = { learned, bar };
+  return `Tu Hành → đã ngộ ${learned}/${books.length} cuốn${next ? `, độ tu hành ${bar}/${next.max}` : ''}.`;
 }
 // Vạn Bảo Các (newer build m-van-bao): cancel an open giám-bảo round.
 function vanBao(r, b) {
@@ -997,16 +1037,84 @@ function weaponSummary(r) {
   };
 }
 
+// Thần Binh Hổ Dực: sets the steps of the worn piece, else of the first one in the bag; without one, a new piece is
+// put on (whatever is worn in that slot goes to the bag). `value` is what each of the six linh hóa lines is worth, 0 for none.
+const tigerOf = r => shenbingState.worn(r) || r.inventory.slots.find(shenbingState.isTiger);
+function shenbing(r, b) {
+  const { cfg } = shenbingState, max = cfg.spirit.max;
+  const value = b.value === undefined ? undefined : int(b.value, 0, max, 'Mỗi dòng linh hóa');
+  let it = tigerOf(r);
+  if (!it) {
+    const old = r.inventory.slots.find(v => v.slot === cfg.slot);
+    if (old) {
+      const slot = freeSlot(r);
+      if (slot === null) throw new AdminError('Túi đầy, không còn chỗ cho thần binh đang mặc.');
+      old.slot = slot;
+    }
+    it = { slot: cfg.slot, id: cfg.base, count: 1 };
+    r.inventory.slots.push(it);
+  }
+  if (typeof b.opened === 'boolean') it.id = b.opened ? cfg.opened : cfg.base;
+  for (const key of ['expand', 'legend']) if (typeof b[key] === 'boolean') { if (b[key]) it[key] = true; else delete it[key]; }
+  if (value === 0 && it.spirit) { delete it.spirit; delete it.opts; }
+  else if (value) { it.spirit = true; it.opts = Array.from({ length: cfg.spirit.lines }, () => ({ type: 1, val: value })); }
+  const s = shenbingSummary(r);
+  return `Thần binh → ${s.name}${s.value ? `, linh hóa 6 dòng (thấp nhất ${s.value})` : ''}${s.expand ? ', đã kích hoạt' : ''}${s.legend ? ', sử thi' : ''}.`;
+}
+function shenbingSummary(r) {
+  const it = tigerOf(r), { cfg } = shenbingState;
+  return { have: !!it, name: it ? itemName(it.id) : '', worn: it?.slot === cfg.slot, opened: it?.id === cfg.opened, max: cfg.spirit.max,
+    value: it?.spirit ? Math.min(...it.opts.map(o => o.val)) : 0, expand: it?.expand === true, legend: it?.legend === true };
+}
+
+// Chiến Hồn: `fill` sets a top orange soul into every open hole of the worn pieces (empty holes only), `clear` takes
+// every soul off them; `stone` and `point` are the two balances of the shop.
+const soulPieces = r => r.inventory.slots.filter(it => it.slot >= 1 && it.slot <= 12);
+function chienHon(r, b) {
+  const { cfg, need } = chienHonState, done = [], s = r.chienHon ||= {};
+  const stone = b.stone === undefined ? undefined : int(b.stone, 0, 1_000_000, 'Chiến Hồn Thạch');
+  const point = b.point === undefined ? undefined : int(b.point, 0, 1_000_000, 'Tích điểm');
+  if (b.clear === true) { for (const it of soulPieces(r)) delete it.souls; done.push('đã gỡ mọi hồn trên trang bị'); }
+  if (b.fill === true) {
+    let set = 0;
+    for (const it of soulPieces(r)) {
+      const holes = Math.min(cfg.holes, Math.max(1, itemById.get(it.id)?.grade || 0)), souls = it.souls ||= [];
+      for (let hole = 1; hole <= holes; hole++) {
+        const free = cfg.attributes.find(a => !souls.some(g => g.a === a.type));
+        if (!free || souls.some(g => g.hole === hole)) continue;
+        souls.push({ a: free.type, q: 6, exp: need(6, cfg.growth.maxLevel), hole }); set++;
+      }
+      souls.sort((x, y) => x.hole - y.hole);
+      if (souls.length) it.bind = true; else delete it.souls;
+    }
+    if (!set) throw new AdminError('Không có lỗ trống nào trên trang bị đang mặc.');
+    done.push(`đã khảm ${set} hồn cam cấp ${cfg.growth.maxLevel}`);
+  }
+  if (stone !== undefined) { s.stone = stone; done.push(`Chiến Hồn Thạch → ${stone}`); }
+  if (point !== undefined) { s.point = point; done.push(`tích điểm → ${point}`); }
+  if (!done.length) throw new AdminError('Không có thay đổi nào.');
+  return `Chiến Hồn: ${done.join(', ')}.`;
+}
+function chienHonSummary(r) {
+  const s = r.chienHon || {};
+  return { stone: s.stone || 0, point: s.point || 0, bag: (s.bag || []).length, bagMax: chienHonState.cfg.bag.cells,
+    set: soulPieces(r).reduce((n, it) => n + (it.souls || []).length, 0) };
+}
+
 const ACTIONS = {
   basic: { run: basic, live: true },
   weapon: { run: weapon, live: true },
+  shenbing: { run: shenbing, live: true },
+  'chien-hon': { run: chienHon, live: true },
   biguan: { run: biguan, live: true },
   voice: { run: voice, live: true },
   sect: { run: sect, live: true },
   'hon-hoan': { run: honHoan, live: true },
-  'luc-long': { run: lucLong, live: true },
+  'luc-long': { run: lucLong, live: false },
   'thien-phu': { run: thienPhu, live: true },
   yuanpan: { run: yuanpan, live: true },
+  'con-giap': { run: conGiap, live: true },
+  'tu-hanh': { run: tuHanh, live: true },
   'van-bao': { run: vanBao, live: true },
   amulet: { run: amulet, live: true },
   feast: { run: feast, live: true },
@@ -1042,6 +1150,6 @@ const ACTIONS = {
 };
 
 module.exports = {
-  ACTIONS, AdminError, int, MONEY_MAX, MAX_COUNT, TRAINING_STANCES, upgradeItems, kungfuSummary, amuletSummary, weaponSummary,
+  ACTIONS, AdminError, int, MONEY_MAX, MAX_COUNT, TRAINING_STANCES, upgradeItems, kungfuSummary, amuletSummary, weaponSummary, shenbingSummary, chienHonSummary,
   POINT_NAMES, HEAD_MIN, HEAD_MAX, GUILD_RANKS, taskDefinitions, gearSets,
 };

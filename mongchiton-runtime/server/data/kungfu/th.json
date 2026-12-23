@@ -1,0 +1,36 @@
+{
+  "_comment": "Thái Huyền Thần Công. From the client's texts: 24 thức, level 71, the pill that learns a thức for certain, the blessing cleared every dawn, the one-time Đỉnh bonus and the verses of Lý Bạch it quotes. ORIGINAL: 40818's stats (its description; its second effect, a chance of extra damage, is not done). LOCAL: every other number, the glosses, 6:00 as the hour of dawn (the client's texts for the sister pages) and the ids 900067-900069. The names are the 24 verses of «Hiệp Khách Hành». extras: Đỉnh first.",
+  "key": "th", "name": "Thái Huyền Thần Công", "feature": 2079, "level": 71,
+  "item": 900067, "direct": 900068, "itemCount": [2, 25], "rate": [45, 8], "luckyMax": [100, 1000], "resetHour": 6,
+  "final": [35000, 9000, 0, 0, 180000, 6000, 150], "curve": 1.5,
+  "rows": [
+    { "name": "Triệu khách mạn hồ anh", "desc": "Hiệp khách nước Triệu, dải mũ buông thô sơ." },
+    { "name": "Ngô câu sương tuyết minh", "desc": "Gươm Ngô cong sáng như sương tuyết." },
+    { "name": "Ngân yên chiếu bạch mã", "desc": "Yên bạc soi bóng ngựa trắng." },
+    { "name": "Táp đạp như lưu tinh", "desc": "Vó phi vun vút tựa sao sa." },
+    { "name": "Thập bộ sát nhất nhân", "desc": "Mười bước hạ một người." },
+    { "name": "Thiên lý bất lưu hành", "desc": "Ngàn dặm chẳng dừng chân." },
+    { "name": "Sự liễu phất y khứ", "desc": "Xong việc phủi áo ra đi." },
+    { "name": "Thâm tàng thân dữ danh", "desc": "Giấu kín cả thân lẫn danh." },
+    { "name": "Nhàn quá Tín Lăng ẩm", "desc": "Nhàn rỗi ghé Tín Lăng Quân uống rượu." },
+    { "name": "Thoát kiếm tất tiền hoành", "desc": "Cởi kiếm đặt ngang trước gối." },
+    { "name": "Tương chích đạm Chu Hợi", "desc": "Đem thịt nướng mời Chu Hợi." },
+    { "name": "Trì thương khuyến Hầu Doanh", "desc": "Nâng chén khuyên Hầu Doanh." },
+    { "name": "Tam bôi thổ nhiên nặc", "desc": "Ba chén rượu, một lời hứa." },
+    { "name": "Ngũ nhạc đảo vi khinh", "desc": "Năm ngọn núi lớn cũng hóa nhẹ." },
+    { "name": "Nhãn hoa nhĩ nhiệt hậu", "desc": "Khi mắt hoa tai nóng hơi men." },
+    { "name": "Ý khí tố nghê sinh", "desc": "Ý khí bốc lên thành cầu vồng trắng." },
+    { "name": "Cứu Triệu huy kim chùy", "desc": "Cứu Triệu, vung chùy vàng." },
+    { "name": "Hàm Đan tiên chấn kinh", "desc": "Thành Hàm Đan chấn động trước tiên." },
+    { "name": "Thiên thu nhị tráng sĩ", "desc": "Ngàn năm còn hai tráng sĩ." },
+    { "name": "Huyên hách Đại Lương thành", "desc": "Lừng lẫy khắp thành Đại Lương." },
+    { "name": "Túng tử hiệp cốt hương", "desc": "Dẫu chết, xương hiệp vẫn thơm." },
+    { "name": "Bất tàm thế thượng anh", "desc": "Chẳng thẹn với anh hùng trên đời." },
+    { "name": "Thùy năng thư các hạ", "desc": "Ai kẻ ngồi chép sách dưới gác." },
+    { "name": "Bạch thủ Thái Huyền kinh", "desc": "Bạc đầu với kinh Thái Huyền." }
+  ],
+  "extras": [
+    { "id": 900069, "needGrade": 24, "add": [20000, 5000, 300, 300, 100000, 0, 0], "skill": 3 },
+    { "id": 40818, "add": [200000, 100000, 888, 888, 200000, 0, 0], "skill": 6 }
+  ]
+}

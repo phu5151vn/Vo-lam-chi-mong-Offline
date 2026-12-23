@@ -27,6 +27,7 @@ function readGifts(b) { // y
 }
 function readView(b) { // v
   const r = new Reader(b), out = { feastId: r.i32(), type: r.u8(), tableId: r.i32(), name: r.str(), gave: r.u8() === 1, sceneId: r.i32(), x: r.i16(), y: r.i16(), dis: r.i16(), left: r.i32(), exp: r.f64(), zhenqi: r.i32(), gifts: r.i32(), minCopper: r.i32() };
+  if (require("../src/client-build.cjs").NEWER) out.bySystem = r.u8() === 1;
   assert.equal(r.o, b.length, "view reader consumed the whole body");
   return out;
 }

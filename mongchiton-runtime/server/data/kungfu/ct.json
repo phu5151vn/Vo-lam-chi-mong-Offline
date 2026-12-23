@@ -1,0 +1,15 @@
+{
+  "_comment": "Kim Chung Tráo. From the client's texts: 12 ải, level 70, tickets fill the four bars of the current ải and count at once, full bars allow the learning with Hộ Thể Thần Đơn, at 12 a single forging. ORIGINAL: the forge item 9655 and its +28888 attack. LOCAL: every other number, the names, the texts and the ids 900076, 900077. ve: tickets of each ải.",
+  "key": "ct", "name": "Kim Chung Tráo", "feature": 2078, "level": 70,
+  "item": 900077, "itemCount": [3, 30], "rate": [50, 12], "luckyMax": [100, 800], "ticket": 900076,
+  "final": [0, 12000, 0, 0, 250000, 5000, 150], "curve": 1.5,
+  "intro": "Hộ thể thần công của Thiếu Lâm: chân khí bao quanh người như chuông vàng úp xuống, đao thương khó vào. Dùng Vé luyện đầy bốn thanh của ải rồi mới lĩnh ngộ được ải kế.",
+  "skillDesc": "Chuông vàng hộ thể: phần thanh đã luyện cộng thẳng Sinh lực, Phòng thủ, Nội lực, Thể lực vào nhân vật, chưa cần đợi lĩnh ngộ.",
+  "rows": [
+    { "name": "Thiết Bố", "ve": 10 }, { "name": "Đồng Bì", "ve": 20 }, { "name": "Thiết Cốt", "ve": 30 },
+    { "name": "Kim Thân", "ve": 40 }, { "name": "Hộ Tâm", "ve": 50 }, { "name": "Bế Huyệt", "ve": 60 },
+    { "name": "Ngự Khí", "ve": 70 }, { "name": "Cương Khí", "ve": 80 }, { "name": "Kim Chung", "ve": 90 },
+    { "name": "Hoàng Chung", "ve": 100 }, { "name": "Bất Hoại", "ve": 110 }, { "name": "Kim Cương", "ve": 120 }
+  ],
+  "extras": [{ "id": 9655, "needGrade": 12, "add": [28888, 0, 0, 0, 0, 0, 0] }]
+}

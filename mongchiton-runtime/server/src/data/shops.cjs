@@ -5,6 +5,7 @@
 // publisher list and the legacy shop rules apply unchanged.
 const publisher = require('./publisher.cjs');
 const local = require('../../data/local-shop-items.json');
+const { NEWER } = require('../client-build.cjs');
 
 function merge(base, extra) {
   const out = new Map([...base].map(([scene, ids]) => [scene, ids.slice()]));
@@ -16,8 +17,12 @@ function merge(base, extra) {
   return out;
 }
 
+const { _comment, ...newerShops } = local.newerShops;
+const rows = NEWER ? merge(merge([], local.shops), newerShops) : local.shops;
+
 module.exports = {
-  shops: publisher.present ? merge(publisher.shops, local.shops) : publisher.shops,
+  shops: publisher.present ? merge(publisher.shops, NEWER ? Object.fromEntries(rows) : rows) : publisher.shops,
   localShops: local.shops,
+  newerShops,
   merge,
 };

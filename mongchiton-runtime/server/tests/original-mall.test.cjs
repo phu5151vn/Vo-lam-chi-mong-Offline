@@ -1,3 +1,4 @@
+process.env.CLIENT_BUILD='7c1bebf98598'; // the captured mall alone; the newer build adds a local row (tu-hanh.test.cjs)
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {Writer}=require('../src/network/codec.cjs');
 const original=require('../../resolved-data/original-mall.json');

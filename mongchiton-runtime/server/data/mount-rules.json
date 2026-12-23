@@ -30,6 +30,15 @@
     12611,
     12612
   ],
+  "holy": {
+    "_comment": "Trao đổi Tứ Thánh Thú (NPC function 35, C 1790/1791). Sourced: the NPC (Tương Dương 1773, 'Thần Thú Chi Hồn'), a legendary Long Lân at 100% mộng ảo, the four beasts. The client's default count is 8888; LOCAL: the count below and the growth factor of a beast.",
+    "from": [12652, 12662],
+    "beasts": [20001, 20002, 20003, 20004],
+    "souls": [7500021, 7500022, 7500023, 7500024],
+    "need": 300,
+    "dream": 100,
+    "factor": 1.3
+  },
   "spiritStep": 5,
   "spiritCraftItem": 2022,
   "spiritCraftMs": 86400000,

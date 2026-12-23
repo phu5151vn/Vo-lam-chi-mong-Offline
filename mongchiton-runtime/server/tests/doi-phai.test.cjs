@@ -6,12 +6,13 @@ const assert = require('node:assert/strict');
 const { Writer, validate } = require('../src/network/codec.cjs');
 const makeDoiPhai = require('../src/gameplay/doi-phai.cjs');
 const rules = require('../data/party-change.json');
+const defs = new Map(require('../src/gameplay/inventory.cjs').itemDefinitions.map(d => [d.id, d]));
 
 function setup() {
   const sent = [];
   const send = (ws, id, fn) => { const w = new Writer(); fn(w); sent.push({ id, body: w.bytes() }); };
   let saves = 0, changes = 0;
-  const dp = makeDoiPhai({ send, save: () => { saves++; }, onChange: () => { changes++; } });
+  const dp = makeDoiPhai({ send, save: () => { saves++; }, onChange: () => { changes++; }, defs });
   const ws = { ready: true, role: { id: 7, party: 1, known: {}, inventory: { slots: [] } } };
   return { dp, ws, sent, saves: () => saves, changes: () => changes };
 }
@@ -49,14 +50,13 @@ test('login is dormant (the sect menu only appears on NPC interaction)', () => {
   assert.equal(s.sent.length, 0);
 });
 
-test('open() pushes the full party menu with the LOCAL open flags', () => {
+test('open() pushes the three open sects the player is not in', () => {
   const s = setup();
-  s.dp.open(s.ws);
+  s.dp.use(s.ws, { id: rules.token });
   const m = parseOpen(s.sent.at(-1).body);
   assert.equal(m.current, 1);
-  assert.equal(m.list.length, rules.parties.length);
-  assert.equal(m.list[0].open, true);  // Thiếu Lâm open
-  assert.equal(m.list[4].open, false); // Bạch Đà closed locally
+  assert.deepEqual(m.list, [2, 3, 4].map(party => ({ party, open: true })));
+  assert.equal(s.dp.use(s.ws, { id: 1 }), false);
 });
 
 test('changing sect spends a token, converts skills by slot and replies ok', () => {
@@ -94,14 +94,17 @@ test('a change without the token, to the same sect, or to a closed sect is refus
   assert.equal(parseResult(s.sent.at(-1).body).ok, false);
 });
 
-test('equip-info quote round-trips the wire with next=0 (documented safe no-op)', () => {
-  const s = setup();
-  const b = Buffer.alloc(7); b.writeInt16BE(3, 0); b.writeInt32BE(123456, 2); b[6] = 2;
-  assert.equal(s.dp.handle(s.ws, 0xbcf, b), true);
-  const q = parseEquipInfo(s.sent.at(-1).body);
-  assert.equal(q.slot, 3); assert.equal(q.id, 123456); assert.equal(q.party, 2);
-  assert.equal(q.next, 0, 'no cross-party equipment table on the server -> no conversion offered');
-  assert.equal(q.material, rules.equip.material);
+test('gear changes sect: quote, cost, and the piece keeps its state', () => {
+  const s = setup(), E = rules.equip, r = s.ws.role, body = (slot, id, party) => { const b = Buffer.alloc(7); b.writeInt16BE(slot, 0); b.writeInt32BE(id, 2); b[6] = party; return b; };
+  r.copper = E.copper; r.inventory.slots.push({ slot: 100, id: 101511, count: 1, stars: [5] }, { slot: 101, id: E.material, count: E.count });
+  const quote = (id, party) => { s.dp.handle(s.ws, 0xbcf, body(100, id, party)); return parseEquipInfo(s.sent.at(-1).body); };
+  assert.deepEqual(quote(101511, 2), { slot: 100, id: 101511, party: 2, next: 101521, material: E.material, count: E.count, copper: E.copper, rate: E.rate });
+  assert.equal(quote(101511, 1).next, 0, 'its own sect'); assert.equal(quote(101511, 5).next, 0, 'a closed sect'); assert.equal(quote(2011, 2).next, 0, 'no sect at all');
+  const change = (...a) => { s.dp.handle(s.ws, 0xbd1, body(...a)); return s.sent.at(-1).body[0]; };
+  assert.equal(change(101, 101511, 2), 0, 'another bag slot');
+  assert.equal(change(100, 101511, 2), 1);
+  assert.deepEqual(r.inventory.slots, [{ slot: 100, id: 101521, count: 1, stars: [5] }]); assert.equal(r.copper, 0);
+  assert.equal(change(100, 101521, 3), 0, 'nothing left to pay with');
 });
 
 test('handle leaves foreign packets alone', () => {

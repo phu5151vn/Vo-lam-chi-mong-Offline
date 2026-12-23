@@ -1,0 +1,21 @@
+{
+  "_comment": "Numbers of gameplay/shenbing.cjs (docs/PROTOCOL-THAN-BINH.md). Sourced from the item texts and the client's panel texts: 1 Búa 9247 + 100 Đá 9248, 100 Đá Linh Hóa, six attack lines that start at 1 and gain 1-10 a wash up to 2888 (the Vietnamese panel text; its Chinese key says 600), +5000, +8888, +2 võ công levels, 100% success everywhere, the amulet range 10-20 with 15 as the restore point, 18 stones for the legendary amulet. LOCAL: the counts of 9306, 9580, 9657, 9609 and 9610, and the even odds of an amulet wash.",
+  "pieces": { "ids": [9195, 9196, 9197, 9198, 9199, 9200], "reward": 119201 },
+  "base": 119201,
+  "opened": 119401,
+  "slot": 14,
+  "ops": {
+    "29": { "key": "open", "name": "Khai quang", "cost": [[9247, 1], [9248, 100]] },
+    "30": { "key": "spirit", "name": "Linh hóa", "cost": [[9304, 100]] },
+    "31": { "key": "wash", "name": "Tẩy luyện", "cost": [[9306, 5]] },
+    "32": { "key": "legend", "name": "Sử thi", "cost": [[9657, 10]], "attack": 8888 },
+    "33": { "key": "expand", "name": "Kích hoạt", "cost": [[9580, 10]], "attack": 5000 }
+  },
+  "spirit": { "lines": 6, "start": 1, "stepMin": 1, "stepMax": 10, "max": 2888 },
+  "skillLevels": 2,
+  "amulet": {
+    "wash": [9609, 1], "restore": [9610, 1], "legend": [40864, 18],
+    "min": 10, "max": 20, "start": 15, "upRate": 0.5, "legendId": 113701
+  },
+  "dragon": { "ids": [113701, 113801], "chance": 0.05, "guardMs": 5000, "coolMs": 90000 }
+}

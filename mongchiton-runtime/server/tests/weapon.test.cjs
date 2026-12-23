@@ -102,7 +102,7 @@ test('op 1 answers with the state packet of each subsystem plus the material bag
   env.reset();
   env.weapon.login(env.ws);
   assert.deepEqual(env.ids(), [795, 794, 781, 785, 789]);
-  assert.deepEqual(env.last(795).b, Buffer.from([1, 1, 1]));
+  assert.deepEqual(env.last(795).b, Buffer.from(require('../src/client-build.cjs').NEWER ? [1, 1, 1, 0] : [1, 1, 1]));
 
   // the role state is created in init, like mounts.init / meridian.init. Opening the ám khí tab
   // grants nothing: the first ám khí is the reward of Trưởng Lão's quest 508.

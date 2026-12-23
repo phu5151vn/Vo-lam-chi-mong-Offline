@@ -1,0 +1,22 @@
+{
+ "_about": "Tu Hành (gameplay/tu-hanh.cjs, docs/PROTOCOL-TU-HANH.md). From the client's texts: ten books learned in order, one Vé Thái Hư Cổ a try, a learned book's stats add to the character, the ticket's price (55 TPoint), bound state and limit (100 a day), and the stats of `top` (Tu Hành-Đỉnh) and `hidden` (Tu Thành Chánh Quả). LOCAL: the ticket's id and icon, the mall row's id, the book names, poems, bar sizes and stats, every gain and chance, and that both final bonuses come with the tenth book (`books`; the client does not say when). `add` is [atk,def,crit,dodge,hp,mp,pp].",
+ "ticket": 900080,
+ "need": 1,
+ "gain": { "normal": 10, "great": 50, "sudden": 200 },
+ "chance": { "great": 0.1, "sudden": 0.02 },
+ "top": { "books": 10, "add": [28888, 18888, 888, 888, 88888, 0, 0], "skill": 0 },
+ "hidden": { "books": 10, "add": [128888, 88888, 888, 888, 888888, 0, 0], "skill": 6 },
+ "mall": {"tab":1,"id":900080,"itemId":900080,"price":55,"origin":55,"limit":100,"bind":true,"hot":false,"off":false,"name":"Vé Thái Hư Cổ","iconBig":5610,"effect":"","desc":"Dùng ở thẻ Tu hành của bảng Nhân vật: mỗi lần lĩnh ngộ tốn 1 vé."},
+ "books": [
+  {"id":1,"name":"Trúc Cơ Kinh","poem":"Nền đất vững thì đài cao mới đứng.\nHơi thở đều thì tâm mới định.\nBước đầu tu hành: tĩnh tọa trúc cơ.","max":500,"add":[1000,300,0,0,5000,150,5]},
+  {"id":2,"name":"Dẫn Khí Kinh","poem":"Khí theo ý mà đi, ý theo hơi mà lặng.\nMột sợi chân khí nối thông trăm mạch.\nDẫn khí nhập thể, thân nhẹ như mây.","max":1000,"add":[2000,600,0,0,10000,300,10]},
+  {"id":3,"name":"Tĩnh Tâm Kinh","poem":"Nước lặng soi được trăng, tâm lặng soi được mình.\nGió qua cành trúc, trúc không giữ gió.\nTâm không vướng bận, chiêu không sơ hở.","max":1500,"add":[3500,1050,0,0,17500,525,18]},
+  {"id":4,"name":"Luyện Cốt Kinh","poem":"Trăm lần rèn mới thành thép tốt.\nNghìn lần luyện mới thành cốt cứng.\nGân cốt như sắt, trăm đòn không lui.","max":2000,"add":[5000,1500,0,0,25000,750,25]},
+  {"id":5,"name":"Ngưng Thần Kinh","poem":"Mắt nhìn một điểm, thần tụ một nơi.\nTrong tiếng trống trận vẫn nghe lá rơi.\nThần tụ thì chiêu đến trước ý.","max":2500,"add":[7000,2100,0,0,35000,1050,35]},
+  {"id":6,"name":"Hóa Khí Kinh","poem":"Cương nhu đổi chỗ, hư thực nương nhau.\nNội lực như sông, chảy mãi không cạn.\nKhí hóa muôn hình, tùy tâm mà phát.","max":3000,"add":[9000,2700,0,0,45000,1350,45]},
+  {"id":7,"name":"Kết Đan Kinh","poem":"Lửa nhỏ nung lâu, đan thành trong lặng lẽ.\nĐan điền sáng tựa trăng rằm.\nKim đan đã kết, công lực tăng bội.","max":3500,"add":[11500,3450,0,0,57500,1725,58]},
+  {"id":8,"name":"Phản Hư Kinh","poem":"Có rồi lại không, không rồi lại có.\nQuên chiêu mới thấy được chiêu.\nPhản phác quy chân, vô chiêu thắng hữu chiêu.","max":4000,"add":[14000,4200,0,0,70000,2100,70]},
+  {"id":9,"name":"Hợp Đạo Kinh","poem":"Người thuận theo đất, đất thuận theo trời.\nTrời thuận theo đạo, đạo ở trong lòng.\nThân hợp với đạo, vạn vật quy tâm.","max":4500,"add":[17000,5100,0,0,85000,2550,85]},
+  {"id":10,"name":"Thái Hư Kinh","poem":"Thái hư không bờ, một niệm soi khắp.\nMười cuốn đã ngộ, đường tu đã trọn.\nTu thành chánh quả, tiêu dao thiên địa.","max":5000,"add":[20000,6000,0,0,100000,3000,100]}
+ ]
+}

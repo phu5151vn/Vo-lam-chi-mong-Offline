@@ -1,0 +1,9 @@
+{
+  "_comment": "Sinh Tử Phù. LOCAL: every number and the material's id; the original server sent its table and no copy of it was found. From the client's own texts: 12 tầng, low rate with a blessing whose full bar never fails, the material's name, the skill (captured/skill-defs.json) and that it comes with tầng 1.",
+  "key": "stp", "name": "Sinh Tử Phù", "feature": 2117, "level": 1,
+  "item": 900060, "itemCount": [2, 24], "rate": [40, 8], "luckyMax": [100, 1000],
+  "final": [10000, 2500, 0, 0, 50000, 2000, 100], "curve": 1.5,
+  "skill": 80200301, "skillFrom": 1, "skillCooldown": 60000,
+  "intro": "Tuyệt kĩ của Thiên Sơn Đồng Mỗ: hóa rượu thành băng, đánh vào huyệt đạo, sống không được, chết không xong.",
+  "rows": ["Tầng 1", "Tầng 2", "Tầng 3", "Tầng 4", "Tầng 5", "Tầng 6", "Tầng 7", "Tầng 8", "Tầng 9", "Tầng 10", "Tầng 11", "Tầng 12"]
+}

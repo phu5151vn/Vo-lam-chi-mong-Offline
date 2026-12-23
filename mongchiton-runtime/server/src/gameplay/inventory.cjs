@@ -37,6 +37,12 @@ const systemItems=[
   ...require('../../data/dantian.json').items,
   ...require('../../data/jingjie.json').items,
   ...require('./amulet.cjs').items,
+  ...require('./chien-hon.cjs').items,
+];
+// Items of the panels only client build 29ee050459b0 has. They stay out of the login S240: held() and C1663 send them.
+const panelItems=[
+  ...require('../../data/newbuild-items.json').items.map(d=>({kind:1,stack:999,flags:11,drugType:0,value:0,buyPrice:0,salePrice:0,...d})),
+  ...require('./thien-phu.cjs').items,...require('./flying-effects.cjs').items,
 ];
 const base=[...localDefs.filter(d=>!originalIds.has(d.id)),...originalMall.items,...mountItems.filter(d=>!originalIds.has(d.id)&&!localDefs.some(v=>v.id===d.id))];
 // First definition of an id wins, so nothing already in the catalog is silently replaced.
@@ -98,8 +104,10 @@ function layerCatalog(core,{publisherCatalog=new Map(),capturedCatalog=new Map()
   }
   return [...byId.values()];
 }
-const defs=!publisher.present&&!captured.present?coreDefs:layerCatalog(coreDefs,{
+const layered=!publisher.present&&!captured.present?coreDefs:layerCatalog(coreDefs,{
   publisherCatalog:publisher.present?publisher.catalog:new Map(),capturedCatalog:captured.catalog,localIds,asset:id=>itemAssets.asset(id)});
+const layeredIds=new Set(layered.map(d=>d.id));
+const defs=[...layered,...panelItems.filter(d=>!layeredIds.has(d.id))];
 const defById=new Map(defs.map(d=>[d.id,d]));
 // The wire frame length is u16-capped (app.cjs send), so the full 4000+ catalog cannot ride one S240.
 // The client merges defs by id (chunk-LTSCT4IL) and lazily asks for the rest with C1663 (DefAsk),
@@ -132,28 +140,34 @@ function fits(d,role){
 // Character body positions (client et[]: 1-12 base gear, 13 特殊, 14 神器, 15/16 玉佩, 17 游龙之刃,
 // 18 轩辕剑, 19 弓). 0 is "not equipment" and 20 has no slot; 21-24 are mount gear (mountGear()).
 const bodyPosition=p=>Number.isInteger(p)&&p>=1&&p<=19;
+// The worn slot of a position: its own number, 26-37 for the Lục Long / Kim Phụng Điêu pieces, 38-80 for the medals (medals.cjs), which only
+// the newer client build has cells for. 0: not worn on the body.
+const bodySlot=p=>bodyPosition(p)?p:require('../client-build.cjs').NEWER?require('./luc-long.cjs').slotOf(p)||require('./medals.cjs').slotOf(p)||require('./kungfu/index.cjs').slotOf(p):0;
 // Variable-length instance tail (chunk-LTSCT4IL `I`): dur, innate, stars[], opts[], durMax, gems[],
 // cvFlags, cvVal, ascend. Byte-identical to the previous fixed tail for an item with no upgrades, and
 // the one place stars/opts/gems/innate/ascend reach the wire so the equip-upgrade systems show up
 // (gameplay/equip-upgrade.cjs, docs/PROTOCOL-REN-TRANG-BI.md). cvType/cvVal still carry Đồ Đằng.
 // Record flags byte: 1 bound, 2 carries the amulet / Xá Lợi block that writeInstanceTail appends.
-// 8 carries the legendary attribute, 32 the drilled holes (equip-forge.cjs).
+// 8 carries the legendary attribute, 16 the hidden attributes of Hổ Dực (shenbing.cjs), 32 the drilled holes (equip-forge.cjs).
 const forge=()=>require('./equip-forge.cjs');
-const recordFlags=it=>1|(require('./amulet.cjs').record(it)?2:0)|(it.orange?8:0)|(forge().drills(it)?32:0);
+const recordFlags=it=>1|(require('./amulet.cjs').record(it)?2:0)|(it.orange?8:0)|(shenbing().record(it)?16:0)|(forge().drills(it)?32:0);
+const shenbing=()=>require('./shenbing.cjs');
 function writeInstanceTail(w,it){
   w.i32(it.dur||0).u8(it.innate||0);
   const stars=Array.isArray(it.stars)?it.stars:[];w.u8(stars.length);for(const s of stars)w.u8((s||0)&0xff);
   const opts=Array.isArray(it.opts)?it.opts:[];w.u8(opts.length);for(const o of opts)w.u8((o.type||0)&0xff).i32(o.val||0);
   w.i32(it.durMax||0);
   const gems=Array.isArray(it.gems)?it.gems:[];w.u8(gems.length);for(const g of gems)w.i32(g.id||0).u8((g.type||0)&0xff).i32(g.val||0);
-  w.u8((it.cvType||0)&0x3f).u8(it.cvVal||0).u8(it.ascend||0);
+  w.u8(((it.cvType||0)&0x3f)|(require('./chien-hon.cjs').marked(it)?0x80:0)).u8(it.cvVal||0).u8(it.ascend||0);
   const amulet=require('./amulet.cjs').record(it);
   if(amulet){w.i32(amulet.skill).u8(amulet.level).u8(amulet.relics.length);for(const x of amulet.relics)w.i32(x.id).i32(x.skill).u8(Math.min(255,x.level));}
   if(it.orange)w.u8(it.orange.type).i32(it.orange.val);
+  const hidden=shenbing().record(it);
+  if(hidden){w.u8(hidden.skills).u8(hidden.lines.length);for(const l of hidden.lines)w.u8(l.type).i32(l.val).u8(l.on?1:0);}
   if(forge().drills(it))w.u8(forge().holesOf(it)).u8(forge().cfg.holes.max);
 }
 const localPrices=require('../../data/local-shop-items.json').prices||{};
-module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useDrug, useMount, useWeapon, transfer, resources, look, publisherShops }) {
+module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useDrug, useMount, useWeapon, transfer, resources, look, worn, publisherShops }) {
   const valid = (r, slot) => Number.isInteger(slot) && slot >= 100 && slot < 100 + r.inventory.pages * 30;
   // Ids the local catalog once used and later had to give back to the originals. Each bump remaps
   // what a saved character is carrying, or the item silently becomes whatever now owns that id.
@@ -236,7 +250,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     const result={atk:0,def:0,hp:0,crit:0,dodge:0,mp:0,sp:0,weaponAtk:0,armorDef:0,attackSpeed:0,moveSpeed:0};
     for(const it of r.inventory.slots.filter(it=>it.slot<100)) {
       const d=defById.get(it.id);
-      if(d?.position===it.slot) {result.atk+=d.attack||0;result.def+=d.defence||0;result.hp+=d.hp||0;result.crit+=d.crit||0;result.dodge+=d.dodge||0;result.mp+=d.mp||0;result.sp+=d.sp||0;result.attackSpeed+=d.attackSpeed||0;result.moveSpeed+=d.moveSpeed||0;if(d.position===1)result.weaponAtk+=d.attack||0;else result.armorDef+=d.defence||0;}
+      if(d?.position===it.slot||it.slot>=26&&d&&bodySlot(d.position)===it.slot) {result.atk+=d.attack||0;result.def+=d.defence||0;result.hp+=d.hp||0;result.crit+=d.crit||0;result.dodge+=d.dodge||0;result.mp+=d.mp||0;result.sp+=d.sp||0;result.attackSpeed+=d.attackSpeed||0;result.moveSpeed+=d.moveSpeed||0;if(d.position===1)result.weaponAtk+=d.attack||0;else result.armorDef+=d.defence||0;}
     }
     return result;
   }
@@ -255,8 +269,11 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     return true;
   }
   function wallet(ws) {send(ws,850,w=>w.f64(ws.role.wallet.gold).f64(ws.role.wallet.locked).f64(0));}
-  const mallRows=originalMall.tabs.flatMap(t=>t.rows.map(row=>({...row,tab:t.tab})));
+  // The original rows, and on the newer build the LOCAL Vé Thái Hư Cổ (data/tu-hanh.json).
+  const localRows=require('../client-build.cjs').NEWER?[require('../../data/tu-hanh.json').mall]:[];
+  const mallRows=[...originalMall.tabs.flatMap(t=>t.rows.map(row=>({...row,tab:t.tab}))),...localRows];
   const mallLimits=new Map((originalMall.limits||[]).flatMap(t=>t.rows.map(row=>[row.id,row.limit])));
+  for(const row of localRows)mallLimits.set(row.id,row.limit);
   const description=id=>mallRows.find(row=>row.itemId===id)?.desc || defById.get(id)?.desc || '';
   function limitState(r) {
     const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
@@ -275,7 +292,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     if(id===843) { send(ws,112,w=>w.u8(1).str('TPoint local dùng thử, không hỗ trợ rút/nạp tiền thật.'));return true; }
     if(id===844){send(ws,854,w=>w.f64(0).f64(0).u8(0).i32(0));return true;}
     if(id===840) {
-      const tab=b[0],captured=originalMall.tabs.find(t=>t.tab===tab),rows=captured?.rows||[];
+      const tab=b[0],captured=originalMall.tabs.find(t=>t.tab===tab),rows=[...captured?.rows||[],...localRows.filter(row=>row.tab===tab)];
       send(ws,851,w=>{w.u8(tab).u32(captured?.hash||1).u8(1).u16(rows.length);for(const row of rows)w.i32(row.id).i32(row.itemId).i32(row.price).i32(row.origin).u8(+row.hot).u8(+row.off).str(row.name).i32(row.iconBig).str(row.effect).str(row.desc);});
       limits(ws,tab);
       wallet(ws);return true;
@@ -289,6 +306,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     if(count<1||count>9999||cost>ws.role.wallet[key]||!add(ws.role,d,count)){
       send(ws,112,w=>w.u8(1).str('Không đủ TPoint hoặc chỗ trống trong túi.'));return true;
     }
+    if(row.bind)for(const it of ws.role.inventory.slots)if(it.id===d.id)it.bind=true;
     ws.role.wallet[key]-=cost;purchases[row.id]=(purchases[row.id]||0)+count;save();wallet(ws);snapshot(ws);limits(ws,row.tab);
     send(ws,852,w=>w.i32(d.id).u8(1).u8(key==='locked'?2:1).i32(count));return true;
   }
@@ -492,20 +510,20 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
       if(b[2]===1 && valid(r,slot) && useWeapon?.(ws,item)) {
         inv.slots=inv.slots.filter(it=>it.count>0);save();snapshot(ws);return true;
       }
-      if(b[2]===1 && valid(r,slot) && d?.kind===2 && bodyPosition(d.position)) {
+      if(b[2]===1 && valid(r,slot) && d?.kind===2 && bodySlot(d.position)) {
         // Level: notice-table 508 (volamcm-licensed, the closest original source; the Mộng Chí Tôn
         // client defines no refusal text, it only greys the piece out). Sect/gender: refused silently,
         // because no original text exists for it.
         if((d.limitGrade||0)>(r.level||1)){notice('Trang bị này chỉ dùng cho cấp '+d.limitGrade+' trở lên.');return true;}
         if(!fits(d,r)) return true;
-        const old=slots.find(it=>it.slot===d.position);
-        if(old)old.slot=slot;item.slot=d.position;
-        save();snapshot(ws);body(ws);self(ws);sheet(ws);if(d.look||defById.get(old?.id)?.look)look?.(ws);return true;
+        const to=bodySlot(d.position),old=slots.find(it=>it.slot===to);
+        if(old)old.slot=slot;item.slot=to;
+        save();snapshot(ws);body(ws);worn?.(ws);self(ws);sheet(ws);if(d.look||defById.get(old?.id)?.look)look?.(ws);return true;
       }
       if(slot<100 && b[2]===2) {
         let target=b.readInt16BE(3);if(target===0)target=empty();
         if(valid(r,target)&&!slots.some(it=>it.slot===target)){
-          item.slot=target;save();snapshot(ws);body(ws);self(ws);sheet(ws);if(d?.look)look?.(ws);
+          item.slot=target;save();snapshot(ws);body(ws);worn?.(ws);self(ws);sheet(ws);if(d?.look)look?.(ws);
         }
         return true;
       }
@@ -535,7 +553,7 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     } else if(id===260) {
       const d=defById.get(item.id), count=b.readInt32BE(6);
       if(!d || b.readInt32BE(0)!==item.id || count<1 || count>item.count) return true;
-      if(useMount?.(ws,item)){inv.slots=inv.slots.filter(it=>it.count>0);snapshot(ws);return true;}
+      if(useMount?.(ws,item,count)){inv.slots=inv.slots.filter(it=>it.count>0);snapshot(ws);return true;}
       if(useBook?.(ws,item,notice)){inv.slots=inv.slots.filter(it=>it.count>0);snapshot(ws);return true;}
       if(useBuff?.(ws,item,d,description(item.id),count,notice)){
         inv.slots=inv.slots.filter(it=>it.count>0);snapshot(ws);return true;

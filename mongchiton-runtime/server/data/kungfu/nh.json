@@ -1,0 +1,16 @@
+{
+  "_comment": "Ngũ Hình Quyền. From the client's texts: 6 thức learned in order from Tổng Cương, level 67, Ngũ Hành Thần Đơn + đồng, a full blessing bar never fails, and at 6 the passive Hổ Hạc Song Hình against players. LOCAL: every number, the names of thức 2-6, the texts, the skill icon and the material's id.",
+  "key": "nh", "name": "Ngũ Hình Quyền", "feature": 2075, "level": 67,
+  "item": 900061, "itemCount": [10, 60], "rate": [40, 12], "luckyMax": [100, 600],
+  "final": [20000, 5000, 200, 200, 80000, 0, 0], "curve": 1.5,
+  "skill": { "name": "Hổ Hạc Song Hình", "from": 6, "pkPct": 10, "icon": 5668, "desc": "Bị động: hổ mãnh hạc linh hợp nhất, sát thương gây cho người chơi khác tăng 10%." },
+  "learnText": "Ngũ Hình Quyền phỏng theo rồng, hổ, báo, rắn, hạc: luyện thần, luyện cốt, luyện lực, luyện khí, luyện tinh.",
+  "rows": [
+    { "name": "Tổng Cương", "copper": 200000, "intro": "Yếu quyết chung của năm hình: lấy ý dẫn khí, lấy khí dẫn lực, mềm trước cứng sau.", "desc": "Nắm vững yếu quyết của năm hình." },
+    { "name": "Long Hình", "copper": 500000, "intro": "Rồng luyện thần: toàn thân uyển chuyển, không dùng sức mà khí chạy khắp người.", "desc": "Thân pháp như rồng lượn, biến hóa khôn lường." },
+    { "name": "Hổ Hình", "copper": 1000000, "intro": "Hổ luyện cốt: vuốt cứng như sắt, thế công dũng mãnh, tiến không lùi.", "desc": "Thế như mãnh hổ vồ mồi, cương mãnh vô song." },
+    { "name": "Báo Hình", "copper": 1500000, "intro": "Báo luyện lực: ra đòn nhanh gọn, sức dồn vào eo và bước chân.", "desc": "Nhanh như báo săn, một đòn đoạt mệnh." },
+    { "name": "Xà Hình", "copper": 2000000, "intro": "Rắn luyện khí: hơi thở dài mà đều, ngón tay điểm đúng yếu huyệt.", "desc": "Mềm dẻo như rắn, nhằm yếu huyệt mà đánh." },
+    { "name": "Hạc Hình", "copper": 3000000, "intro": "Hạc luyện tinh: đứng vững một chân, lấy tĩnh chế động, né trong gang tấc.", "desc": "Thanh thoát như hạc, hợp cùng hổ hình thành Hổ Hạc Song Hình." }
+  ]
+}

@@ -24,6 +24,9 @@
 // pools layered on top. Both are documented as local in their own `source` string.
 const rules = require('../../data/drop-rules.json');
 const tables = require('../../data/drop-tables.json');
+// A pool marked `newer` holds the materials of panels only the newer client build has.
+const BOSS_BONUS = tables.boss.bonus.filter(pool => !pool.newer || require('../client-build.cjs').NEWER);
+const NEWER_POOLS = require('../client-build.cjs').NEWER ? tables.newer.pools : [];
 const MONEY = -1, FIRST_ID = 1_900_000_000, LAST_ID = 2_100_000_000;
 const bossIds = (() => {
   const ids = new Set(require('../../../resolved-data/client-data/mobs.json').types?.['2'] || []);
@@ -79,8 +82,8 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
   function roll(d, role) {
     const boss = isBoss(d), tier = boss ? rules.boss : rules.normal, level = d.level || 1, out = [];
     const band = bandByCfg.get(d.cfgId);
-    const pools = [...rules.pools, ...(band?.pools || []), ...(boss ? tables.boss.bonus : [])];
-    for (const pool of pools) {
+    const pools = [...rules.pools, ...(band?.pools || []), ...(boss ? BOSS_BONUS : [])];
+    const draw = pool => {
       const chance = boss ? pool.bossChance : pool.chance, rolls = boss ? pool.bossRolls || 1 : 1;
       const eligible = pool.items.filter(e => {
         const def = defs.get(e.id);
@@ -96,11 +99,13 @@ module.exports = function drops({ send, world, save, collision, notice, changed 
         out.push({ itemId: entry.id, count: lo + Math.floor(random() * (hi - lo + 1)),
           quality: entry.quality ?? (defs.get(entry.id).quality || pool.quality) ?? 1, rare: !!(entry.rare ?? pool.rare), category: pool.category });
       }
-    }
+    };
+    pools.forEach(draw);
     const money = tier.money;
     if (money && random() < money.chance)
       out.push({ itemId: MONEY, count: Math.max(1, Math.floor((money.base + money.perLevel * level) * money.multiplier * (0.5 + random()))),
         quality: 1, rare: false, category: 'money' });
+    NEWER_POOLS.forEach(draw);
     return out.slice(0, tier.maxPerKill);
   }
 

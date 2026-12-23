@@ -30,12 +30,14 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
+const clientBuild = require('./client-build.cjs');
+// Minified names and chunk names differ per build, so each build has its own list (docs/CLIENT-BUILDS.md).
 const BUILD = 'v/7c1bebf98598/src/';
 const MAIN = BUILD + 'main.js', AFK_PANEL = BUILD + 'm-treo-may-JO6HQT2V.js';
 const AUTO_QUEST = fs.readFileSync(path.join(__dirname, 'client/auto-quest.js'), 'utf8');
 const DUGU = 'Độc Cô Cửu Kiếm', GL18 = 'Giáng Long Thập Bát Chưởng';
 // Each entry: { id, file: BUILD + '<chunk>.js', find: "<exact text>", replace: "<text>", variant? }.
-const PATCHES = Object.freeze([
+const PATCHES_7C1B = Object.freeze([
   { id: 'kf-tab-dugu', file: BUILD + 'main.js', variant: 'readable',
     find: 'label: "Độc Cô 9 Kiếm",', replace: `label: "${DUGU}",` },
   { id: 'kf-tab-gl18', file: BUILD + 'main.js', variant: 'readable',
@@ -117,6 +119,82 @@ const PATCHES = Object.freeze([
       + '.tt-bg{position:absolute;left:0;top:60px;' },
 ]);
 
+// Build 29ee050459b0: the runner moved out of main.js into its own chunk, the rest is the same code under
+// other names. The runner half of auto-quest.js goes there, the switch half into main.js.
+const NEXT = 'v/29ee050459b0/src/', NEXT_MAIN = NEXT + 'main.js', NEXT_RUNNER = NEXT + 'chunk-L4XSFHJS.js';
+const NEXT_AFK_PANEL = NEXT + 'm-treo-may-G5W6Y44I.js';
+const SWITCH_AT = AUTO_QUEST.indexOf("// The switch under the quest tracker's title");
+if (SWITCH_AT < 0) throw Error('client/auto-quest.js: the switch half was not found');
+const old = (id) => PATCHES_7C1B.find((p) => p.id === id);
+const moved = (id, file) => ({ ...old(id), file });
+const PATCHES_29EE = Object.freeze([
+  moved('kf-tab-dugu', NEXT_MAIN),
+  moved('kf-tab-gl18', NEXT_MAIN),
+  moved('gl18-title', NEXT + 'chunk-IIAFS7UF.js'),
+  moved('power-gl18', NEXT + 'chunk-OIG7TE4W.js'),
+  moved('power-dugu', NEXT + 'chunk-OIG7TE4W.js'),
+  moved('kf-tab-wrap', 'v/29ee050459b0/css/kungfu.css'),
+  // 2 = phụ tuyến; this chunk imports only the main-quest constant (m).
+  { id: 'aq-kinds', file: NEXT_RUNNER, variant: 'readable',
+    find: 'var tt = Object.freeze([m]),', replace: 'var tt = Object.freeze([m, 2]),' },
+  { id: 'aq-runner', file: NEXT_RUNNER, variant: 'readable',
+    find: 'function Nn(X, a0) {\n', replace: AUTO_QUEST.slice(0, SWITCH_AT) + 'function Nn(X, a0) {\n' },
+  { id: 'aq-create', file: NEXT_RUNNER, variant: 'readable',
+    find: 'X.ui.appendChild(a5));\n  function a6(ao) {\n    a4.status !== ao',
+    replace: `X.ui.appendChild(a5));
+  let vlcmQuest = vlcmAutoQuest({
+    bus: y, socket: a3, game: a1, scene: a2, state: a4, skip: a4.skip,
+    notice: (ao) => a7(ao), isMain: (ao) => tt.includes(ao),
+  });
+  y.on("vlcm:autoquest", (ao) => aa(ao && ao.on ? !0 : !a4.on));
+  function a6(ao) {
+    a4.status !== ao` },
+  { id: 'aq-died', file: NEXT_RUNNER, variant: 'readable',
+    find: '    a4.diedAt = 0;\n    let aq = a8();', replace: '    a4.diedAt > 0 && vlcmQuest.died();\n    a4.diedAt = 0;\n    let aq = a8();' },
+  { id: 'aq-pick', file: NEXT_RUNNER, variant: 'readable',
+    find: '? Kt(aq.store.list(), a9(), (aw) => a4.skip.has(aw), a4.kinds)',
+    replace: '? a4.kinds === tt\n        ? vlcmQuest.pick(aq.store.list(), a9(), ao) || { kind: "grind" }\n        : Kt(aq.store.list(), a9(), (aw) => a4.skip.has(aw), a4.kinds)' },
+  { id: 'aq-run', file: NEXT_RUNNER, variant: 'readable',
+    find: '      ar.kind === "npc"\n        ? af(ar, ao)', replace: '      ar.kind === "vlcm"\n        ? vlcmQuest.run(ar, ao, a6)\n        : ar.kind === "npc"\n        ? af(ar, ao)' },
+  { id: 'aq-choose', file: NEXT_RUNNER, variant: 'readable',
+    find: 'let aq = v[ap] ? ap : "";', replace: 'let aq = v[ap] || ap === "chinh" ? ap : "";' },
+  { id: 'aq-button', file: NEXT_RUNNER, variant: 'readable',
+    find: '    if (!v[a3.chon]) {\n      a4(Wt);',
+    replace: `    if (a0.selfPlay && a0.selfPlay.state.on && ap !== !0) {
+      a0.selfPlay.off();
+      return;
+    }
+    if (a3.chon === "chinh" || (!a3.chon && ap !== !0)) {
+      y.emit("vlcm:autoquest", { on: !0 });
+      return;
+    }
+    if (!v[a3.chon]) {
+      a4(Wt);` },
+  { id: 'aq-button-state', file: NEXT_RUNNER, variant: 'readable',
+    find: 'y.emit("auto:selfplay", { on: ao }));', replace: 'y.emit("auto:selfplay", { on: ao }),\n        y.emit("tuchoi:state", { on: ao }));' },
+  { id: 'aq-stop', file: NEXT_RUNNER, variant: 'readable',
+    find: 'dungTay: () => a3.on && ae(),', replace: 'dungTay: () => (a3.on ? ae() : a0.selfPlay && a0.selfPlay.state.on && a0.selfPlay.off()),' },
+  { id: 'aq-afk', file: NEXT_MAIN, variant: 'readable',
+    find: '(!ase.isStart && asK.tuLamNv && asK.tuLamNv.dungTay(), asp(!ase.isStart));',
+    replace: `if (ase.isStart && asK.selfPlay && asK.selfPlay.state.on) {
+        asK.selfPlay.off();
+        return;
+      }
+      (!ase.isStart && asK.tuLamNv && asK.tuLamNv.dungTay(), asp(!ase.isStart));` },
+  { id: 'aq-switch-code', file: NEXT_MAIN, variant: 'readable',
+    find: 'anV({\n  name: "auto",\n', replace: AUTO_QUEST.slice(SWITCH_AT) + 'anV({\n  name: "auto",\n' },
+  { id: 'aq-switch', file: NEXT_MAIN, variant: 'readable',
+    find: 'this.box.append(asd, this.bgEl, this.bodyEl),', replace: 'this.box.append(asd, vlcmAutoQuestSwitch(arL), this.bgEl, this.bodyEl),' },
+  // Bát Cốt Đơn opens the Bát Quái Chưởng page, as the other pages' materials open theirs.
+  { id: 'kf-open-bq', file: NEXT_MAIN, variant: 'readable',
+    find: '2061: ["kungfu:open", { manual: "ck" }],', replace: '2061: ["kungfu:open", { manual: "ck" }], 1315: ["kungfu:open", { manual: "bq" }],' },
+  // The panel looks its ticks up by key now, so aq-panel-state is not needed.
+  moved('aq-panel', NEXT_AFK_PANEL),
+  moved('aq-css', 'v/29ee050459b0/css/npc.css'),
+]);
+const PATCHES_BY_BUILD = Object.freeze({ '7c1bebf98598': PATCHES_7C1B, '29ee050459b0': PATCHES_29EE });
+const PATCHES = PATCHES_BY_BUILD[clientBuild.BUILD] || Object.freeze([]);
+
 function count(text, find) {
   let n = 0;
   for (let i = text.indexOf(find); i >= 0; i = text.indexOf(find, i + find.length)) n++;
@@ -151,7 +229,7 @@ function createPatcher({ enabled = process.env.CLIENT_PATCHES !== '0', patches =
         warned.add(file + key);
         warn(
           `[client-patches] ${file}: ${bad.map((p) => `${p.id} (khớp ${count(text, p.find)} lần, cần đúng 1)`).join(', ')}` +
-            ' — phục vụ file gốc không vá. Bản client khác build 7c1bebf98598? Cập nhật server/src/client-patches.cjs.',
+            ' — phục vụ file gốc không vá. Bản client khác build ${clientBuild.BUILD}? Cập nhật server/src/client-patches.cjs.',
         );
       }
       result = { text, applied: [], etag: null };
@@ -167,4 +245,4 @@ function createPatcher({ enabled = process.env.CLIENT_PATCHES !== '0', patches =
   return { apply, enabled, files: [...byFile.keys()] };
 }
 
-module.exports = { createPatcher, PATCHES, count };
+module.exports = { createPatcher, PATCHES, PATCHES_BY_BUILD, count };

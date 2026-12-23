@@ -1,0 +1,139 @@
+{
+ "source": "The twelve rows are the original server's own S 3041, captured 2026-12-11 (resolved-data/captured/full-capture.json). `add` is [atk,def,crit,dodge,hp,mp,pp]. The +50% EXP and the Vietnamese clock are the client guide's. The effects of buffs 94012-94023 are unknown and not implemented.",
+ "expBonus": 0.5,
+ "utcOffsetHours": 7,
+ "rows": [
+  {
+   "id": 1,
+   "name": "Linh Thử Hiến Bảo",
+   "branch": "Tý",
+   "item": 9524,
+   "need": 1,
+   "add": [600,200,0,0,1800,300,10],
+   "buff": 94012,
+   "desc": "Thử Vận Hưng, giúp bá nghiệp thịnh vượng, phát tài phát lộc.",
+   "time": "Vào giờ Tý (23:00-00:59) sẽ được Linh Thử Hiến Bảo, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 2,
+   "name": "Bôn Ngưu Tống Hỷ",
+   "branch": "Sửu",
+   "item": 9525,
+   "need": 1,
+   "add": [900,300,0,0,2700,450,20],
+   "buff": 94013,
+   "desc": "Ngưu Vận Hỷ, giúp luôn vui vẻ.",
+   "time": "Vào giờ Sửu (1:00-2:59) sẽ được chúc phúc Bôn Ngưu Tống Hỷ, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 3,
+   "name": "Hổ Hổ Sinh Uy",
+   "branch": "Dần",
+   "item": 9526,
+   "need": 1,
+   "add": [1100,370,0,0,3300,550,30],
+   "buff": 94014,
+   "desc": "Hổ Vận Mãnh, giúp tựa hổ thêm cánh, thi triển thân thủ.",
+   "time": "Vào giờ Dần (3:00-4:59) sẽ được chúc phúc Hổ Hổ Sinh Uy, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 4,
+   "name": "Ngọc Thố Trình Tường",
+   "branch": "Mão",
+   "item": 9527,
+   "need": 1,
+   "add": [1800,600,0,0,5400,900,40],
+   "buff": 94015,
+   "desc": "Thố Vận Tường, giúp luôn thuận buồm xuôi gió.",
+   "time": "Vào giờ Mão (5:00-6:59) sẽ được chúc phúc Ngọc Thố Trình Tường, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 5,
+   "name": "Long Đằng Tứ Hải",
+   "branch": "Thìn",
+   "item": 9528,
+   "need": 1,
+   "add": [2000,670,0,0,6000,1000,50],
+   "buff": 94016,
+   "desc": "Long Vận Đằng, giúp luôn mạnh khỏe, tiền đồ thuận lợi.",
+   "time": "Vào giờ Thìn (7:00-8:59) sẽ được chúc phúc Long Đằng Tứ Hải, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 6,
+   "name": "Kim Xà Thần Hựu",
+   "branch": "Tỵ",
+   "item": 9529,
+   "need": 1,
+   "add": [3340,1110,0,0,10000,1700,60],
+   "buff": 94017,
+   "desc": "Xà Vận Cát, giúp may mắn, vạn sự như ý.",
+   "time": "Vào giờ Tỵ (9:00-10:59) sẽ được chúc phúc Kim Xà Thần Hựu, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 7,
+   "name": "Mã Đáo Thành Công",
+   "branch": "Ngọ",
+   "item": 9530,
+   "need": 1,
+   "add": [3540,1180,0,0,10600,1800,70],
+   "buff": 94018,
+   "desc": "Mã Vận Thuận, giúp ước gì được nấy, thăng quan tiến chức.",
+   "time": "Vào giờ Ngọ (11:00-12:59) sẽ được chúc phúc Mã Đáo Thành Công, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 8,
+   "name": "Tam Dương Khai Thái",
+   "branch": "Mùi",
+   "item": 9531,
+   "need": 1,
+   "add": [5140,1710,0,0,15400,2600,80],
+   "buff": 94019,
+   "desc": "Dương Vận Thái, giúp thời vận tốt đẹp, trăm sự thuận lợi.",
+   "time": "Vào giờ Mùi (13:00-14:59) sẽ được chúc phúc Tam Dương Khai Thái, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 9,
+   "name": "Tiên Hầu Giáng Phúc",
+   "branch": "Thân",
+   "item": 9532,
+   "need": 1,
+   "add": [5440,1810,0,0,16300,2700,90],
+   "buff": 94020,
+   "desc": "Hầu Vận Phúc, giúp gặp hung hoá cát, hồng phúc tề thiên.",
+   "time": "Vào giờ Thân (15:00-16:59) sẽ được chúc phúc Tiên Hầu Giáng Phúc, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 10,
+   "name": "Hùng Kê Báo Hiểu",
+   "branch": "Dậu",
+   "item": 9533,
+   "need": 1,
+   "add": [8800,2930,0,0,26400,4500,100],
+   "buff": 94021,
+   "desc": "Kê Vận Thăng, gà trống gáy sáng, ánh dương khắp nơi, giúp ngày càng thăng tiến.",
+   "time": "Vào giờ Dậu (17:00-18:59) sẽ được chúc phúc Hùng Kê Báo Hiểu, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 11,
+   "name": "Thần Khuyển Hộ Tuế",
+   "branch": "Tuất",
+   "item": 9534,
+   "need": 1,
+   "add": [12400,4130,0,0,37200,6300,110],
+   "buff": 94022,
+   "desc": "Cẩu Vận An, Thần Khuyển Hộ Tuế, giúp 4 mùa bình an.",
+   "time": "Vào giờ Tuất (19:00-20:59) sẽ được chúc phúc Thần Khuyển Hộ Tuế, EXP đánh quái tăng 50%."
+  },
+  {
+   "id": 12,
+   "name": "Thụy Trư Chiêu Tài",
+   "branch": "Hợi",
+   "item": 9535,
+   "need": 1,
+   "add": [16000,5330,0,0,48000,8000,120],
+   "buff": 94023,
+   "desc": "Trư Vận Vượng, giúp tiền tài dồi dào, hưng vượng phồn thịnh.",
+   "time": "Vào giờ Hợi (21:00-22:59) sẽ được chúc phúc Thụy Trư Chiêu Tài, EXP đánh quái tăng 50%."
+  }
+ ]
+}

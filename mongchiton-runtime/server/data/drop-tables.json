@@ -365,7 +365,7 @@
   ],
   "boss": {
     "typesSource": "resolved-data/client-data/mobs.json types[\"2\"] (93 ids) and resolved-data/volamcm/monster-models.json type 2; resolved by drops.cjs bossIds.",
-    "note": "A type-2 boss rolls these in addition to the generic pools and its band pools. Items are gated by the boss level so a low boss cannot pull a cấp-40 material. Rates stay modest; the kill is still capped at boss.maxPerKill in drop-rules.json.",
+    "note": "A type-2 boss rolls these in addition to the generic pools and its band pools. Items are gated by the boss level so a low boss cannot pull a cấp-40 material. Rates stay modest; the kill is still capped at boss.maxPerKill in drop-rules.json. The last pool is the source of the character systems no original table names one for (Hổ Dực, Thần Long Phù washing, the flute, Búp Bê Chân Khí, the holy beasts, Chiến Hồn); its level gates are 30 and 40 because the bosses that really spawn are levels 30-46.",
     "bonus": [
       {
         "category": "material",
@@ -433,6 +433,1210 @@
               1
             ],
             "minLevel": 40
+          }
+        ]
+      },
+      {
+        "category": "material",
+        "chance": 0,
+        "bossChance": 0.6,
+        "bossRolls": 2,
+        "quality": 4,
+        "rare": true,
+        "items": [
+          {
+            "id": 9195,
+            "name": "Mảnh Hổ Dực 1",
+            "weight": 4,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9196,
+            "name": "Mảnh Hổ Dực 2",
+            "weight": 4,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9197,
+            "name": "Mảnh Hổ Dực 3",
+            "weight": 4,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9198,
+            "name": "Mảnh Hổ Dực 4",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9199,
+            "name": "Mảnh Hổ Dực 5",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9200,
+            "name": "Mảnh Hổ Dực 6",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 118101,
+            "name": "Ngọc Bình Tiêu",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9389,
+            "name": "Mảnh Động Tiêu",
+            "weight": 6,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9103,
+            "name": "Cổ Thụ Phách",
+            "weight": 6,
+            "count": [
+              1,
+              2
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9247,
+            "name": "Búa khai quang",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9248,
+            "name": "Đá khai quang",
+            "weight": 8,
+            "count": [
+              5,
+              12
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9304,
+            "name": "Đá Linh Hóa",
+            "weight": 8,
+            "count": [
+              5,
+              12
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9306,
+            "name": "Đá Tẩy Luyện-Linh Hóa",
+            "weight": 8,
+            "count": [
+              3,
+              8
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9580,
+            "name": "Đá Kích Hổ Dực",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9657,
+            "name": "Đá TT - Hổ Dực",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9609,
+            "name": "Tịch Tà Kiếm Phổ",
+            "weight": 4,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9610,
+            "name": "Võ Công Hoàn Nguyên Đơn",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 40864,
+            "name": "Đá Truyền Thuyết Thần Long Phù",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 7500021,
+            "name": "Thanh Long Hồn",
+            "weight": 4,
+            "count": [
+              5,
+              15
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 7500022,
+            "name": "Bạch Hổ Hồn",
+            "weight": 4,
+            "count": [
+              5,
+              15
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 7500023,
+            "name": "Chu Tước Hồn",
+            "weight": 4,
+            "count": [
+              5,
+              15
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 7500024,
+            "name": "Huyền Vũ Hồn",
+            "weight": 4,
+            "count": [
+              5,
+              15
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900042,
+            "name": "Mượn Lực Phù",
+            "weight": 8,
+            "count": [
+              1,
+              3
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900043,
+            "name": "Chiến Hồn Thạch",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900041,
+            "name": "Thẻ Chiến Hồn Cam",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          }
+        ]
+      },
+      {
+        "category": "newer-panels",
+        "newer": true,
+        "chance": 0,
+        "bossChance": 0.6,
+        "bossRolls": 2,
+        "quality": 4,
+        "rare": true,
+        "items": [
+          {
+            "id": 742025,
+            "name": "Hồn Nguyên Đơn",
+            "weight": 10,
+            "count": [
+              2,
+              6
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 742026,
+            "name": "Đột Phá Hồn Lực",
+            "weight": 4,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 742027,
+            "name": "Linh Phách Hộ Thể",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 742029,
+            "name": "Hồn Cốt Tinh Phách",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 742030,
+            "name": "Hồn Cốt Khải Giới",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900051,
+            "name": "Ngưng Tụ Đơn",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900052,
+            "name": "Nghịch Lân",
+            "weight": 6,
+            "count": [
+              1,
+              2
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900053,
+            "name": "Hoán Tinh",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900054,
+            "name": "Bùa Đổi Môn Phái",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 40826,
+            "name": "Chuyển Chức Huyền Thiết",
+            "weight": 3,
+            "count": [
+              1,
+              2
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 991817,
+            "name": "Hòm Hiệu Ứng Đại Tuyết (30 ngày)",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          }
+        ]
+      },
+      {
+        "category": "newer-medals",
+        "newer": true,
+        "chance": 0,
+        "bossChance": 0.5,
+        "bossRolls": 1,
+        "quality": 4,
+        "rare": true,
+        "items": [
+          {
+            "id": 9524,
+            "name": "Hổ Phách-Tý",
+            "weight": 10,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9525,
+            "name": "Hổ Phách-Sửu",
+            "weight": 10,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9526,
+            "name": "Hổ Phách-Dần",
+            "weight": 9,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9527,
+            "name": "Hổ Phách-Mão",
+            "weight": 9,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9528,
+            "name": "Hổ Phách-Thìn",
+            "weight": 8,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9529,
+            "name": "Hổ Phách-Tỵ",
+            "weight": 8,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9530,
+            "name": "Hổ Phách-Ngọ",
+            "weight": 7,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9531,
+            "name": "Hổ Phách-Mùi",
+            "weight": 6,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9532,
+            "name": "Hổ Phách-Thân",
+            "weight": 5,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9533,
+            "name": "Hổ Phách-Dậu",
+            "weight": 4,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9534,
+            "name": "Hổ Phách-Tuất",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9535,
+            "name": "Hổ Phách-Hợi",
+            "weight": 2,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9953,
+            "name": "Bàn Quay Tinh Thạch",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9955,
+            "name": "Bàn Quay Ma Thạch",
+            "weight": 5,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 722245,
+            "name": "Bàn Quay Hoàng Đạo",
+            "weight": 3,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723563,
+            "name": "[Vương Giả] Kiếm (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723574,
+            "name": "[Vương Giả] Khiên (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723585,
+            "name": "[Vương Giả] Nón (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723596,
+            "name": "[Vương Giả] Giáp (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723607,
+            "name": "[Vương Giả] Bao Tay (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723618,
+            "name": "[Vương Giả] Dây Lưng (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723629,
+            "name": "[Vương Giả] Giày (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723640,
+            "name": "[Vương Giả] Dây Chuyền (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723651,
+            "name": "[Vương Giả] Giới Chỉ (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723662,
+            "name": "[Vương Giả] Trạc (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723673,
+            "name": "[Vương Giả] Bội (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 723684,
+            "name": "[Vương Giả] Bào (1 Sao)",
+            "weight": 0.1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          }
+        ]
+      },
+      {
+        "category": "newer-kungfu",
+        "newer": true,
+        "chance": 0,
+        "bossChance": 0.6,
+        "bossRolls": 3,
+        "quality": 4,
+        "rare": true,
+        "items": [
+          {
+            "id": 900060,
+            "name": "Cực Hàn Phách",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900061,
+            "name": "Ngũ Hành Thần Đơn",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900062,
+            "name": "Thất Thương Quyền Phổ",
+            "weight": 8,
+            "count": [
+              10,
+              30
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900063,
+            "name": "Bí Kíp Thất Thương",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900064,
+            "name": "Hỏa Long Đơn",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900065,
+            "name": "Cửu Dương Khí Công Pháp",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900066,
+            "name": "Bí Kíp Phi Long",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900067,
+            "name": "Bí Kíp Thái Huyền",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900068,
+            "name": "Thái Huyền Thăng Đơn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900069,
+            "name": "Đá Kích Thái Huyền Đỉnh",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900070,
+            "name": "Bí Kíp Tử Hà",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900071,
+            "name": "Tử Hà Thăng Đơn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900072,
+            "name": "Tổng Phổ Tử Hà-Đỉnh",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900073,
+            "name": "Lục Mạch Huyền Đơn",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900074,
+            "name": "Bí Kíp Lục Mạch Kiếm",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900075,
+            "name": "Lục Mạch Kiếm Phổ",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900076,
+            "name": "Vé Kim Chung Tráo",
+            "weight": 8,
+            "count": [
+              5,
+              10
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900077,
+            "name": "Hộ Thể Thần Đơn",
+            "weight": 6,
+            "count": [
+              2,
+              4
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900078,
+            "name": "Bắc Minh Tâm Pháp",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 900079,
+            "name": "Bắc Minh Thăng Đơn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900081,
+            "name": "Bắc Minh Vô Cực",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 900082,
+            "name": "Bắc Minh Trùng Luyện Đơn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 2060,
+            "name": "Thần Chiếu Tốc Đơn",
+            "weight": 8,
+            "count": [
+              5,
+              15
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 2061,
+            "name": "Thần Chiếu Kinh Bản",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 2043,
+            "name": "Nguyên Khí Đơn",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 2045,
+            "name": "Bí Kíp Cửu Âm",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 1315,
+            "name": "Bát Cốt Đơn",
+            "weight": 8,
+            "count": [
+              2,
+              5
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9370,
+            "name": "Mảnh Bí Kíp Bát Quái (Thượng)",
+            "weight": 4,
+            "count": [
+              2,
+              6
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9371,
+            "name": "Mảnh Bí Kíp Bát Quái (Hạ)",
+            "weight": 4,
+            "count": [
+              2,
+              6
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9496,
+            "name": "Cửu Dương Thần Công (Thượng)",
+            "weight": 4,
+            "count": [
+              2,
+              6
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 9497,
+            "name": "Cửu Dương Thần Công (Hạ)",
+            "weight": 4,
+            "count": [
+              2,
+              6
+            ],
+            "minLevel": 30
+          },
+          {
+            "id": 2062,
+            "name": "Thần Chiếu Thăng Đơn",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 9655,
+            "name": "Bí Kíp Cường Hóa Kim Chung Tráo",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 41104,
+            "name": "Chân Nguyên Phi Long",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 41084,
+            "name": "Chân Nguyên Bát Quái",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 41206,
+            "name": "Bí Kíp Cửu Dương-Cực",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 41231,
+            "name": "Bí Kíp Tử Hà-Cực",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 725541,
+            "name": "Đá Kích Chân Nguyên Cửu Dương Thần Công",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 41597,
+            "name": "Bí Kíp Cửu Dương",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 41968,
+            "name": "Bí Kíp Tử Hà Nội Công",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          },
+          {
+            "id": 42767,
+            "name": "Hoa Sơn Nham Thú",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40
+          }
+        ]
+      }
+    ]
+  },
+  "newer": {
+    "note": "LOCAL. Layered on every monster, only with the newer client build: the eight Bát Quái Chưởng manuals from monsters of their thức's level, and the Kim Chung Tráo ticket (the client names maps of level 70-90; this server's monsters are thin there, so it starts at 60).",
+    "pools": [
+      {
+        "category": "kungfu",
+        "chance": 0.06,
+        "bossChance": 0.8,
+        "bossRolls": 2,
+        "quality": 2,
+        "items": [
+          {
+            "id": 900083,
+            "name": "Bí Kíp Đơn Hoán Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 1,
+            "maxLevel": 19
+          },
+          {
+            "id": 900084,
+            "name": "Bí Kíp Song Hoán Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 20,
+            "maxLevel": 29
+          },
+          {
+            "id": 900085,
+            "name": "Bí Kíp Thuận Thế Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 30,
+            "maxLevel": 39
+          },
+          {
+            "id": 900086,
+            "name": "Bí Kíp Bối Thân Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 40,
+            "maxLevel": 49
+          },
+          {
+            "id": 900087,
+            "name": "Bí Kíp Phiên Thân Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 50,
+            "maxLevel": 59
+          },
+          {
+            "id": 900088,
+            "name": "Bí Kíp Ma Thân Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 60,
+            "maxLevel": 69
+          },
+          {
+            "id": 900089,
+            "name": "Bí Kíp Tam Xuyên Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 70,
+            "maxLevel": 79
+          },
+          {
+            "id": 900090,
+            "name": "Bí Kíp Hồi Thân Chưởng",
+            "weight": 1,
+            "count": [
+              1,
+              1
+            ],
+            "minLevel": 80,
+            "maxLevel": 999
+          }
+        ]
+      },
+      {
+        "category": "kungfu",
+        "chance": 0.05,
+        "bossChance": 0.8,
+        "bossRolls": 2,
+        "quality": 2,
+        "items": [
+          {
+            "id": 900076,
+            "name": "Vé Kim Chung Tráo",
+            "weight": 1,
+            "count": [
+              1,
+              2
+            ],
+            "minLevel": 60
           }
         ]
       }

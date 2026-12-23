@@ -2,7 +2,7 @@
 //   Panel strings: src/chunk-PZPPDXP5.js; packets + readers (Vtt/ztt) are inline in main.js.
 //   C 0xbfe (3070) Op:  op1 -> u8(1) (info request)
 //                       op2 -> u8(2), u8 count, count*(u8 group, u8 cell, i32 lệnh)  (submit picks)
-//   S 0xbff (3071) Info:  i32 left(ms, -1=chờ), i32 price, i32 token(held), u8 groupCount,
+//   S 0xbff (3071) Info:  i32 left(ms, -1=chờ), i32 price, i32 token item, u8 groupCount,
 //                         groupCount*(u16 mult*10, u8 cellCount,
 //                                     cellCount*(u8 gemCount, gemCount*i32 gemId, i32 mine))
 //   S 0xc00 (3072) SubmitAck: u8 ok
@@ -43,9 +43,9 @@ module.exports = function createVanBao({ send, save = () => {}, mail = null }) {
 
   function info(ws) {
     const r = ws.role, v = init(r);
-    const left = v.picks.length ? Math.max(0, v.startedAt + rules.roundMs - Date.now()) : -1;
+    const left = v.picks.length ? Math.max(0, v.startedAt + rules.roundMs - Date.now()) : rules.roundMs; // the panel takes no pick while it reads -1
     send(ws, S_INFO, (w) => {
-      w.i32(left).i32(rules.price | 0).i32(count(r, rules.token));
+      w.i32(left).i32(rules.price | 0).i32(rules.token);
       w.u8(Math.min(255, GROUPS.length));
       for (let g = 0; g < GROUPS.length; g++) {
         const grp = GROUPS[g];

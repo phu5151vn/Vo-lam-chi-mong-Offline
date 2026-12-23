@@ -1,0 +1,19 @@
+{
+  "_comment": "Bát Quái Chưởng. Original: 8 thức, 1315 lifts a full thức, 9112 / 9113 stand in for it, the blessing is lost at 6:00 (client texts), the hidden attribute (9370 + 9371, 1000 each, 1000 points) and 41084 (their own descriptions), thuatMax (a client notice). LOCAL: `final`, `resist` (1/100 %, dart and bow), `curve`, the thức descriptions, manuals per thức, the monster levels that drop them, costs, rates (a try at the row's cost lifts OUT of that thức), blessing maxima, and kindFrom. The manuals 900083-900090 are local items. Not here because no item for them is known: the peak, the doubling, thuật and the blessing pill.",
+  "key": "bq", "name": "Bát Quái Chưởng", "feature": 2066, "level": 1, "resetHour": 6,
+  "item": 1315, "itemCount": [2, 30], "rate": [60, 10], "luckyMax": [100, 800],
+  "final": [26000, 6500, 250, 250, 130000, 4000, 150], "resist": [1000, 1000], "curve": 1.5,
+  "tinhTuy": 9112, "thanKy": 9113, "kindFrom": 4, "thuatMax": 500,
+  "hidden": { "items": [9370, 9371], "need": 1000, "points": 1000 },
+  "extras": [{ "id": 41084, "max": 200, "add": [10000, 0, 0, 0, 0, 0, 0], "skill": 1 }],
+  "rows": [
+    { "name": "Đơn Hoán Chưởng", "biKip": 900083, "biKipCan": 10, "monster": "1-19", "levels": [1, 19], "desc": "Một chưởng đổi hướng, chân bước vòng tròn: nền tảng của tám thức." },
+    { "name": "Song Hoán Chưởng", "biKip": 900084, "biKipCan": 15, "monster": "20-29", "levels": [20, 29], "desc": "Hai chưởng liên hoàn, trên dưới cùng đổi, kín kẽ không hở." },
+    { "name": "Thuận Thế Chưởng", "biKip": 900085, "biKipCan": 20, "monster": "30-39", "levels": [30, 39], "desc": "Nương theo thế địch mà đi, mượn lực đánh lực." },
+    { "name": "Bối Thân Chưởng", "biKip": 900086, "biKipCan": 25, "monster": "40-49", "levels": [40, 49], "desc": "Xoay lưng tung chưởng, trong lúc thoái ẩn sẵn thế công." },
+    { "name": "Phiên Thân Chưởng", "biKip": 900087, "biKipCan": 30, "monster": "50-59", "levels": [50, 59], "desc": "Lật mình như rồng cuộn, chưởng theo thân mà phát." },
+    { "name": "Ma Thân Chưởng", "biKip": 900088, "biKipCan": 40, "monster": "60-69", "levels": [60, 69], "desc": "Áp sát thân địch, tay như lưỡi hái, lấy nhỏ thắng lớn." },
+    { "name": "Tam Xuyên Chưởng", "biKip": 900089, "biKipCan": 50, "monster": "70-79", "levels": [70, 79], "desc": "Ba chưởng xuyên liên tiếp, nhanh như tên rời cung." },
+    { "name": "Hồi Thân Chưởng", "biKip": 900090, "biKipCan": 60, "monster": "80 trở lên", "levels": [80, 999], "desc": "Quay về chỗ cũ, tám thức hợp nhất, sinh sôi không dứt." }
+  ]
+}

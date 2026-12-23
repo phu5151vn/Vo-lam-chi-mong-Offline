@@ -49,6 +49,8 @@ function init(r) {
   return f;
 }
 
+const { NEWER } = require('../client-build.cjs');
+
 module.exports = function createFeast({
   send, save, roles = () => [], wedding = null, reward = () => 0,
   onChange = () => {}, onZhenqi = () => {}, now = Date.now, random = Math.random,
@@ -100,11 +102,13 @@ module.exports = function createFeast({
 
   function view(ws, banquet, gave) {
     const type = banquet.type, def = TYPE_BY_ID.get(type) || {};
-    send(ws, S_VIEW, (w) =>
+    send(ws, S_VIEW, (w) => {
       w.i32(banquet.id).u8(type).i32(banquet.tableId || 0).str(banquet.groom || "")
         .u8(gave ? 1 : 0).i32(SCENE).i16(banquet.x || 0).i16(banquet.y || 0).i16(0)
         .i32(banquet.pool | 0).f64((rules.dine.expPerServing[type]) | 0)
-        .i32((rules.dine.zhenqiPerServing[type]) | 0).i32(banquet.gifts | 0).i32(def.minCopper | 0));
+        .i32((rules.dine.zhenqiPerServing[type]) | 0).i32(banquet.gifts | 0).i32(def.minCopper | 0);
+      if (NEWER) w.u8(0); // the newer build reads whether the system gives the feast
+    });
   }
   // Has this player already given a red packet to this banquet? (lets them dine)
   const gaveTo = (r, banquet) => banquet.guests.has(r.id);

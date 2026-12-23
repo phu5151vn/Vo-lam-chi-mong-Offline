@@ -1,6 +1,7 @@
 // The S1190 feature list (gameplay/unlocks.cjs), the Trưởng Lão quest gates that came back (508 Ám khí,
 // 509 Cung, 510 Đan điền) and the serve-time client patch layer (client-patches.cjs), which is now
 // empty so the client shows its original text. See docs/FEATURE-UNLOCKS.md.
+process.env.CLIENT_BUILD = '7c1bebf98598'; // this file is about the files of that build
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');

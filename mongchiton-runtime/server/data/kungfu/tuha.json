@@ -1,0 +1,19 @@
+{
+  "_comment": "Tử Hà Công. LOCAL: `final`, `curve`, costs, rates, blessing maxima, the names of the chiêu and the stats of 900072 (Tử Hà-Đỉnh). Original: level 50 and 12 chiêu (client), and from the items' own descriptions the stats of 41231, 41968 (with its daily run) and 42767. 42769 only shows an aura. 42381 (Vượt Ngàn Dặm) is not implemented and is never consumed. Rows are totals here; the client is sent the steps between them.",
+  "key": "tuha", "name": "Tử Hà Công", "feature": 2433, "level": 50,
+  "item": 900070, "direct": 900071, "itemCount": [3, 30], "rate": [50, 8], "luckyMax": [100, 1000],
+  "final": [15000, 4000, 0, 0, 75000, 2000, 100], "curve": 1.5,
+  "ids": { "dinh": 900072, "cuc": 41231, "noiCong": 41968, "vnd": 42381, "nhamThu": 42767, "thanCong": 42769 },
+  "vndSkill": 200259,
+  "run": { "attack": 20, "skillEvery": 30, "max": 5000 },
+  "extras": [
+    { "id": 900072, "needGrade": 12, "add": [10000, 2500, 200, 200, 50000, 0, 0] },
+    { "id": 41231, "needGrade": 1, "add": [1500, 800, 50, 50, 4000, 0, 0], "skill": 2 },
+    { "id": 41968, "needGrade": 1, "add": [3000, 2000, 0, 0, 8000, 0, 0], "skill": 3 },
+    { "id": 42767, "add": [2888, 2888, 0, 0, 8888, 0, 0], "skill": 2 },
+    { "id": 42769 }
+  ],
+  "intro": "Nội công trấn phái Hoa Sơn, đứng đầu chín công. Lúc mới luyện chân khí như mây như ráng, miên man bất tuyệt; hậu kình mạnh mẽ, phủ trời lấp đất.",
+  "desc": "Lĩnh ngộ lần lượt mười hai chiêu, thuộc tính các chiêu đã ngộ cộng dồn. Thất bại tăng điểm chúc phúc; chúc phúc đầy chắc chắn thành công.",
+  "rows": ["Tử Khí Đông Lai", "Hà Quang Sơ Hiện", "Vân Hải Triều Dương", "Tử Vân Cái Đỉnh", "Hà Nhiễm Thiên Phong", "Lưu Hà Quán Nhật", "Tử Dương Hóa Khí", "Vạn Hà Quy Tông", "Khí Quán Trường Hồng", "Miên Man Bất Tuyệt", "Phủ Thiên Cái Địa", "Tử Hà Đại Thành"]
+}

@@ -1,3 +1,4 @@
+process.env.CLIENT_BUILD = '7c1bebf98598'; // this file is about the files of that build
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

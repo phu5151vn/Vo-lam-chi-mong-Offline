@@ -39,7 +39,10 @@ const REGISTER_LINK = {
 // mirror path either way; only the bytes read change.
 const CLIENT_READABLE = process.env.CLIENT_READABLE !== "0";
 const READABLE_ROOT = path.join(ROOT, "client-readable");
-const CLIENT_JS = /^v\/7c1bebf98598\/src\/.+\.js$/;
+// CLIENT_BUILD picks the mirrored build (docs/CLIENT-BUILDS.md); one that is not mirrored stops the start here.
+const clientBuild = require("./client-build.cjs");
+clientBuild.assertMirrored();
+const CLIENT_JS = /^v\/[0-9a-f]{12}\/src\/.+\.js$/;
 const readableMissing = new Set();
 const TEXT_EXT = new Set([".html", ".js", ".css", ".json"]);
 // Final bytes + ETag of each text file, rebuilt when the source's mtime or size changes (the readable
@@ -59,6 +62,7 @@ function textResponse(source, cdnKey, variant) {
   const swap = REGISTER_LINK[variant === "readable" ? "readable" : "original"];
   text = text.replaceAll(swap[0], swap[1]);
   if (cdnKey) text = clientPatches.apply(cdnKey, text, variant || undefined).text;
+  else if (source.endsWith(".html")) text = clientBuild.page(text);
   const data = Buffer.from(text);
   const tag = variant === "readable" ? "r-" : variant === "original" ? "o-" : "";
   const entry = { stamp, data, etag: '"vlcm-' + tag + crypto.createHash("sha1").update(data).digest("hex").slice(0, 20) + '"' };
@@ -221,7 +225,7 @@ const server = http.createServer(async (req, res) => {
         assets: "/cdn",
         portal: (publicOrigin(req) || "") + "/",
         game: "/choi/",
-        version: "7c1bebf98598",
+        version: clientBuild.BUILD,
         ws: "/ws",
         frameOrigins: [],
       });
@@ -344,7 +348,7 @@ const server = http.createServer(async (req, res) => {
     if (!fs.existsSync(file) && p.startsWith("/data/"))
       file = path.join(CDN, p);
     if (!fs.existsSync(file) && rel?.startsWith("rese/")) {
-      const versioned = path.join(CDN, "v/7c1bebf98598", rel);
+      const versioned = path.join(CDN, clientBuild.dirOf(), rel);
       if (fs.existsSync(versioned)) file = versioned;
     }
     if (!fs.existsSync(file) && rel && !OFFLINE && !upstreamMissing(rel)) {
@@ -511,7 +515,7 @@ const admin = require("./admin/http.cjs")({
     for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
       gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
       gameplay.arena, gameplay.huashan, gameplay.flying, gameplay.amulet, gameplay.feast, gameplay.luckycard,
-      gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.yuanpan, gameplay.vanBao,
+      gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.newer, gameplay.vanBao,
       gameplay.welfare, gameplay.achievements]) m.login(ws);
     const look = w => { w.u32(r.id); appearance.write(w, r); };
     if (ws.entity) for (const peer of world.observers(ws.entity)) send(peer, 116, look);
@@ -747,11 +751,11 @@ wss.on("connection", (ws) => {
           // Systems read out of the original client; each answers the panel's "request" op.
           for (const m of [gameplay.weapon, gameplay.dugu, gameplay.dck, gameplay.gl18, gameplay.dantian, gameplay.jingjie,
             gameplay.tuteng, gameplay.prestige, gameplay.mentor, gameplay.wedding,
-            gameplay.arena, gameplay.huashan, gameplay.formation, gameplay.bagLock, gameplay.cisha]) m.login(ws);
+            gameplay.arena, gameplay.huashan, gameplay.formation, gameplay.bagLock, gameplay.cisha, gameplay.chienHon]) m.login(ws);
           gameplay.pvp.login(ws);
           gameplay.flying.login(ws);                     // Hiệu ứng bay (S 0xc9f); pushes only if the role owns any
           // Newer-build 29ee050459b0 ADD-SAFE panels; each pushes only if the role uses it (dormant for the mirror).
-          for (const m of [gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.yuanpan, gameplay.vanBao]) m.login(ws);
+          for (const m of [gameplay.doiPhai, gameplay.honHoan, gameplay.lucLong, gameplay.thienPhu, gameplay.newer, gameplay.vanBao]) m.login(ws);
           gameplay.inventory.qualities(ws);              // S1442: item quality colours (docs/ITEM-ASSETS.md)
           gameplay.equipSets.sync(ws);                   // S1214: combination-set counts, only when any is non-zero
           gameplay.welfare.login(ws);                    // Phúc lợi: count the login day, push the Hint dots

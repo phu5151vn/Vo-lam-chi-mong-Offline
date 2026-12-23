@@ -24,6 +24,10 @@ ones), so no gate compares task ids: **every quest gate is driven by server data
 | Binh khí sub-tabs | **S 795** `anqi/bow/xiao` flags (`features[tab] !== false`) | same class, `isOpen` | sent as 1/1/1 by `weapon.cjs`; each tab then shows its own lock text |
 | Đan điền page | **S 754** `open` ("Chức năng chưa mở") and `unlocked` ("Hoàn thành nhiệm vụ phụ tuyến cấp 65 có thể tu luyện cấp kế tiếp") | `main.js`, page `Bf.render` | `open` is always 1; `unlocked` follows **quest 510** "Đào Thực Tinh Túy" (level 65). The quest id is inferred: it is the only level-65 Trưởng Lão quest, and both client texts point at it. See `PROTOCOL-DAN-DIEN.md`. |
 | Cảnh giới page | state `open` (the original tied it to the Tàng Kinh Các dungeon) | `main.js`, meridian plugin `alv()` | always 1 in `jingjie.cjs` (see `PROTOCOL-CANH-GIOI.md`) |
+| Ống Tiêu | the tab shows its own lock text until a flute is owned | same class | using Ngọc Bình Tiêu (118101) from level 68; bosses drop it and Tương Dương sells it (LOCAL sources) |
+| Thần Binh Hổ Dực | no gate: the steps are entries of the item's own menu | `chunk-YONW573M.js` | `shenbing.cjs`; see `PROTOCOL-THAN-BINH.md` |
+| Quán đỉnh | no gate; the window opens on **S 1012** | `main.js` `dz-doll` | `zhenqi-doll.cjs`; see `PROTOCOL-QUAN-DINH.md` |
+| Trao đổi Thánh thú | NPC function 35, already on NPC 1773 in Tương Dương | `main.js` | `mounts.cjs` C 1790/1791; needs a Long Lân (Truyền Thuyết) at 100% mộng ảo and 300 beast souls (LOCAL, the client's default is 8888) |
 | Viewing another player's Ám khí | S 783 `have` 0; original copy "Đối phương chưa hoàn thành nhiệm vụ phụ tuyến cấp 14, không thể xem" | `chunk-X7RXBXQZ.js`, `ie.viewNone` | follows from quest 508 |
 
 Existing owners keep what they have: a character who already owns an ám khí or bow (from the older
@@ -55,12 +59,18 @@ Bang hội were written without quest gates (their `PROTOCOL-*.md` files say so)
 | 2090 | Công pháp → Dịch Cân Kinh, guide `dan-dien` | **open** |
 | 2092 | guide `dan-dien` | **open** |
 | 2099 | event-bar "Bảng Xếp Hạng" button | closed: operator switch |
+| 2060 | 12 Con Giáp tab ([PROTOCOL-CON-GIAP.md](PROTOCOL-CON-GIAP.md)) | **open** with client build `29ee050459b0`, the default, only (`NEWER_FEATURE`) |
+| 2063 | Tu Hành tab ([PROTOCOL-TU-HANH.md](PROTOCOL-TU-HANH.md)) | the same |
+| 2093, 2156, 2158, 2166 | tabs Thiên Phú, Kim Phụng Điêu, Lục Long, Hồn Hoàn | the same |
+| 2161, 2162, 2248 | tabs Hoàng Đạo, Bàn Quay, Vương Giả ([PROTOCOL-MEDALS.md](PROTOCOL-MEDALS.md)) | the same |
+| 2066-2068, 2071-2076, 2078-2080, 2117, 2433 | the fourteen Công pháp pages of that build | the same; every page has a server module in `gameplay/kungfu/` |
 | 2221 | "Tiền Trang Chi Mộng" button | closed: system not implemented (not the Tiền Trang Ngầm of `cisha.cjs`) |
 | 3004 | "Đoạn Chiến Thương" button | closed: system not implemented |
 | 3005 | "Điểm danh" button | closed: system not implemented |
 
 The closed ones are activity switches, not quest locks; opening them would show buttons for panels
-nobody answers. Add an id to `FEATURE` in `unlocks.cjs` when its system exists.
+nobody answers. Add an id to `FEATURE` in `unlocks.cjs` when its system exists, or to `NEWER_FEATURE` when only the
+newer client build has the panel.
 
 ## Client patches (`server/src/client-patches.cjs`)
 

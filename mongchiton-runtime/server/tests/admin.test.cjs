@@ -668,6 +668,34 @@ test('admin task: completeAll marks every quest done; completeChain walks the pr
   assert.ok(r2.tasks.completed[chained.premise], 'its premise is completed too');
 });
 
+test('admin shenbing: puts a Hổ Dực on and sets its steps', () => {
+  const { shenbingSummary } = require('../src/admin/actions.cjs');
+  const r = role();
+  assert.equal(shenbingSummary(r).have, false);
+  assert.throws(() => run('shenbing', r, { value: 2889 }), AdminError);
+  assert.equal(shenbingSummary(r).have, false, 'a refused edit gives nothing');
+  run('shenbing', r, { opened: true, value: 600, expand: true, legend: true });
+  const it = r.inventory.slots.find(v => v.slot === 14);
+  assert.deepEqual([it.id, it.opts.length, it.opts[5].val, it.expand, it.legend], [119401, 6, 600, true, true]);
+  run('shenbing', r, { opened: false, value: 0, legend: false });
+  assert.deepEqual(shenbingSummary(r), { have: true, name: shenbingSummary(r).name, worn: true, opened: false, max: 2888, value: 0, expand: true, legend: false });
+  assert.equal(it.opts, undefined);
+});
+
+test('admin chien-hon: fills the open holes, clears them and sets the balances', () => {
+  const { chienHonSummary } = require('../src/admin/actions.cjs');
+  const r = role();
+  r.inventory.slots = [{ slot: 7, id: 107301, count: 1 }];
+  assert.throws(() => run('chien-hon', r, {}), AdminError);
+  run('chien-hon', r, { fill: true, stone: 5, point: 100 });
+  const it = r.inventory.slots.find(v => v.slot === 7), holes = it.souls.length;
+  assert.ok(holes >= 1 && holes <= 8); assert.equal(new Set(it.souls.map(g => g.a)).size, holes); assert.equal(it.bind, true);
+  assert.deepEqual(chienHonSummary(r), { stone: 5, point: 100, bag: 0, bagMax: 20, set: holes });
+  assert.throws(() => run('chien-hon', r, { fill: true }), /lỗ trống/);
+  run('chien-hon', r, { clear: true });
+  assert.equal(chienHonSummary(r).set, 0);
+});
+
 test('admin weapon: grant, edit and take back ám khí, cung and the Đan Điền gate', () => {
   const { weaponSummary } = require('../src/admin/actions.cjs');
   const r = role();

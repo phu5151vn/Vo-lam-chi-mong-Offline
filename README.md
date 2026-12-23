@@ -95,11 +95,11 @@ Thêm vào sau lệnh chạy, ví dụ `.\run.bat -Port 3200 -OpenLogin` hoặc 
 - **Nhiệm vụ:** trọn bộ **507 nhiệm vụ gốc** của nhà phát hành (bảng chính thức) — 438 nhiệm vụ gắn quái sinh ngoài field, 69 nhiệm vụ còn lại nhắm quái elite/phó bản được sinh riêng khi nhận nhiệm vụ (model/HP thật, chỉ vị trí là local) nên **cả 507 đều hoàn thành được**. Kèm 28 nhiệm vụ chính + 6 nhiệm vụ hằng ngày tự viết (`source: "local"`).
 - **Tự làm nhiệm vụ:** công tắc bật/tắt ngay dưới tiêu đề bảng Nhiệm Vụ (cả máy tính và điện thoại): tự nhận, đi tới, đánh quái, mua đồ, bắt thú và trả nhiệm vụ chính tuyến, phụ tuyến. Bấm chuột xuống đất hoặc bấm phím di chuyển là tự tắt.
 - **Thành tựu & danh hiệu:** hệ Thành tựu 5 nhóm (đăng nhập/online, hướng dẫn, cấp & tu luyện, nâng cấp trang bị/thú, PvP) — cộng điểm thành tựu, trao danh hiệu và vật phẩm thưởng; dùng chung bảng với hệ danh hiệu trên đầu.
-- **Công pháp** đủ 3 tab (Độc Cô Cửu Kiếm, Dịch Cân Kinh, Giáng Long Thập Bát Chưởng); **Binh khí** (Ám khí, Cung, Ống Tiêu); **Hộ Phù**, **Yến tiệc**, **Bùa May Mắn**.
+- **Công pháp** đủ 17 trang trên client mới (Độc Cô Cửu Kiếm, Dịch Cân Kinh, Giáng Long Thập Bát Chưởng, Cửu Âm, Cửu Dương, Lục Mạch Thần Kiếm, Bát Quái Chưởng...), client cũ có 3 trang đầu; **Binh khí** (Ám khí, Cung, Ống Tiêu); **Hộ Phù**, **Yến tiệc**, **Bùa May Mắn**.
 - **Rèn trang bị:** cường hóa (+15), khảm ngọc, tẩy luyện dòng thuộc tính, thiên sinh, thăng cấp — chỉ số cộng thật vào chiến đấu; cấp càng cao càng khó.
 - **Chơi một mình:** đấu trường có bot, kết hôn/sư đồ/kết bạn với nhân vật offline hoặc nhân vật thay thế.
 - **Lời thoại quái** trên mọi map (`server/data/mobtalk-extra.json` chỉnh được).
-- **Bản H5 mới `29ee050459b0`:** thêm 15 bản đồ và 7 chức năng (Hiệu ứng bay, Đổi phái, Hồn Hoàn, Lục Long, Thiên Phú, Bàn Quay, Vạn Bảo) — đều không đổi giao thức, client đang dùng vẫn là `7c1bebf98598`.
+- **Bản H5 mới `29ee050459b0`** là client mặc định: thêm 15 bản đồ và các bảng Hiệu ứng bay, Đổi phái, Hồn Hoàn, Lục Long, Kim Phụng Điêu, Thiên Phú, 12 Con Giáp, Tu Hành, Hoàng Đạo, Bàn Quay (kèm Bàn quay may mắn), Vương Giả. Đặt `CLIENT_BUILD=7c1bebf98598` để quay về bản cũ.
 - Mọi chức năng từng khoá sau nhiệm vụ (Ám khí, Công pháp, ...) đều đã mở; chỉ còn giới hạn theo cấp.
 - Túi đồ, trang bị (hiện cung/tiêu lên lưng), cửa hàng, mall, thú cưỡi, kinh mạch, bang hội, tổ đội, bạn bè, xếp hạng, danh hiệu, ngồi thiền, khinh công, liên trảm, Đan Điền, Cảnh giới, Hoa Sơn Luận Kiếm, kết hôn, danh vọng, Đồ Đằng.
 

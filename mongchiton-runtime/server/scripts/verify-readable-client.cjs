@@ -19,10 +19,10 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 
 const RUNTIME = path.resolve(__dirname, '../..');
-const BUILD = '7c1bebf98598';
+const { BUILD, BASE_BUILD } = require('../src/client-build.cjs'); // CLIENT_BUILD=<id> checks another mirrored build
 const SRC = path.join(RUNTIME, 'client/cdn-mct.tepaylink.vn/h5/v', BUILD, 'src');
 const OUT = path.join(RUNTIME, 'client-readable/v', BUILD, 'src');
-const MANIFEST = path.join(RUNTIME, 'client-readable/manifest.json');
+const MANIFEST = path.join(RUNTIME, 'client-readable', BUILD === BASE_BUILD ? '' : 'v/' + BUILD, 'manifest.json');
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+/=';
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });

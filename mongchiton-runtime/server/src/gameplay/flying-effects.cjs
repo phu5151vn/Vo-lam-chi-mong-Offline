@@ -5,14 +5,20 @@
 //                                   u8 open         (open=1 asks the client to pop the panel open)
 // ADD-SAFE: 0xc9e/0xc9f are a fresh packet pair the mirrored build 7c1bebf98598 never uses, so the
 // server handler is dormant for the mirror (that client has no Hiệu ứng bay panel and ignores S 0xc9f).
-// Local rules (names — the client ships none) live in server/data/flying-effects.json. The actual
-// in-world rendering of a shown effect needs a client the mirror does not have; the server only tracks
-// ownership + the chosen effect and answers the panel, which is purely additive.
+// Local rules (names — the client ships none) live in server/data/flying-effects.json. The shown effect is
+// drawn from the S 116 look (appearance.cjs), which `look(ws)` re-sends after a change. An effect item or box
+// is used by a double click; the box draws one of the client's own list.
 const C_SET = 0xc9e;
 const S_STATE = 0xc9f;
 const rules = require('../../data/flying-effects.json');
+const LIMITED_BOX = 991817; // LOCAL: its four items are the client's timed twins of the other box's
+// The effect a role shows now, 0 for none (the client's artwork id).
+function shown(role) {
+  const q = role?.qixuan, it = q && q.shown !== -1 && q.items?.find((v) => v.id === q.shown);
+  return it && (!it.end || it.end > Date.now()) ? it.effect : 0;
+}
 
-module.exports = function flyingEffects({ send, save = () => {} }) {
+module.exports = function flyingEffects({ send, save = () => {}, look = () => {}, random = () => Math.random() }) {
   function norm(role) {
     if (!role.qixuan || typeof role.qixuan !== 'object') role.qixuan = { shown: -1, items: [] };
     if (!Array.isArray(role.qixuan.items)) role.qixuan.items = [];
@@ -60,10 +66,21 @@ module.exports = function flyingEffects({ send, save = () => {} }) {
     if (b.length !== 4) throw Error('qixuan length');
     const want = b.readInt32BE(0);
     const q = norm(ws.role);
+    const was = q.shown;
     if (want === -1) q.shown = -1;
     else if (active(q).some((it) => it.id === want)) q.shown = want;
     save();
     state(ws);
+    if (q.shown !== was) look(ws);
+    return true;
+  }
+  function use(ws, item) {
+    const box = rules.boxes[item.id], id = box ? box[Math.floor(random() * box.length)] : item.id;
+    if (!grant(ws.role, id, item.id === LIMITED_BOX ? 30 * 86400000 : 0)) return false;
+    item.count--;
+    const q = norm(ws.role);
+    if (q.shown === -1) q.shown = Number(id);
+    save(); state(ws, true); look(ws);
     return true;
   }
   // Dormant for the mirror: only pushes when the role actually owns flying effects, which a normal
@@ -71,6 +88,8 @@ module.exports = function flyingEffects({ send, save = () => {} }) {
   function login(ws) {
     if (active(norm(ws.role)).length > 0) state(ws);
   }
-  return { handle, login, state, grant, prune, active: (role) => active(norm(role)), packets: { C_SET, S_STATE, sizes: { [C_SET]: 4 } } };
+  return { handle, login, use, state, grant, prune, active: (role) => active(norm(role)), packets: { C_SET, S_STATE, sizes: { [C_SET]: 4 } } };
 };
 module.exports.packets = { C_SET, S_STATE, sizes: { [C_SET]: 4 } };
+module.exports.shown = shown;
+module.exports.items = Object.entries(rules.items).map(([id, d]) => ({ id: Number(id), name: d.name, desc: 'Nhấp đôi để nhận hiệu ứng bay này.', kind: 1, stack: 1, flags: 9, icon: 4699, iconBig: 4701, drugType: 0, value: 0, buyPrice: 0, salePrice: 0 }));

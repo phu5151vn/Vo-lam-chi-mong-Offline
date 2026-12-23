@@ -1,120 +1,87 @@
-// Hồn Hoàn (soul-ring), newer build 29ee050459b0 (C 3160/3162-3166, S 3161).
-// Pure test: S 3161 is parsed exactly as the client reader `nt` (chunk-V25OWYHH.js).
-const { test } = require('node:test');
+// Hồn Hoàn, client build 29ee050459b0 (C 3160/3162-3166, S 3161 read as `nt` in chunk-V25OWYHH.js does).
+process.env.CLIENT_BUILD = '29ee050459b0';
+const test = require('node:test');
 const assert = require('node:assert/strict');
-const { Writer, validate } = require('../src/network/codec.cjs');
-const makeHonHoan = require('../src/gameplay/hon-hoan.cjs');
-const rules = require('../data/hon-hoan.json');
+const { validate } = require('../src/network/codec.cjs');
+const { boot } = require('./fixtures/game.cjs');
+const { rules, reducePct } = require('../src/gameplay/hon-hoan.cjs');
+const M = rules.materials, MEDAL = 722074;
 
-function setup() {
-  const sent = [];
-  const send = (ws, id, fn) => { const w = new Writer(); fn(w); sent.push({ id, body: w.bytes() }); };
-  const hh = makeHonHoan({ send, save: () => {} });
-  const ws = { ready: true, role: { id: 9, inventory: { slots: [] } } };
-  return { hh, ws, sent };
-}
-function give(ws, id, count) { ws.role.inventory.slots.push({ slot: 100 + ws.role.inventory.slots.length, id, count }); }
-
-// S 3161: i32 who, u8 open, i32 lv, i32 needUp, i32 skillLv, i32 needBreak, i32 needGuard,
-//         f64 bao, f64 ne, f64 wg, f64 wf, u8 slotCount,
-//         slotCount*(i16 pos, u8 open, i32 unlock, i32 tier, u8 hasInst), i32 pick
-function parseState(b) {
+// The item record inside a cell is followed by the next cell, so a wrong record length breaks everything after it.
+function read(b) {
   let o = 0;
-  const who = b.readInt32BE(o); o += 4; const open = b[o++]; const lv = b.readInt32BE(o); o += 4;
-  const needUp = b.readInt32BE(o); o += 4; const skillLv = b.readInt32BE(o); o += 4;
-  const needBreak = b.readInt32BE(o); o += 4; const needGuard = b.readInt32BE(o); o += 4;
-  const bao = b.readDoubleBE(o); o += 8; const ne = b.readDoubleBE(o); o += 8;
-  const wg = b.readDoubleBE(o); o += 8; const wf = b.readDoubleBE(o); o += 8;
-  const n = b[o++]; const slots = [];
-  for (let i = 0; i < n; i++) {
-    const pos = b.readInt16BE(o); o += 2; const sopen = b[o++]; const unlock = b.readInt32BE(o); o += 4;
-    const tier = b.readInt32BE(o); o += 4; const hasInst = b[o++];
-    slots.push({ pos, open: sopen === 1, unlock, tier, hasInst });
+  const i32 = () => (o += 4, b.readInt32BE(o - 4)), u8 = () => b[o++], f64 = () => (o += 8, b.readDoubleBE(o - 8)), i16 = () => (o += 2, b.readInt16BE(o - 2));
+  const s = { who: i32(), open: u8(), lv: i32(), needUp: i32(), skillLv: i32(), needBreak: i32(), needGuard: i32(), stats: [f64(), f64(), f64(), f64()], cells: [] };
+  for (let n = u8(); n > 0; n--) {
+    const c = { cell: i16(), open: u8(), unlock: i32(), tier: i32() };
+    if (u8()) { c.slot = i16(); c.id = i32(); i32(); u8(); assert.equal(u8(), 1); i32(); u8(); assert.deepEqual([u8(), u8()], [0, 0]); i32(); assert.equal(u8(), 0); u8(); u8(); u8(); }
+    s.cells.push(c);
   }
-  const pick = b.readInt32BE(o); o += 4;
-  assert.equal(o, b.length, 'S 3161 fully consumed');
-  return { who, open, lv, needUp, skillLv, needBreak, needGuard, bao, ne, wg, wf, slots, pick };
+  s.pick = i32(); assert.equal(o, b.length, 'fully read');
+  return s;
 }
+function setup(honhoan, bag = {}) {
+  const g = boot({ role: { honhoan, inventory: { pages: 4, cooldown: 0, originalCatalogVersion: 2, slots: Object.entries(bag).map(([id, count], i) => ({ slot: 100 + i, id: +id, count })) } } });
+  g.state = () => read(g.got(3161).at(-1));
+  g.held = id => g.ws.role.inventory.slots.filter(it => it.id === id).reduce((n, it) => n + it.count, 0);
+  g.open = () => { g.pkt(g.ws, 3160); return g.state(); };
+  return g;
+}
+const roll = (v, fn) => { const was = Math.random; Math.random = () => v; try { return fn(); } finally { Math.random = was; } };
 
-test('codec enforces the decoded C body sizes', () => {
-  for (const [id, n] of [[0xc58, 0], [0xc5a, 0], [0xc5b, 1], [0xc5c, 5], [0xc5d, 5], [0xc5e, 2]]) {
-    assert.doesNotThrow(() => validate(id, Buffer.alloc(n)));
-    assert.throws(() => validate(id, Buffer.alloc(n + 1)), /length/);
+test('body sizes', () => {
+  for (const [id, n] of [[3160, 0], [3162, 0], [3163, 1], [3164, 5], [3165, 5], [3166, 2]]) {
+    assert.doesNotThrow(() => validate(id, Buffer.alloc(n))); assert.throws(() => validate(id, Buffer.alloc(n + 1)), /length/);
   }
 });
 
-test('login is dormant for a fresh role (lv 0)', () => {
-  const s = setup();
-  s.hh.login(s.ws);
-  assert.equal(s.sent.length, 0);
+test('a new character: own state, cells 1-4 name their level, 5-6 their price', () => {
+  const s = setup().open();
+  assert.deepEqual([s.who, s.open, s.lv, s.needUp, s.needBreak], [-1, 1, 0, 1, 0]);
+  assert.deepEqual(s.cells.map(c => [c.open, c.unlock, c.tier]), [[0, 0, 30], [0, 0, 60], [0, 0, 90], [0, 0, 100], [0, 1, 0], [0, 1, 0]]);
 });
 
-test('Open round-trips an empty state with 6 cells', () => {
-  const s = setup();
-  s.hh.handle(s.ws, 0xc58, Buffer.alloc(0));
-  const st = parseState(s.sent.at(-1).body);
-  assert.equal(st.who, 9); assert.equal(st.lv, 0); assert.equal(st.slots.length, rules.cells);
-  assert.equal(st.slots[0].open, false, 'cell 1 closed until lv 30');
-  assert.equal(st.slots[0].tier, rules.cellTiers[0]);
-  for (const sl of st.slots) assert.equal(sl.hasInst, 0, 'socketing is a no-op; no inst echoed');
+test('nine levels, then a breakthrough into the tenth', () => {
+  const g = setup(undefined, { [M.upgrade]: 20, [M.break]: 3, [M.guard]: 1 });
+  for (let i = 0; i < 11; i++) g.pkt(g.ws, 3162);
+  let s = g.state(); assert.deepEqual([s.lv, s.needUp, s.needBreak, s.needGuard], [9, 0, 1, 1]); assert.equal(g.held(M.upgrade), 11, 'nothing spent at the gate');
+  roll(.99, () => g.pkt(g.ws, 3163, w => w.u8(1))); assert.equal(g.state().lv, 9); assert.equal(g.held(M.guard), 0);
+  roll(0, () => g.pkt(g.ws, 3163, w => w.u8(0))); s = g.state(); assert.deepEqual([s.lv, s.needUp, s.skillLv], [10, 1, 1]);
+  g.ws.role.honhoan.lv = 19; roll(.99, () => g.pkt(g.ws, 3163, w => w.u8(0))); assert.equal(g.state().lv, 10, 'nine levels lost');
+  assert.equal(g.held(M.break), 0);
 });
 
-test('Up spends Hồn Nguyên Đơn and raises the level; a x10 gate blocks Up until Break', () => {
-  const s = setup();
-  give(s.ws, rules.materials.upgrade, 100);
-  s.hh.handle(s.ws, 0xc5a, Buffer.alloc(0));
-  assert.equal(s.ws.role.honhoan.lv, 1);
-  // Jump to the gate and confirm Up is blocked there (needBreak>0, lv unchanged).
-  s.ws.role.honhoan.lv = 10;
-  s.hh.handle(s.ws, 0xc5a, Buffer.alloc(0));
-  const st = parseState(s.sent.at(-1).body);
-  assert.equal(st.lv, 10, 'still at the gate');
-  assert.equal(st.needBreak, rules.breakCost);
-  assert.equal(st.needUp, 0, 'cannot upgrade while a gate blocks');
+test('the maximum asks for nothing more', () => {
+  const g = setup({ lv: 99 }, { [M.break]: 1, [M.upgrade]: 1 });
+  roll(0, () => g.pkt(g.ws, 3163, w => w.u8(0))); const s = g.state(); assert.deepEqual([s.lv, s.needUp, s.needBreak], [100, 0, 0]);
+  g.pkt(g.ws, 3162); assert.equal(g.held(M.upgrade), 1);
 });
 
-test('Break at a gate spends Đột Phá Hồn Lực; success advances, guard prevents the drop', () => {
-  const s = setup();
-  give(s.ws, rules.materials.break, 50);
-  give(s.ws, rules.materials.guard, 50);
-  s.ws.role.honhoan = { lv: 10, broken: [], skill: 0, cells: {} };
-  // Guarded break: level never drops below the gate regardless of the roll.
-  s.hh.handle(s.ws, 0xc5b, Buffer.from([1]));
-  assert.ok(s.ws.role.honhoan.lv >= 10, 'guarded break keeps the level');
-  // The break material was consumed.
-  const left = s.ws.role.inventory.slots.filter(it => it.id === rules.materials.break).reduce((a, it) => a + it.count, 0);
-  assert.ok(left < 50);
+test('a medal goes into an open cell and comes back whole', () => {
+  const g = setup({ lv: 30 }, { [MEDAL]: 1, [M.unsocket]: 1, [M.cellUnlock]: 1, 9248: 1 }), r = g.ws.role;
+  r.inventory.slots[0].innate = 0; r.inventory.slots.find(it => it.id === MEDAL).note = 'kept';
+  const at = id => r.inventory.slots.find(it => it.id === id).slot, move = (a, kind, b) => g.pkt(g.ws, 3165, w => w.i16(a).u8(kind).i16(b));
+  move(at(9248), 9, 1); assert.equal(g.state().cells[0].id, undefined); assert.match(g.notices().at(-1), /huân chương/);
+  move(at(MEDAL), 9, 2); assert.equal(g.held(MEDAL), 1, 'cell 2 is shut');
+  move(at(MEDAL), 9, 1); assert.equal(g.state().cells[0].id, MEDAL); assert.equal(g.held(MEDAL), 0);
+  assert.equal(reducePct(r), rules.medalReducePct);
+  g.pkt(g.ws, 3166, w => w.i16(5)); assert.equal(g.state().cells[4].open, 1); assert.equal(g.held(M.cellUnlock), 0);
+  move(1, 2, 0); assert.equal(g.state().cells[0].id, undefined); assert.equal(r.inventory.slots.find(it => it.id === MEDAL).note, 'kept'); assert.equal(g.held(M.unsocket), 0);
 });
 
-test('Unlock opens a Hồn Cốt cell 5/6 with Hồn Cốt Khải Giới', () => {
-  const s = setup();
-  give(s.ws, rules.materials.cellUnlock, 1);
-  s.ws.role.honhoan = { lv: 100, broken: [10, 20], skill: 0, cells: {} };
-  const b = Buffer.alloc(2); b.writeInt16BE(5, 0);
-  s.hh.handle(s.ws, 0xc5e, b);
-  assert.equal(s.ws.role.honhoan.cells[5], true);
-  const st = parseState(s.sent.at(-1).body);
-  assert.equal(st.slots.find(sl => sl.pos === 5).open, true);
+test('Hồn Vực Chi Uy: chosen, cleared on its timer, un-chosen', () => {
+  const g = setup({ lv: 10 }), r = g.ws.role, pick = (id, on) => g.pkt(g.ws, 3164, w => w.i32(id).u8(on));
+  pick(rules.skills[1], 1); assert.equal(g.state().pick, 0, 'level 40');
+  pick(rules.skills[0], 1); assert.equal(g.state().pick, rules.skills[0]);
+  for (const id of [53012, 53010, 1]) g.game.effects.apply(g.ws.entity, { id, icon: 1, name: 'x', desc: '', duration: 60000, status: 0 });
+  const left = () => Object.keys(r.combat.effects).length;
+  g.game.honHoan.tick(g.ws); assert.equal(left(), 2); g.game.honHoan.tick(g.ws); assert.equal(left(), 2, 'five seconds apart');
+  g.ws.honHoanAt = 0; g.game.honHoan.tick(g.ws); g.ws.honHoanAt = 0; g.game.honHoan.tick(g.ws); assert.deepEqual(Object.keys(r.combat.effects), ['1'], 'only the bad ones');
+  pick(rules.skills[0], 0); assert.equal(g.state().pick, 0);
+  g.game.effects.close();
 });
 
-test('Pick selects an unlocked Hồn Vực skill; the socket Move is a safe no-op', () => {
-  const s = setup();
-  s.ws.role.honhoan = { lv: 100, broken: [], skill: 0, cells: {} };
-  const skill = rules.skills[0];
-  const b = Buffer.alloc(5); b.writeInt32BE(skill, 0);
-  s.hh.handle(s.ws, 0xc5c, b);
-  assert.equal(s.ws.role.honhoan.skill, skill);
-  assert.equal(parseState(s.sent.at(-1).body).pick, skill);
-  // Move (socket) only re-pushes state; cells stay empty.
-  const mv = Buffer.alloc(5); mv.writeInt16BE(1, 0); mv[2] = 9; mv.writeInt16BE(100, 3);
-  s.hh.handle(s.ws, 0xc5d, mv);
-  assert.ok(parseState(s.sent.at(-1).body).slots.every(sl => sl.hasInst === 0));
-});
-
-test('persistence round-trips through re-init', () => {
-  const s = setup();
-  s.ws.role.honhoan = { lv: 33, broken: [10, 20, 30], skill: rules.skills[0], cells: { 5: true } };
-  const copy = JSON.parse(JSON.stringify(s.ws.role));
-  const h = makeHonHoan({ send: () => {}, save: () => {} }).init(copy);
-  assert.equal(h.lv, 33); assert.deepEqual(h.broken, [10, 20, 30]); assert.equal(h.cells[5], true);
+test('login says nothing to a character that has not started', () => {
+  const g = setup(); g.game.honHoan.login(g.ws); assert.equal(g.got(3161).length, 0);
+  g.ws.role.honhoan = { lv: 3 }; g.game.honHoan.login(g.ws); assert.equal(g.state().lv, 3);
 });

@@ -1,22 +1,28 @@
 {
- "_about": "LOCAL rules for Thiên Phú (talents: đoán mệnh / inlay / awaken / fuse), newer build 29ee050459b0 module m-thien-phu. Wire fully decoded (chunk-ETJ6J24R.js, C 58251/58253/58255/58259/58301/58303/58305/58307/58325, S 58252/58256/58302/58328; see resolved-data/client-data-29ee050459b0/ported-modules.json and docs/PROTOCOL-THIEN-PHU.md). Talent ids are derived from the captured bases (perm 9811, temp 9881; 7 hệ x 10 loại). Everything numeric below is LOCAL balance the client does not carry: the fortune odds and free-draw counts, the per-talent stat magnitudes (shown as i64 in the panel) and the fuse recipe. The mirrored build 7c1bebf98598 has no Thiên Phú panel and never sends these packets (dormant).",
+ "_about": "Rules of Thiên Phú, client build 29ee050459b0 (chunk-ETJ6J24R.js; docs/PROTOCOL-THIEN-PHU.md). From the client: the talent ids (perm 9811, limited 9881; 7 hệ x 10 loại), the hệ order, one free guess and one free refresh a day, 1 Nghịch Lân for a further guess, TPoint for a further refresh, three talents of one hệ and loại for a fusion, 40 cells. From the item catalog: the seven Võ Thần talents and their values. Everything else is LOCAL.",
  "permBase": 9811,
  "tempBase": 9881,
  "heOrder": [1, 2, 5, 3, 4, 7, 6],
  "loaiPerHe": 10,
- "attrNames": { "1": "Tấn công", "2": "Phòng thủ", "3": "Bạo kích", "4": "Né tránh", "5": "Sinh lực", "6": "Thể lực", "7": "Nội lực" },
- "fortune": {
-  "segments": 10,
-  "doanFree": 1,
-  "moiFree": 1,
-  "moiGia": 50,
-  "permChance": 3000,
-  "_note": "LOCAL: the đoán mệnh wheel has `segments` loại; doanFree free guesses and moiFree free refreshes per session; moiGia is the refresh price (Tinh Thạch-locked, display only); permChance is the per-10000 chance a drawn talent is permanent."
- },
- "statPerTalent": { "atk": 20, "def": 15, "crit": 10, "dodge": 10, "hp": 200, "pp": 30, "mp": 30 },
- "_statNote": "LOCAL display-only: each owned talent adds this much of its hệ attribute to the panel totals (written as i64). The server does NOT fold these into combat stats (kept additive, like flying-effects).",
- "fuse": {
-  "need": 3,
-  "_note": "LOCAL: fusing `need` talents of the same hệ yields one talent of the next loại in that hệ."
+ "short": { "1": "Công", "2": "Phòng", "3": "Bạo", "4": "Né", "5": "Sinh", "6": "Thể", "7": "Nội" },
+ "icons": { "1": [7592, 7574], "2": [7582, 7564], "3": [7591, 7573], "4": [7583, 7565], "5": [7590, 7572], "6": [7599, 7581], "7": [7598, 7580] },
+ "_cellsNote": "LOCAL: the hệ of each of the 40 cells, five a figure, four figures a page. The client only draws what the server says.",
+ "cells": [1,1,1,1,1, 2,2,2,2,2, 5,5,5,5,5, 3,3,3,3,3, 4,4,4,4,4, 7,7,7,7,7, 6,6,6,6,6, 1,2,5,3,4],
+ "wheel": { "size": 10, "loaiWeights": [60, 28, 12], "permChance": 3000, "refreshTpoint": 50 },
+ "free": { "guess": 1, "refresh": 1 },
+ "limitedDays": 7,
+ "value": { "atk": 20, "def": 15, "crit": 10, "dodge": 10, "hp": 200, "pp": 30, "mp": 30 },
+ "loaiFactor": [1, 2, 3, 5, 7, 10, 14, 19, 25, 32],
+ "wake": { "copper": 20000, "zhenqi": 500, "_note": "LOCAL: times the loại; or one Hoán Tinh." },
+ "fuse": { "need": 3 },
+ "use": { "open": 900051, "guess": 900052, "wake": 900053 },
+ "best": {
+  "41458": { "he": 1, "add": 500000, "tier": 2 },
+  "41459": { "he": 2, "add": 500000, "tier": 2 },
+  "41460": { "he": 5, "add": 500000, "tier": 2 },
+  "41461": { "he": 3, "add": 50000, "tier": 2 },
+  "41462": { "he": 4, "add": 50000, "tier": 2 },
+  "41463": { "he": 7, "pct": 10, "tier": 2 },
+  "41464": { "he": 6, "pct": 10, "tier": 2 }
  }
 }

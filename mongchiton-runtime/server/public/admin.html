@@ -544,6 +544,8 @@ function kungfuCard(r) {
       save('dugu', dugu, () => ({ hidden: hidden.checked }))),
     h('div', { class: 'row' }, h('b', { text: 'Giáng Long Thập Bát Chưởng' }), h('span', { text: `Thức (0–${k.gl18.max})` }), gl18.grade,
       h('span', { text: 'Chúc phúc' }), gl18.lucky, save('gl18', gl18)),
+    ...(k.books || []).map(b => { const f = { grade: num(b.grade, b.max), lucky: num(b.lucky, 1e6) }; return h('div', { class: 'row' }, h('b', { text: b.name }),
+      h('span', { text: `Tầng (0–${b.max})` }), f.grade, h('span', { text: 'Chúc phúc' }), f.lucky, save(b.key, f)); }),
     h('p', { class: 'muted', text: `Tổ hợp kỹ năng Giáng Long: ${mix.length ? mix.join(', ') : 'trống'}.` }),
     h('p', { class: 'muted', text: 'Số thức quyết định thuộc tính cộng thêm và kỹ năng nhận được (Dịch Cân Hoạt Huyết từ thức 6 Dịch Cân Kinh; Giáng Long Thập Bát Chưởng từ thức 6, đổi cấp ở thức 12 và 18). Chúc phúc bị giới hạn theo thanh của thức kế tiếp. Cấp yêu cầu vẫn áp dụng khi người chơi tự lĩnh ngộ.' }));
 }
@@ -578,6 +580,49 @@ function weaponCard(r) {
       h('button', { type: 'button', class: w.dantian.unlocked ? 'danger' : 'primary', text: w.dantian.unlocked ? 'Khóa Đan Điền' : 'Mở Đan Điền',
         onclick: () => act('weapon', { kind: 'dantian', unlocked: !w.dantian.unlocked }) })),
     h('p', { class: 'muted', text: `Trong game: ám khí từ nhiệm vụ ${hid.quest} của Trưởng Lão (cấp 14, ${quest(hid.questDone, hid.quest)}), cung từ nhiệm vụ ${w.bow.quest} (cấp 60, ${quest(w.bow.questDone, w.bow.quest)}), Đan Điền mở sau nhiệm vụ ${w.dantian.quest} của Trưởng Lão ở Tương Dương (${quest(w.dantian.questDone, w.dantian.quest)}). Trao ở đây không đánh dấu nhiệm vụ; nhân vật đã có binh khí thì nộp nhiệm vụ cũng giữ nguyên.` }));
+}
+
+// Thần Binh Hổ Dực: in-game it is made from six pieces and raised with the stones bosses drop.
+function shenbingCard(r) {
+  const s = r.shenbing, value = h('input', { type: 'number', class: 'small', value: String(s.value), min: '0', max: String(s.max) });
+  const flag = (checked, label) => { const el = h('input', { type: 'checkbox', checked }); return [el, h('label', {}, el, ' ' + label)]; };
+  const [opened, openedLabel] = flag(s.opened, 'Khai quang'), [expand, expandLabel] = flag(s.expand, 'Kích hoạt'), [legend, legendLabel] = flag(s.legend, 'Sử thi');
+  return h('div', { class: 'card' }, h('h2', { text: 'Thần Binh Hổ Dực' }),
+    h('div', { class: 'stats' }, stat('Thần binh', s.have ? `${s.name} (${s.worn ? 'đang mặc' : 'trong túi'})` : 'Chưa có')),
+    h('div', { class: 'row' }, openedLabel, h('span', { text: `Mỗi dòng linh hóa (0–${s.max}, 0 là không có)` }), value, expandLabel, legendLabel,
+      h('button', { type: 'button', class: 'primary', text: s.have ? 'Lưu' : 'Trao Hổ Dực', onclick: () => act('shenbing', {
+        opened: opened.checked, expand: expand.checked, legend: legend.checked, ...(Number(value.value) === s.value ? {} : { value: Number(value.value) }) }) })),
+    h('p', { class: 'muted', text: 'Trong game: nhấp đôi một Mảnh Hổ Dực khi đủ 6 mảnh để ghép; mảnh và đá rơi từ boss, cũng có bán ở Tương Dương.' }));
+}
+
+// Chiến Hồn: souls drawn from the five NPCs of the client's own window, set into the worn pieces.
+function chienHonCard(r) {
+  const c = r.chienHon, num = value => h('input', { type: 'number', class: 'small', value: String(value), min: '0', max: '1000000' });
+  const stone = num(c.stone), point = num(c.point);
+  return h('div', { class: 'card' }, h('h2', { text: 'Chiến Hồn' }),
+    h('div', { class: 'stats' }, stat('Đã khảm', `${c.set} hồn`), stat('Túi hồn', `${c.bag} / ${c.bagMax}`)),
+    h('div', { class: 'row' }, h('span', { text: 'Chiến Hồn Thạch' }), stone, h('span', { text: 'Tích điểm' }), point,
+      h('button', { type: 'button', class: 'primary', text: 'Lưu', onclick: () => act('chien-hon', { stone: Number(stone.value), point: Number(point.value) }) })),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', text: 'Khảm đầy hồn cam cấp tối đa', onclick: () => act('chien-hon', { fill: true }, `Khảm hồn cam vào mọi lỗ trống của ${r.name}? Trang bị sẽ bị khóa.`) }),
+      h('button', { type: 'button', class: 'danger', text: 'Gỡ hết hồn trên trang bị', disabled: !c.set, onclick: () => act('chien-hon', { clear: true }, `Xóa mọi hồn trên trang bị của ${r.name}?`) })));
+}
+
+// 12 Con Giáp, Tu Hành and Bàn Quay: panels of the newer client. The current values are in the answer of each edit.
+function newerPanelsCard(r) {
+  const num = (max, hint) => h('input', { type: 'number', class: 'small', min: '0', max: String(max), placeholder: hint });
+  const given = el => el.value.trim() === '' ? undefined : Number(el.value);
+  const animals = num(12, '0–12'), books = num(10, '0–10'), bar = num(4999, 'thanh'), prize = num(999999, 'mã');
+  const wheel = h('select', {}, h('option', { value: '9953', text: 'Bàn Quay Tinh Thạch' }), h('option', { value: '722245', text: 'Bàn Quay Hoàng Đạo' }));
+  const save = (text, onclick) => h('button', { type: 'button', class: 'primary', text, onclick });
+  return h('div', { class: 'card' }, h('h2', { text: '12 Con Giáp, Tu Hành, Bàn Quay' }),
+    h('div', { class: 'row' }, h('span', { text: 'Số con giáp đã kích hoạt' }), animals, save('Lưu con giáp', () => act('con-giap', { level: given(animals) }))),
+    h('div', { class: 'row' }, h('span', { text: 'Số cuốn kinh đã ngộ' }), books, h('span', { text: 'Độ tu hành cuốn kế tiếp' }), bar,
+      save('Lưu tu hành', () => act('tu-hanh', { learned: given(books), bar: given(bar) }))),
+    h('div', { class: 'row' }, h('span', { text: 'Vòng quay' }), wheel, h('span', { text: 'Huân chương chờ nhận' }), prize,
+      save('Lưu bàn quay', () => act('yuanpan', { stone: Number(wheel.value), prize: given(prize) })),
+      h('button', { type: 'button', class: 'danger', text: 'Đặt lại bàn quay', onclick: () => act('yuanpan', { clear: true }, `Đặt lại Bàn Quay của ${r.name}? Huân chương chưa nhận sẽ mất.`) })),
+    h('p', { class: 'muted', text: 'Chỉ có tác dụng với bản client 29ee050459b0. Con giáp và kinh sách tính theo thứ tự; để trống ô huân chương là không có gì chờ nhận.' }));
 }
 
 function extraTab(r) {
@@ -643,8 +688,9 @@ function extraTab(r) {
         h('button', { type: 'button', class: 'danger', text: 'Gỡ cả hai', onclick: () => act('seals', { days: 0 }) })),
       !r.seals.learned ? h('p', { class: 'muted', text: 'Hiệu ứng Lăng Ba chỉ hiện khi nhân vật đã học kỹ năng Lăng Ba Vi Bộ (nhóm Khác).' }) : null),
     weaponCard(r),
-    h('div', { class: 'card' }, h('h2', { text: 'Chiến hồn' }),
-      h('p', { class: 'muted', text: 'Client có hẳn module m-chien-hon và bộ giao diện riêng, nhưng resolved-data chưa có bảng dữ liệu chiến hồn nào, nên cần bắt dữ liệu từ server gốc trước. Server local chưa chạy hệ thống này.' })),
+    shenbingCard(r),
+    chienHonCard(r),
+    newerPanelsCard(r),
     h('div', { class: 'card' }, h('h2', { text: 'Gói VIP' }),
       h('p', { class: 'muted', text: 'Cấp tối đa, toàn bộ kỹ năng phái/Giang Hồ/khác ở cấp tối đa, kinh mạch đầy đủ, bộ trang bị VIP (trang bị đang mặc chuyển vào túi), túi 10 trang, 5 thú cưỡi tối đa kèm trang bị thú, danh hiệu Võ Lâm Chí Tôn, tiền và vật phẩm tiêu hao.' }),
       h('button', { type: 'button', class: 'primary', text: 'Trao gói VIP', onclick: () => act('vip', {}, `Trao gói VIP cho ${r.name}? Thao tác này ghi đè cấp, tiền, kinh mạch và trang bị đang mặc.`) })));

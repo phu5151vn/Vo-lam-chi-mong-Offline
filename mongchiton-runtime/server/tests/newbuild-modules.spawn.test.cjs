@@ -17,7 +17,7 @@ test('open Bàn Quay (3180) and Hồn Hoàn (3160) over the wire -> S 3181 / 316
   let child; const sockets = [];
   const start = async () => {
     child = spawn(process.execPath, ['server/index.cjs'], {
-      env: { ...process.env, OPEN_LOGIN: '1', MYSQL_URL: '', REDIS_URL: '', PORT: String(port), STATE_FILE: state, SAVE_INTERVAL_MS: '60000' },
+      env: { ...process.env, CDN_MISS_LOG: '0', OPEN_LOGIN: '1', MYSQL_URL: '', REDIS_URL: '', PORT: String(port), STATE_FILE: state, SAVE_INTERVAL_MS: '60000' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     await once(child.stdout, 'data');
@@ -41,13 +41,13 @@ test('open Bàn Quay (3180) and Hồn Hoàn (3160) over the wire -> S 3181 / 316
     await until(() => messages.some((b) => b.readInt32BE(2) === 0xc6d));
     const info = messages.find((b) => b.readInt32BE(2) === 0xc6d).subarray(6);
     // i32(ignored) u8 waiting i32 o i32 ma u8 monCount
-    assert.equal(info.readUInt8(13), require('../data/yuanpan.json').wheel.length, 'wheel slot count on the wire');
+    assert.equal(info.readUInt8(13), 12, 'twelve medals on the wire');
 
     // C 3160 Hồn Hoàn Open (empty) -> S 3161 State.
     ws.send(frame(0xc58, Buffer.alloc(0)));
     await until(() => messages.some((b) => b.readInt32BE(2) === 0xc59));
     const st = messages.find((b) => b.readInt32BE(2) === 0xc59).subarray(6);
-    assert.equal(st.readInt32BE(0), role.id, 'Hồn Hoàn State is for this role');
+    assert.equal(st.readInt32BE(0), -1, 'who -1 = the player: the panel compares it with -1');
   } finally {
     for (const ws of sockets) ws.terminate();
     if (child && child.exitCode === null) { const exit = once(child, 'exit'); child.kill(); await exit; }

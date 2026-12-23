@@ -15,6 +15,7 @@ function attackSpeed(r) {
   // 53019 and the ám khí status 5002 "Ám Khí Ma Mộc" (its 1.3 is a LOCAL value, weapon.cjs).
   const slowed = (id) => (r.combat?.effects?.[id]?.until || 0) > Date.now();
   if (slowed(53019) || slowed(5002) || slowed(54022)) speed /= 1.3;
+  speed *= require("../gameplay/kungfu/combat.cjs").slowed(r);
   return Math.max(1, Math.min(65535, Math.floor(speed)));
 }
 function cooldown(r, def) {

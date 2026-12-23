@@ -13,8 +13,8 @@
 // dormant for the mirror (no Đổi phái panel there; it never sends these and ignores S 3020/3022/3024/3026).
 // LOCAL rules (party open-flags, the sect-change token item, equip-conversion cost) live in
 // server/data/party-change.json and are marked there. The in-client PartyChangeOpen is pushed when the
-// player talks to the Đổi phái NPC; there is no C open packet, so login stays dormant and open(ws) is
-// exposed for the NPC hook / admin preview. See docs/PROTOCOL-DOI-PHAI.md.
+// player double-clicks the token; there is no C open packet, so login stays dormant. The equipment window
+// is NPC function 62 (data/npc-menus.cjs). See docs/PROTOCOL-DOI-PHAI.md.
 const rules = require('../../data/party-change.json');
 const skills = require('../../data/skills.json');
 
@@ -44,13 +44,14 @@ const bag = (r) => (r.inventory?.slots || []).filter((it) => (it.slot || 0) >= 1
 const count = (r, id) =>
   id ? bag(r).reduce((n, it) => (it.id === id ? n + (it.count || 0) : n), 0) : 0;
 
-module.exports = function createDoiPhai({ send, save = () => {}, onChange = () => {} }) {
+module.exports = function createDoiPhai({ send, save = () => {}, onChange = () => {}, defs = new Map(), held = () => {} }) {
   const notice = (ws, text) => send(ws, 112, (w) => w.u8(1).str(text));
 
   // S 3020: the sect menu. Pushed on NPC interaction / admin preview — never at login (dormant).
   function open(ws) {
     const current = ws.role.party | 0;
-    const list = rules.parties;
+    // The panel draws three columns: the open sects other than the player's own.
+    const list = rules.parties.filter((p) => p.open && p.party !== current).slice(0, 3);
     send(ws, S_OPEN, (w) => {
       w.u8(current).u8(Math.min(255, list.length));
       for (const p of list) w.u8(p.party).u8(p.open ? 1 : 0);
@@ -102,17 +103,43 @@ module.exports = function createDoiPhai({ send, save = () => {}, onChange = () =
     onChange(ws); // re-push sheet/self so the running client reflects the new party + skills
   }
 
-  // Equipment-sect conversion quote. The cross-party equipment id table is server-authoritative and
-  // NOT carried by the client, so there is no faithful `next` to offer: reply next=0 (no conversion
-  // available). Fully-decoded wire, deliberate safe no-op. See docs/PROTOCOL-DOI-PHAI.md §left-out.
-  function equipInfo(ws, slot, id, party) {
-    send(ws, S_EQUIP_INFO, (w) =>
-      w.i16(slot).i32(id).u8(party).i32(0).i32(rules.equip.material).i32(0).u32(0).u16(0),
-    );
+  // The same piece of another sect: same position, level, name tier (the id's hundreds) and place in it, e.g.
+  // 101511 / 101521 / 101531 / 101541. 0 when there is none.
+  function counterpart(id, party) {
+    const d = defs.get(id);
+    if (!d || d.kind !== 2 || !d.party || d.party === party || (d.limitGrade || 0) < rules.equip.requiredLevel || !partyRule(party)?.open) return 0;
+    const next = id + (party - d.party) * 10, to = defs.get(next);
+    return to && to.kind === 2 && to.party === party && to.position === d.position && to.limitGrade === d.limitGrade ? next : 0;
   }
-  function equipChange(ws) {
-    notice(ws, 'Đổi môn phái cho trang bị chưa khả dụng trên máy chủ này.');
-    send(ws, S_EQUIP_RESULT, (w) => w.u8(0));
+  function equipInfo(ws, slot, id, party) {
+    const { material, count, copper, rate } = rules.equip, next = counterpart(id, party);
+    if (next) held(ws, [{ id: next }, { id: material }]);
+    else notice(ws, `Chỉ đổi được trang bị môn phái cấp ${rules.equip.requiredLevel} trở lên sang môn phái khác.`);
+    send(ws, S_EQUIP_INFO, (w) =>
+      w.i16(slot).i32(id).u8(party).i32(next).i32(material).i32(count).u32(copper).u16(rate));
+  }
+  function equipChange(ws, slot, id, party) {
+    const r = ws.role, { material, count: need, copper, rate } = rules.equip;
+    const it = bag(r).find((v) => v.slot === slot && v.id === id), next = it ? counterpart(id, party) : 0;
+    let error = '';
+    if (!next) error = 'Trang bị này không đổi được môn phái.';
+    else if ((r.copper || 0) < copper) error = 'Không đủ Đồng.';
+    else if (count(r, material) < need) error = `Không đủ ${defs.get(material)?.name || 'nguyên liệu'}.`;
+    if (error) { notice(ws, error); send(ws, S_EQUIP_RESULT, (w) => w.u8(0)); return; }
+    r.copper -= copper;
+    let left = need;
+    for (const v of bag(r)) if (v.id === material && left > 0) { const n = Math.min(left, v.count); v.count -= n; left -= n; }
+    r.inventory.slots = r.inventory.slots.filter((v) => v.count > 0);
+    const ok = Math.random() * 10000 < rate;
+    if (ok) it.id = next; // stars, lines, gems and souls stay on the record
+    save(); onChange(ws);
+    send(ws, S_EQUIP_RESULT, (w) => w.u8(ok ? 1 : 0));
+  }
+  // Double click on Bùa Đổi Môn Phái. The panel never asks for its list: the server pushes it.
+  function use(ws, item) {
+    if (item.id !== rules.token) return false;
+    open(ws);
+    return true;
   }
 
   function handle(ws, id, b) {
@@ -126,7 +153,7 @@ module.exports = function createDoiPhai({ send, save = () => {}, onChange = () =
       if (ws.ready) {
         const slot = b.readInt16BE(0), itemId = b.readInt32BE(2), party = b[6];
         if (id === C_EQUIP_INFO) equipInfo(ws, slot, itemId, party);
-        else equipChange(ws);
+        else equipChange(ws, slot, itemId, party);
       }
       return true;
     }
@@ -140,6 +167,8 @@ module.exports = function createDoiPhai({ send, save = () => {}, onChange = () =
     handle,
     login,
     open,
+    use,
+    counterpart,
     packets: {
       C_CHANGE, C_EQUIP_INFO, C_EQUIP_CHANGE, S_OPEN, S_RESULT, S_EQUIP_INFO, S_EQUIP_RESULT,
       sizes: { [C_CHANGE]: 1, [C_EQUIP_INFO]: 7, [C_EQUIP_CHANGE]: 7 },

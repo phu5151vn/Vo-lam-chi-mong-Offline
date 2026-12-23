@@ -20,7 +20,7 @@ function gain(m,amount){prepare(m);m.exp+=amount;while(m.grade<rules.maxGrade&&m
 // Preserve observed base bonuses; incremental growth remains local balance.
 function baseValues(m){prepare(m);const base=m.statBase,p=m.pots.map((v,i)=>Math.max(0,v-base.pots[i])+m.extra[i]+m.apt[i]),grade=Math.max(0,m.grade-base.grade);
  const delta=[grade*10+p[3]*2,p[3],Math.floor(p[3]/2),grade*2+p[0],grade+p[1],Math.floor(p[2]/4),Math.floor(p[2]/2),0,0];
- const factor=(1+Math.max(0,m.quality-base.quality)*.25)*(1+Math.max(0,m.savvy-base.savvy)/100)*(m.spirit===100?1.1:1);
+ const factor=(1+Math.max(0,m.quality-base.quality)*.25)*(1+Math.max(0,m.savvy-base.savvy)/100)*(m.spirit===100?1.1:1)*(rules.holy.beasts.includes(m.horseId)?rules.holy.factor:1);
  // Movement comes from the current breed, never the captured fallback sample.
  // Quality/aptitude multipliers do not replace the breed's movement entry.
  return base.adds.map((v,i)=>i===8?(models[m.horseId]?.[2]??v):Math.floor((v+delta[i])*factor));

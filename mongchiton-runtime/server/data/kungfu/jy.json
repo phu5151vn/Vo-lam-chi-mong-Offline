@@ -1,0 +1,26 @@
+{
+  "_comment": "Cửu Dương Thần Công. LOCAL: the stats, costs (item and chân khí), rates and blessings, the material's id, the ninth name, icons (those of Độc Cô Cửu Kiếm), row texts, and everything of 900065 (stats, reflectCut). Original: 9 tầng from cấp 62, the first eight names (the client's conditions), the hidden attribute (tickets' descriptions), the stats, limits and tầng 1 condition of 41206, 41597 and 725541 and the numbers of Cửu Dương Thiên Tôn (their descriptions).",
+  "key": "jy", "name": "Cửu Dương Thần Công", "feature": 2071, "level": 62,
+  "item": 900064, "itemCount": [5, 30], "rate": [40, 8], "luckyMax": [200, 1200], "zhenqi": [500, 5000],
+  "final": [20000, 8000, 0, 0, 120000, 5000, 150], "curve": 1.5,
+  "tickets": [9496, 9497], "ticketNeed": 1000, "hiddenPoints": 999,
+  "thienTon": { "rate": 10, "ms": 10000, "cutPerSec": 2, "floor": 1, "cdMs": 30000 },
+  "reflectCut": 20,
+  "rows": [
+    { "name": "Xích Viêm", "icon": 4829, "desc": "Lửa đỏ nhen lên ở đan điền, hơi ấm lan khắp tứ chi." },
+    { "name": "Kim Viêm", "icon": 4831, "desc": "Lửa vàng nung chân khí tinh thuần, da thịt rắn chắc." },
+    { "name": "Định Viêm", "icon": 4830, "desc": "Lửa lắng xuống, nội tức điều hòa, tâm thần bất động." },
+    { "name": "Hắc Viêm", "icon": 4833, "desc": "Lửa đen ẩn bên trong, càng chịu đòn chân khí càng dày." },
+    { "name": "Thanh Viêm", "icon": 4837, "desc": "Lửa xanh thông suốt kinh mạch, hàn độc khó xâm nhập." },
+    { "name": "Bạch Viêm", "icon": 4836, "desc": "Lửa trắng thuần khiết, chiêu thường cũng hóa tuyệt chiêu." },
+    { "name": "Tử Viêm", "icon": 4832, "desc": "Lửa tím bốc lên đỉnh đầu, chân khí tự sinh không dứt." },
+    { "name": "Thái Viêm", "icon": 4835, "desc": "Lửa lớn như mặt trời, khí thế trùm khắp bốn phương." },
+    { "name": "Thuần Dương", "icon": 4834, "desc": "Chín tầng hợp nhất, thần công thuần dương đại thành." }
+  ],
+  "extras": [
+    { "id": 725541, "needGrade": 1, "max": 10, "add": [300, 300, 0, 0, 0, 0, 0], "skill": 1, "power": 300 },
+    { "id": 41206, "needGrade": 1, "add": [1500, 800, 50, 50, 4000, 0, 0], "skill": 2 },
+    { "id": 41597, "needGrade": 1, "add": [3000, 2000, 100, 100, 8000, 0, 0], "skill": 3 },
+    { "id": 900065, "needGrade": 9, "add": [5000, 3000, 100, 100, 20000, 0, 0], "skill": 2 }
+  ]
+}

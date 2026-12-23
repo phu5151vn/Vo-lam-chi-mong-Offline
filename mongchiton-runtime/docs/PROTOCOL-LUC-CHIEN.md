@@ -18,12 +18,12 @@ The combat-power UI is three chunks, decoded with `server/scripts/decode-chunk.c
   `onPower: () => az() && bus.emit('power:open', {id})`.
 
 So opening the power UI is a **client event** (`power:open {id, rank}`, emitted by `chunk-TSEFZ7XH` and
-the ranking rows in `chunk-PEL3CA2I`), not a network packet. The panels only ever **display a supplied
+the ranking rows in `chunk-PEL3CA2I`), not a network packet by itself: `main.js` answers it with **C 1980** (below). The panels only ever **display a supplied
 number**; the client carries no per-stat weighting.
 
 ## Request / response actually on the wire
 
-There is **no dedicated combat-power opcode**. The only server-visible request/response that carries a
+The detail window has its own pair, C 1980 / S 1990 (next section). The request/response that carries a
 rankable power number — and other players' power, for inspect — is the ranking protocol, decoded in
 `chunk-D2HUG73V.js`:
 
@@ -71,3 +71,15 @@ server reports (sheet 380, self 113).
   (List 501 → 511 includes the requester's row and rank; Stats 502 → 512 gives the self rank).
 - Inspecting another player's power is the same List response: every row is another player's
   `{name, value=power, rank}`.
+
+## The detail window: C 1980 -> S 1990
+
+`main.js` sends C 1980 `i32 role id, u8 kind` (0 with rank, 1 without) on `power:open`. S 1990 is read by `Z` in
+`chunk-FWJWP3DG`; the field order is written out in `server/src/gameplay/power-detail.cjs` and mirrored in
+`server/tests/power-detail.test.cjs`.
+
+- The rows always add up to `power()`, the number of the ranking board.
+- The split is LOCAL, like the weights: a system is worth the weighted stats it adds. Martial passives and what no single
+  system adds appear as the võ học row. If a curse pushes the total under the sum, all rows shrink alike.
+- Spouse, hidden weapon (ám khí adds no sheet stats here) and Tàng Kinh Các are always 0.
+- Rank is the position among all characters, cached for 10 s.

@@ -1,0 +1,28 @@
+{
+  "_comment": "Cửu Âm Chân Kinh. LOCAL: the stats, rates and blessings, the rose counts, the names of thiên 5-9, all icons and texts, needGrade 9 of 41207, 40894, 726584 and 726585, and the claw's `supreme` numbers. Original: 9 thiên from cấp 64, 10, 10, 8, 8 × 2045 with the first four names (its description), 1201 from thiên 5, the hidden attribute (1000 + 1000 tickets, 999 points) and the claw's 5 %, x3, 30 s (client guide), the extras' stats (their descriptions). `skill` 61001-61010 only key the client's tooltips; no such skill exists. 41598 is left out: its numbers do not fit the game's scale.",
+  "key": "ca", "name": "Cửu Âm Chân Kinh", "feature": 2073, "level": 64,
+  "item": 2045, "itemCount": 0, "rate": [40, 10], "luckyMax": [200, 1000],
+  "final": [22000, 5500, 0, 0, 110000, 3000, 120], "curve": 1.5,
+  "label": "Cửu Âm Chân Kinh: chín thiên tuyệt học",
+  "intro": "Võ học chí cao do Hoàng Thường ngộ ra khi biên soạn Đạo Tạng. Lĩnh ngộ đủ chín thiên thì luyện thành Cửu Âm Thần Trảo.",
+  "tickets": [9496, 9497], "ticketNeed": 1000, "hiddenPoints": 999,
+  "claw": { "tip": 61010, "name": "Cửu Âm Thần Trảo", "icon": 6278, "chance": 5, "factor": 3, "cooldown": 30000 },
+  "supreme": { "item": 40894, "chance": 10, "factor": 4 },
+  "rows": [
+    { "name": "Phạt Thể", "itemCount": 10, "skill": 61001, "icon": 6279, "desc": "Tẩy sạch tạp chất trong thân, đặt nền cho chân kinh." },
+    { "name": "Đoàn Cốt", "itemCount": 10, "skill": 61002, "icon": 6280, "desc": "Rèn xương đúc cốt, thân thể rắn như thép." },
+    { "name": "Điểm Huyệt", "itemCount": 8, "skill": 61003, "icon": 6281, "desc": "Nhận rõ huyệt đạo toàn thân, chỉ lực đến đâu huyệt bế đến đó." },
+    { "name": "Quán Mạch", "itemCount": 8, "skill": 61004, "icon": 6282, "desc": "Chân khí thông suốt kinh mạch, chảy mãi không dứt." },
+    { "name": "Thu Cân", "item": 1201, "itemCount": 20, "skill": 61005, "icon": 6283, "desc": "Co gân rút mạch, thân hình biến hóa theo ý." },
+    { "name": "Súc Cốt", "item": 1201, "itemCount": 30, "skill": 61006, "icon": 6284, "desc": "Thu nhỏ khung xương, lách qua khe hẹp như nước." },
+    { "name": "Bế Khí", "item": 1201, "itemCount": 40, "skill": 61007, "icon": 6285, "desc": "Nín thở giữ hơi, nội tức vận chuyển bên trong." },
+    { "name": "Di Hồn", "item": 1201, "itemCount": 60, "skill": 61008, "icon": 6286, "desc": "Lấy thần chế thần, khiến đối thủ tâm trí mê loạn." },
+    { "name": "Thôi Kiên", "item": 1201, "itemCount": 80, "skill": 61009, "icon": 6287, "desc": "Năm ngón phá vật cứng như xuyên đậu phụ, luyện thành Cửu Âm Thần Trảo." }
+  ],
+  "extras": [
+    { "id": 41207, "needGrade": 9, "add": [200000, 100000, 888, 888, 200000, 0, 0], "skill": 6 },
+    { "id": 40894, "needGrade": 9, "add": [200000, 100000, 888, 888, 200000, 0, 0], "skill": 6 },
+    { "id": 726584, "needGrade": 9 },
+    { "id": 726585, "needGrade": 9, "needItem": 726584, "max": 200, "add": [1000000, 1000000, 0, 0, 0, 0, 0], "skill": 10, "power": 30000 }
+  ]
+}

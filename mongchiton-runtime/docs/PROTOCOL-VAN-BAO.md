@@ -17,13 +17,16 @@ C→S
 - **Op 0xbfe (3070)** — op-dispatched: `u8(1)` = info request; `u8(2), u8 count, count*(u8 group, u8 cell, i32 lệnh)` = submit picks (≤32 picks).
 
 S→C
-- **Info 0xbff (3071)** — `i32 left(ms, -1=chờ), i32 price, i32 token(held), u8 groupCount,`
+- **Info 0xbff (3071)** — `i32 left(ms), i32 price, i32 token item id, u8 groupCount,`
   `groupCount*(u16 mult*10, u8 cellCount, cellCount*(u8 gemCount, gemCount*i32 gemId, i32 mine))`.
 - **SubmitAck 0xc00 (3072)** — `u8 ok`.
 - **Reveal 0xc01 (3073)** — `i32 gem, u32 mob`.
 
 ## Implemented (main flow)
-- **Op op1 → Info** (the reward groups, the Giám Bảo Lệnh price and held count, and each cell's `mine` = the
+The client takes no pick while `left` reads -1, so an idle round shows its full length. **Nothing opens the panel in the
+game yet**: no NPC function or button is wired to it.
+
+- **Op op1 → Info** (the reward groups, the Giám Bảo Lệnh price and item id, and each cell's `mine` = the
   lệnh the player placed, plus the round's remaining time).
 - **Op op2 → submit**: validates each pick, spends one Giám Bảo Lệnh per lệnh, opens/extends a per-role round,
   and replies SubmitAck.
@@ -34,7 +37,7 @@ S→C
 
 ## Local numbers (server/data/van-bao.json)
 The reward groups (cells → gem ids, per-group multiplier), the Giám Bảo Lệnh price and round duration, and the
-token id are LOCAL balance the client does not carry (gem ids and the token id are local placeholders).
+gem ids are LOCAL. The token is Tân Giám Bảo Lệnh (732267) of the client's item catalog.
 
 ## Admin
 `actions.cjs` action **van-bao** `{ clear:true }` cancels an open giám-bảo round (live).

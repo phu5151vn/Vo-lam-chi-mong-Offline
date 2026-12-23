@@ -298,6 +298,7 @@ module.exports = function createEquipUpgrade({
     const r = ws.role, it = itemAt(r, slot);
     ws.equipReroll = null;
     if (!it || !wearable(it)) { notice(ws, "Hãy bỏ trang bị vào ô."); result(ws, OP_REROLL, 0, slot); return; }
+    if (it.spirit) { notice(ws, require("./equip-forge.cjs").SPIRITED); result(ws, OP_REROLL, 0, slot); return; }
     const rr = cfg.reroll;
     if (bagCount(r, rr.material) < rr.materialCount) { notice(ws, `Không đủ ${rr.materialName} (cần ${rr.materialCount}).`); result(ws, OP_REROLL, 0, slot); return; }
     if ((r.copper || 0) < rr.copper) { notice(ws, `Không đủ đồng (cần ${rr.copper.toLocaleString("vi-VN")}).`); result(ws, OP_REROLL, 0, slot); return; }
@@ -313,7 +314,7 @@ module.exports = function createEquipUpgrade({
     ws.equipReroll = null;
     const it = itemAt(ws.role, slot);
     let applied = false;
-    if (p && p.slot === slot && it && it.id === p.id && wearable(it)) {
+    if (p && p.slot === slot && it && it.id === p.id && !it.spirit && wearable(it)) {
       if (yes) { it.opts = p.opts; applied = true; notice(ws, "Tẩy luyện thành công, đã đổi thuộc tính mới."); }
       else notice(ws, "Giữ lại thuộc tính cũ.");
       save();

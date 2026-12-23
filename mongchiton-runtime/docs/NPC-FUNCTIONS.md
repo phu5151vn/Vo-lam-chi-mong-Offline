@@ -68,8 +68,9 @@ The function ids come from the client: 8 from chunk-E7EFUOWM `a`, and 5, 6, 19 a
 Coverage on the server:
 
 - Forge: strengthen, reroll, innate, gem inlay/remove and ascend are handled by `equip-upgrade.cjs`.
-- Ghép: synth C713 is not implemented yet, so the panel opens but its action does nothing.
-- Đá Quý: gem merge C709 is not implemented yet.
+- Ghép (C713) and gem merge (C709): `synthesis.cjs`, [PROTOCOL-GHEP.md](PROTOCOL-GHEP.md).
+- Lôi Đại Thiết also has 62 "Đổi môn phái trang bị" with client build `29ee050459b0` only (`npc-menus.cjs`,
+  [PROTOCOL-DOI-PHAI.md](PROTOCOL-DOI-PHAI.md)).
 
 These NPCs have no row yet:
 

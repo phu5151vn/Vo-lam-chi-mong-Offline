@@ -1,0 +1,5 @@
+{
+  "_comment": "Quán đỉnh (gameplay/zhenqi-doll.cjs, docs/PROTOCOL-QUAN-DINH.md). Sourced: 10000 chân khí a doll (client constant, notice 342), one Cổ Thụ Phách a time and one turn a day (dazuo.json soulCount, dollTimes; notice 346), no daily limit with the Siêu one (item text). LOCAL: a player may draw from a doll they filled themselves.",
+  "empty": 9101, "full": 9102, "soul": 9103, "superSoul": 9115,
+  "zhenqi": 10000, "soulCount": 1, "superSoulCount": 1, "perDay": 1
+}

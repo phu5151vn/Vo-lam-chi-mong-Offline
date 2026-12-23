@@ -49,6 +49,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
   // Combat rolls and warpaint, wired by gameplay.cjs; the defaults leave a blow as it is.
   roll = () => ({ miss: false, crit: false, multiplier: 1 }), paint = () => ({ ignoreDefPct: 0, reducePct: 0, reflectPct: 0 }),
   deflect = () => false, struck = () => {},
+  random = Math.random, // Chiến Hồn's chance to resist a shot
   duelOpp = () => false, arenaMatch = () => false, duelMatch = () => false, onDuelDeath = () => {},
   // Thích Khách (cisha.cjs): marked(attacker role, victim role), and every kill with the reason it was allowed.
   marked = () => false, fallen = () => {} }) {
@@ -173,22 +174,27 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
   // term: an ám khí hit is "N% lực tấn công của nhân vật" on the panel, a share of the attacker's
   // attack, so it lands as computed (weapon.fire).
   // `pure` (ám khí) skips the roll and the victim's defence; `track` (Dụ Đạo Tiễn) reaches a jumping victim.
-  function hit(ws, peer, raw, skill, { pure = false, track = false } = {}) {
+  function hit(ws, peer, raw, skill, { pure = false, track = false, from = null } = {}) {
     const v = peer.role;
     if ((flying(peer) && !track) || hp(v) <= 0) return 0;
     engage(ws, peer);
     if (woken(peer)) return 0;
     const viewers = new Set(world.observers(peer.entity));
     viewers.add(ws); viewers.add(peer);
-    const blow = pure ? { miss: false, crit: false, multiplier: 1 } : roll(ws, peer);
+    // Chiến Hồn of the victim: a chance to resist ám khí and arrows, and cuts of crit and ám khí damage.
+    // Bát Quái Chưởng of the victim resists both too.
+    const pages = require("./kungfu/index.cjs").PAGES, palm = v.books?.bq && pages.bq ? pages.bq.resist(v) : { dart: 0, bow: 0 };
+    const soul = require("./chien-hon.cjs").extra(v), resist = from === "anqi" ? soul.anqiResist + palm.dart : from === "arrow" ? soul.bowResist + palm.bow : 0;
+    const blow = resist > 0 && random() < resist ? { miss: true } : pure ? { miss: false, crit: false, multiplier: 1 } : roll(ws, peer);
     if (blow.miss) {
       for (const p of viewers) send(p, 109, w => writeAttack(w, { attacker: ws.role.id, target: v.id, skill, flags: HIT.MISS, hp: hp(v) }));
       return 0;
     }
     const mine = paint(ws.role), theirs = paint(v);
     let damage = pure ? raw : (raw - def(v) * 0.2 * Math.max(0, 1 - mine.ignoreDefPct / 100)) * blow.multiplier;
+    damage *= (blow.crit ? 1 - soul.critCut : 1) * (from === "anqi" ? 1 - soul.anqiCut : 1);
     damage = Math.max(1, Math.floor(damage * Math.max(0, 1 - theirs.reducePct / 100)));
-    if (!pure && deflect(peer, damage)) return 0;
+    if (deflect(peer, damage, null, pure)) return 0;
     const before = hp(v), left = Math.max(0, before - damage);
     v.combat.hp = left;
     struck(peer);
@@ -198,7 +204,7 @@ module.exports = function pvp({ send, clients, world, scenes, roles, save, notic
       if (left === 0) send(p, 111, w => w.u32(v.id).u32(ws.role.id));
     }
     // Phản đòn warpaint hands a share back; it never kills (LOCAL).
-    const back = Math.min(hp(ws.role) - 1, Math.floor((before - left) * theirs.reflectPct / 100));
+    const back = Math.min(hp(ws.role) - 1, Math.floor((before - left) * theirs.reflectPct / 100 * (1 - (ws.role.books?.jy && pages.jy ? pages.jy.reflectCut(ws.role) : 0) / 100)));
     if (!pure && back > 0 && ws.entity) {
       ws.role.combat.hp = hp(ws.role) - back;
       for (const p of new Set([...world.observers(ws.entity), ws])) send(p, 110, w => w.u32(ws.role.id).i32(ws.role.combat.hp).i32(maxHp(ws.role)));

@@ -1,0 +1,14 @@
+{
+  "_comment": "What the Công pháp pages of client build 29ee050459b0 do in a fight (gameplay/kungfu/combat.cjs). Original, from the client's skill and item descriptions: the effects, durations, chances and cooldowns marked by `desc` in the module. LOCAL: the damage factors (no scaling per tầng exists anywhere in the client), what a control sword does to a monster (a 2 s stun), the slow and blind readings of 'loạn phương hướng' and 'che tầm nhìn'.",
+  "chieu": { "skill": 99201, "factor": 1.5, "perTier": 0.1 },
+  "swords": { "skills": [97001, 97002, 97003, 97004, 97005, 97006], "factor": 3, "sharedMs": 60000, "ms": 2000, "bleedPct": 3, "double": 2, "cut": 0.5 },
+  "seal": { "skill": 200323, "ms": 3000 },
+  "cleanse": { "200316": 10, "80200301": 999 },
+  "thienTon": { "effect": 41597 },
+  "rage": { "skill": 200257, "chancePct": 20, "max": 4, "blind": { "effect": 42340, "ms": 5000, "cooldownMs": 30000 }, "guard": { "ms": 5000, "cooldownMs": 60000, "disarmMs": 2000 } },
+  "duLong": { "item": 42950, "chancePct": 10, "ms": 10000, "healPct": 5, "cooldownMs": 180000 },
+  "hoaNguyen": { "effect": 728599, "items": {
+    "728599": { "chancePct": 4, "cut": 20, "ms": 4000, "cooldownMs": 30000 }, "728600": { "chancePct": 6, "cut": 40, "ms": 6000, "cooldownMs": 28000 },
+    "728601": { "chancePct": 8, "cut": 60, "ms": 8000, "cooldownMs": 26000 }, "728602": { "chancePct": 10, "cut": 80, "ms": 10000, "cooldownMs": 24000 },
+    "728603": { "chancePct": 12, "cut": 100, "ms": 10000, "cooldownMs": 22000 } } }
+}

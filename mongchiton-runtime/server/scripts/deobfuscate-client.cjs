@@ -21,12 +21,13 @@
 // records the sha1 of every source and output file so tests can tell a stale tree from a hand edit.
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), crypto = require('node:crypto');
 
-const BUILD = '7c1bebf98598';
+const { BUILD, BASE_BUILD } = require('../src/client-build.cjs'); // CLIENT_BUILD=<id> writes another mirrored build
 const RUNTIME = path.resolve(__dirname, '../..');
 const SRC = path.join(RUNTIME, 'client/cdn-mct.tepaylink.vn/h5/v', BUILD, 'src');
 const READABLE_ROOT = path.join(RUNTIME, 'client-readable');
 const OUT = path.join(READABLE_ROOT, 'v', BUILD, 'src');
-const MANIFEST = path.join(READABLE_ROOT, 'manifest.json');
+// The default build's manifest sits at the root (as before builds could be chosen), another build's in its folder.
+const MANIFEST = BUILD === BASE_BUILD ? path.join(READABLE_ROOT, 'manifest.json') : path.join(READABLE_ROOT, 'v', BUILD, 'manifest.json');
 const PRETTIER_OPTIONS = { parser: 'acorn', printWidth: 100, endOfLine: 'lf' };
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 
@@ -295,7 +296,7 @@ async function generate({ src = SRC, out = OUT, check = false, log = console.log
     for (const rel of stale) fs.rmSync(path.join(out, rel));
     if (out === OUT) {
       fs.writeFileSync(MANIFEST, manifestText);
-      fs.writeFileSync(path.join(READABLE_ROOT, 'README.md'), README);
+      if (BUILD === BASE_BUILD) fs.writeFileSync(path.join(READABLE_ROOT, 'README.md'), README);
     }
   }
   log(JSON.stringify({ ...total, stale: stale.length, ...(check ? { drift } : {}) }));

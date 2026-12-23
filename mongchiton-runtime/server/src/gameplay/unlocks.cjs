@@ -20,7 +20,12 @@ const FEATURE = Object.freeze({
   dck: 2090, // Công pháp → Dịch Cân Kinh tab (level 61 stays)
   dantian: 2092, // Đan điền guide step (its text: "mở sau nhiệm vụ của Trưởng Lão ở Tương Dương")
 });
-const OPEN = Object.freeze(Object.values(FEATURE));
+// Tabs of the character window that only the newer client build has.
+const NEWER_FEATURE = Object.freeze({ honhoan: 2166, luclong: 2158, dieu: 2156, thienphu: 2093,
+  // the fourteen Công pháp pages (gameplay/kungfu/)
+  bq: 2066, tq: 2067, ck: 2068, jy: 2071, ttk: 2072, ca: 2073, pl: 2074, nh: 2075, lm: 2076, ct: 2078, th: 2079, bm: 2080, stp: 2117, tuha: 2433,
+  congiap: 2060, tuhanh: 2063, hoangdao: 2161, banquay: 2162, vuonggia: 2248 });
+const OPEN = Object.freeze([...Object.values(FEATURE), ...(require('../client-build.cjs').NEWER ? Object.values(NEWER_FEATURE) : [])]);
 // Left closed on purpose: they are operator switches, not quest locks, and open UI for systems this
 // server does not implement (gift events 1..100, mount "Thần" buttons 105/107, rank 2099,
 // Tiền Trang 2221, Đoạn Chiến Thương 3004, Điểm danh 3005).
@@ -41,4 +46,5 @@ module.exports = function ({ send }) {
 };
 module.exports.S_FEATURES = S_FEATURES;
 module.exports.FEATURE = FEATURE;
+module.exports.NEWER_FEATURE = NEWER_FEATURE;
 module.exports.OPEN = OPEN;

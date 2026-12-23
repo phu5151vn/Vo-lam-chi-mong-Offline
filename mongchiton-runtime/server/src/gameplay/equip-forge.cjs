@@ -58,6 +58,8 @@ function perfect(it) {
   if (it.quality < cfg.orange.quality) delete it.quality; // a colour set by hand would hide the orange
   return true;
 }
+// The six lines of a Hổ Dực that went through Linh hóa are washed by shenbing.cjs only.
+const SPIRITED = 'Hổ Dực đã linh hóa chỉ tẩy luyện được bằng Đá Tẩy Luyện-Linh Hóa.';
 const holesOf = it => Math.min(cfg.holes.max, Math.max(it?.holes || 0, it?.gems?.length || 0));
 
 module.exports = function createEquipForge({ send, save, inventory, changed, random = () => Math.random() }) {
@@ -84,6 +86,7 @@ module.exports = function createEquipForge({ send, save, inventory, changed, ran
   function problem(r, id, it) {
     if (!it || !wearable(it)) return 'Hãy bỏ trang bị vào ô.';
     if (id === 702 && !starLevel(it)) return 'Trang bị chưa cường hóa, không có gì để tái tạo.';
+    if (id !== 702 && it.spirit) return SPIRITED;
     if (id === 706 && !it.opts?.length) return 'Trang bị không có thuộc tính cộng thêm.';
     const c = LEVELLED[id];
     if (count(r, c.material) < c.count) return `Không đủ ${c.materialName} (cần ${c.count}).`;
@@ -168,6 +171,7 @@ module.exports = function createEquipForge({ send, save, inventory, changed, ran
   // ---- Thẻ Thuộc Tính -------------------------------------------------------------------------
   function cardProblem(it) {
     if (!it || !wearable(it)) return 'Vật phẩm bỏ vào không phải trang bị.';
+    if (it.spirit) return SPIRITED;
     if (qualityOf(it) < PURPLE) return 'Chỉ có trang bị Tím mới có thể dùng Thẻ Thuộc Tính.';
     return it.opts?.length ? null : 'Trang bị không có thuộc tính cộng thêm.';
   }
@@ -215,4 +219,4 @@ module.exports = function createEquipForge({ send, save, inventory, changed, ran
   }
   return { handle, use };
 };
-Object.assign(module.exports, { packets: { sizes: SIZES }, cfg, maxOf, drills, holesOf, perfect });
+Object.assign(module.exports, { packets: { sizes: SIZES }, cfg, maxOf, drills, holesOf, perfect, SPIRITED });

@@ -10,7 +10,11 @@ const path = require('node:path');
 
 const CAPTURED = path.join(__dirname, '..', '..', '..', 'resolved-data', 'captured', 'npc-menus.json');
 
-function load(file = CAPTURED, local = require('../../data/npc-functions.json')) {
+// LOCAL: Lôi Đại Thiết opens the sect change of gear, a window only the newer client build has (function 62).
+const { equip } = require('../../data/party-change.json');
+const NEWER_ROWS = { [equip.npc]: [{ id: equip.function, name: 'Đổi môn phái trang bị', kind: 0 }] };
+
+function load(file = CAPTURED, local = require('../../data/npc-functions.json'), newer = require('../client-build.cjs').NEWER) {
   let captured = {};
   try {
     const json = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -28,11 +32,11 @@ function load(file = CAPTURED, local = require('../../data/npc-functions.json'))
     return Array.isArray(list) ? list.filter(t => t && Number.isInteger(t.func) && Number.isInteger(t.sceneId)) : [];
   };
   const rows = id => {
-    const m = captured[id], extra = LOCAL_TRANS[id]?.funcs || [];
+    const m = captured[id], extra = [...(LOCAL_TRANS[id]?.funcs || []), ...(newer && NEWER_ROWS[id] || [])];
     const moves = trans(id);
     if (m && Array.isArray(m.funcs)) return [...m.funcs.filter(f => f && (f.kind === 0 || (f.kind === 2 && moves.some(t => t.func === f.id))) && Number.isInteger(f.id) && typeof f.name === 'string'), ...extra];
-    if (extra.length) return extra;
-    return (local[id] || []).map(f => ({ id: f.id, name: f.name, kind: 0 }));
+    if (LOCAL_TRANS[id]) return extra;
+    return [...(local[id] || []).map(f => ({ id: f.id, name: f.name, kind: 0 })), ...extra];
   };
   // The original server gave this NPC a shop row (kind 1): it is a merchant, whatever its type.
   const shop = id => Boolean(captured[id]?.funcs?.some?.(f => f && f.kind === 1));

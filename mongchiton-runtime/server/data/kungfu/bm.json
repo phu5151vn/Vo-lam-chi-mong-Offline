@@ -1,0 +1,19 @@
+{
+  "_comment": "Bắc Minh Thần Công. From the client's texts: 18 tầng, level 72, the pill that learns a tầng for certain, at 18 the draining skill (normal monsters give mana, bosses do not), the four rings fed by Kinh mạch, Khí Hải, Đan Điền and Luyện thể, Vô Cực, and the pill that doubles tầng 18. LOCAL: every number, the texts, the skill icon and the ids 900078-900082. skill.share: the part of the target's maximum mana one hit drains. extras: Vô Cực first, the doubling pill second (its stats are those of tầng 18). rings.of: the system whose progress fills the ring.",
+  "key": "bm", "name": "Bắc Minh Thần Công", "feature": 2080, "level": 72,
+  "item": 900078, "direct": 900079, "itemCount": [3, 30], "rate": [45, 8], "luckyMax": [100, 1000],
+  "final": [36000, 8000, 0, 0, 160000, 20000, 0], "curve": 1.5,
+  "intro": "Bắc minh hữu ngư, kỳ danh vi côn. Thần công của phái Tiêu Dao lấy biển cả làm bụng: trăm sông đổ về, nội lực thiên hạ đều có thể thu làm của mình.",
+  "skill": { "name": "Bắc Minh Thần Công", "icon": 3136, "share": 0.02, "desc": "Bật «Sử dụng Bắc Minh»: mỗi chiêu đánh trúng hút 2% nội lực của đối thủ. Quái thường hồi nội lực cho mình, BOSS thì không." },
+  "rows": ["Tầng 1", "Tầng 2", "Tầng 3", "Tầng 4", "Tầng 5", "Tầng 6", "Tầng 7", "Tầng 8", "Tầng 9", "Tầng 10", "Tầng 11", "Tầng 12", "Tầng 13", "Tầng 14", "Tầng 15", "Tầng 16", "Tầng 17", "Tầng 18"],
+  "extras": [
+    { "id": 900081, "needGrade": 18, "add": [25000, 6000, 400, 400, 120000, 0, 0], "skill": 3 },
+    { "id": 900082, "needGrade": 18 }
+  ],
+  "rings": [
+    { "name": "Kinh mạch", "of": "meridian", "add": [8000, 0, 0, 0, 0, 0, 0] },
+    { "name": "Khí Hải", "of": "qihai", "add": [0, 0, 0, 0, 0, 10000, 0] },
+    { "name": "Đan Điền", "of": "dantian", "add": [0, 0, 0, 0, 40000, 0, 0] },
+    { "name": "Nhục Thân", "of": "lianti", "add": [0, 2000, 0, 0, 0, 0, 0] }
+  ]
+}

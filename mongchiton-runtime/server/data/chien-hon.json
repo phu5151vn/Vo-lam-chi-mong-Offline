@@ -1,0 +1,55 @@
+{
+  "_comment": "Chiến Hồn (gameplay/chien-hon.cjs, docs/PROTOCOL-CHIEN-HON.md). SOURCED: the attribute types, ids and names (catalog items 320001-320072, five qualities per attribute; the misspelt 'Chến Hồn' is written 'Chiến Hồn'), 20 bag cells, 20 board cells, 8 holes at most, a hole per equipment tier (the definition's own grade 1-7), 200 tpoint for Chiêu Hồn, one orange soul = 1 stone and 2 stones = one orange soul, which notices are shown. Everything under a key or in an object marked LOCAL is invented.",
+  "bag": { "first": 600, "cells": 20, "devour": 620 },
+  "board": 20,
+  "holes": 8,
+  "curse": { "id": 320001, "name": "Ách Vận" },
+  "_attributes": "LOCAL: max = value of one orange soul at the top level (types 25, 31-34 are hundredths of a percent). One attribute fits a piece once, so twelve pieces give at most 12 x max, less than a full Rèn trang bị set of any tier from 20 up (tested).",
+  "attributes": [
+    {"type":1,"label":"Tấn công","id":320002,"max":100,"names":["Ẩm Huyết","Tham Lang","Thất Sát","Phá Quân","Diệt Địa"]},
+    {"type":2,"label":"Phòng thủ","id":320008,"max":90,"names":["Thiết Giáp","Kim Lân","Long Thuẫn","Huyền Trụ","Bất Động"]},
+    {"type":4,"label":"Né tránh","id":320014,"max":60,"names":["Khinh Thân","Di Hình","Ngự Phong","Vô Ngấn","Thần Tung"]},
+    {"type":3,"label":"Bạo kích","id":320020,"max":28,"names":["Cuồng Dũng","Thiên Quân","Lôi Đình","Thần Uy","Bất Thôi"]},
+    {"type":25,"label":"Giảm ST bạo kích","id":320026,"max":200,"names":["Chiến Hồn Giảm Bạo Kích (Trắng)","Chiến Hồn Giảm Bạo Kích (Lam)","Chiến Hồn Giảm Bạo Kích (Lục)","Bất Khuất","Bất Xâm"]},
+    {"type":32,"label":"Giảm ST ám khí","id":320032,"max":200,"names":["Chiến Hồn Giảm Ám Khí (Trắng)","Chiến Hồn Giảm Ám Khí (Lam)","Chiến Hồn Giảm Ám Khí (Lục)","Bích Thủy","Càn Khôn"]},
+    {"type":31,"label":"Kháng ám khí","id":320038,"max":150,"names":["Chiến Hồn Chặn Ám Khí (Trắng)","Chiến Hồn Chặn Ám Khí (Lam)","Chiến Hồn Chặn Ám Khí (Lục)","Tấn Ảnh","Bách Biến"]},
+    {"type":33,"label":"Kháng cung tiễn","id":320044,"max":150,"names":["Chiến Hồn Chặn Cung Tiễn (Trắng)","Chiến Hồn Chặn Cung Tiễn (Lam)","Chiến Hồn Chặn Cung Tiễn (Lục)","Thiên Nhãn","Hỏa Nhãn"]},
+    {"type":34,"label":"Kháng Đan Điền","id":320050,"max":200,"names":["Chến Hồn Chặn Đan Điền (Trắng)","Chến Hồn Chặn Đan Điền (Lam)","Chến Hồn Chặn Đan Điền (Lục)","Trấn Ngự","Chân Nguyên"]},
+    {"type":5,"label":"Sinh lực","id":320056,"max":1200,"names":["Lục Linh","Thanh Dương","Bích Hà","Thương Hồn","Tử Khí"]},
+    {"type":7,"label":"Nội lực","id":320062,"max":45,"names":["Tinh Xảo","Hạng Mãng","Viên Dung","Chiến Hồn Nội Lực (Tím)","Chiến Hồn Nội Lực (Cam)"]},
+    {"type":6,"label":"Thể lực","id":320068,"max":10,"names":["Sùng Bái","Kích Ngang","Sinh Long Hoạt Hổ","Chiến Hồn Thể Lực (Tím)","Chiến Hồn Thể Lực (Cam)"]}
+  ],
+  "_growth": "LOCAL: value = max x quality share x (first + (1 - first) x (level - 1) / (maxLevel - 1)). A soul reaches level L with step[quality] x L x (L - 1) / 2 EXP; eating one gives its base plus all EXP it holds. Lists are indexed by quality 0-6 (1 xám ... 6 cam).",
+  "growth": { "maxLevel": 10, "first": 0.4, "share": [0, 0, 0.2, 0.35, 0.5, 0.75, 1], "step": [0, 0, 20, 40, 80, 160, 320], "base": [0, 0, 10, 30, 80, 200, 500] },
+  "_caps": "LOCAL: upper limit of the worn total, in hundredths of a percent.",
+  "caps": { "25": 2000, "31": 1500, "32": 2000, "33": 1500, "34": 2000 },
+  "_npcs": "LOCAL: names, đồng cost, quality weights (1 xám ... 6 cam) and the chance to light the next one. The first is always lit; any other goes out when clicked.",
+  "npcs": [
+    { "name": "Hành Giả", "copper": 2000, "weights": [45, 40, 13, 2, 0, 0], "next": 0.5 },
+    { "name": "Đạo Nhân", "copper": 4000, "weights": [30, 38, 24, 7, 1, 0], "next": 0.45 },
+    { "name": "Kiếm Khách", "copper": 8000, "weights": [18, 30, 32, 16, 4, 0], "next": 0.4 },
+    { "name": "Thiền Sư", "copper": 15000, "weights": [8, 20, 33, 28, 10, 1], "next": 0.35 },
+    { "name": "Hồn Tôn", "copper": 30000, "weights": [0, 10, 30, 35, 20, 5], "next": 0 }
+  ],
+  "_sell": "LOCAL: đồng for a soul on the board, by quality; below what any NPC costs on average.",
+  "sell": [0, 200, 500, 1200, 3000, 8000, 20000],
+  "_auto": "The client text limits Tự động to VIP and to selling trắng and below. LOCAL: open to everyone; one press makes at most this many draws.",
+  "auto": { "draws": 40, "sellUpTo": 2 },
+  "_chieuHon": "SOURCED: 200 tpoint, tím or cam. LOCAL: the odds and the points earned (only Chiêu Hồn earns points, says the client).",
+  "chieuHon": { "tpoint": 200, "weights": [0, 0, 0, 0, 80, 20], "points": 10 },
+  "stones": { "perSoul": 1, "price": 2, "_types": "LOCAL: the ten attributes on sale; the client's tab has room for two rows of five and no pages.", "types": [1, 2, 5, 3, 4, 25, 32, 31, 33, 34] },
+  "_pointShop": "LOCAL rows of Đổi tích điểm (client build 29ee050459b0). Build 7c1bebf98598 has no such window: its button buys a random soul of legacyRow.",
+  "pointShop": { "legacyRow": 1, "rows": [
+    { "row": 1, "name": "Hồn Cam cơ bản", "quality": 6, "cost": 100, "day": 0, "week": 3, "types": [1, 2, 3, 4, 5, 6, 7] },
+    { "row": 2, "name": "Hồn Cam kháng", "quality": 6, "cost": 100, "day": 0, "week": 3, "types": [25, 31, 32, 33, 34] },
+    { "row": 3, "name": "Hồn Tím cơ bản", "quality": 5, "cost": 25, "day": 5, "week": 0, "types": [1, 2, 3, 4, 5, 6, 7] },
+    { "row": 4, "name": "Hồn Tím kháng", "quality": 5, "cost": 25, "day": 5, "week": 0, "types": [25, 31, 32, 33, 34] }
+  ] },
+  "_items": "LOCAL: ids, icons (borrowed) and prices; no captured record defines these three. The names are the client's.",
+  "use": { "card": 900041, "borrow": 900042, "stone": 900043 },
+  "items": [
+    { "id": 900041, "name": "Thẻ Chiến Hồn Cam", "desc": "Dùng để nhận ngẫu nhiên một [Chiến Hồn Cam].", "icon": 4699, "iconBig": 4701, "kind": 1, "stack": 99, "flags": 11, "drugType": 0, "value": 0, "buyPrice": 0, "salePrice": 0 },
+    { "id": 900042, "name": "Mượn Lực Phù", "desc": "Khi chọn [Mượn Lực] trong bảng Chiến Hồn, mỗi lần nhấp NPC trừ một lá phù thay cho Đồng.", "icon": 2246, "iconBig": 2272, "kind": 1, "stack": 999, "flags": 11, "drugType": 0, "value": 0, "buyPrice": 0, "salePrice": 0 },
+    { "id": 900043, "name": "Chiến Hồn Thạch", "desc": "Dùng để nhận 1 [Chiến Hồn Thạch], 2 viên đổi được một [Chiến Hồn Cam].", "icon": 6895, "iconBig": 6893, "kind": 1, "stack": 999, "flags": 11, "drugType": 0, "value": 0, "buyPrice": 0, "salePrice": 0 }
+  ]
+}

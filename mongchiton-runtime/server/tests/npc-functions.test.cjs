@@ -69,7 +69,7 @@ test('captured menus win over the local table; kind 0 rows only', () => {
     const t = npcMenus.load(file, { 1080: [{ id: 8, name: 'Thủ Khố' }], 1709: [{ id: 6, name: 'Cường hóa' }], 1708: [{ id: 5, name: 'Ghép' }] });
     assert.deepEqual(t.rows(1080), [{ id: 8, name: 'Kho', kind: 0 }]);
     assert.deepEqual(t.rows(1709), []); // captured with no rows: the real menu has none
-    assert.deepEqual(t.rows(1708), [{ id: 5, name: 'Ghép', kind: 0 }]); // not captured: local fallback
+    assert.deepEqual(t.rows(1708)[0], { id: 5, name: 'Ghép', kind: 0 }); // not captured: local fallback
     assert.deepEqual(npcMenus.load(path.join(os.tmpdir(), 'missing-npc-menus.json'), { 1: [{ id: 8, name: 'x' }] }).rows(1), [{ id: 8, name: 'x', kind: 0 }]);
   } finally { fs.rmSync(file, { force: true }); }
 });

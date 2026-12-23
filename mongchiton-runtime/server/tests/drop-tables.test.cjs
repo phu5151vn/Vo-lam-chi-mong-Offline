@@ -9,7 +9,11 @@ const tables = require('../data/drop-tables.json');
 const monsters = require('../../resolved-data/original-monsters.json');
 
 const defs = new Map(createInventory.itemDefinitions.map(d => [d.id, d]));
-const original = new Set([...require('../../resolved-data/original-mall.json').items, ...require('../data/original-items.json').items].map(d => d.id));
+// Real ids only: the captured mall, the decoded client tables (dazuo.json holds the chân khí doll and its souls)
+// and the publisher's own item list.
+const original = new Set([...require('../../resolved-data/original-mall.json').items, ...require('../data/original-items.json').items,
+  ...require('../src/data/publisher.cjs').catalog.values()].map(d => d.id)
+  .concat(Object.keys(require('../../resolved-data/client-data/dazuo.json').items).map(Number)));
 const genericIds = new Set(rules.pools.flatMap(p => p.items.map(i => i.id)));
 
 // A pure drops instance with a scripted RNG: `queue` feeds each random() in order, then `rest`.
@@ -20,7 +24,14 @@ function drops({ queue = [], rest = 0.99 } = {}) {
 
 test('every band and boss-bonus entry is a real, level-appropriate catalog item, marked local', () => {
   assert.match(tables.source, /LOCAL/);
-  const check = (e, maxLevel, where) => {
+  // The Chiến Hồn items and those of the newer client's panels are not in any captured catalog: the client only
+  // names them (chien-hon.json `_items`, newbuild-items.json `_about`).
+  const local = new Set([...require('../data/chien-hon.json').items, ...require('../data/newbuild-items.json').items].map(d => d.id));
+  // A pool of the newer client's panels also draws on that build's own captured item table.
+  const captured = require('../../resolved-data/captured/item-defs.json'), newer = new Map((Array.isArray(captured) ? captured : Object.values(captured.items || captured)).map(d => [d.id, d.name]));
+  const check = (e, maxLevel, where, pool) => {
+    if (local.has(e.id)) return assert.equal(defs.get(e.id)?.name || e.name, e.name);
+    if (pool?.newer && newer.has(e.id)) return assert.equal(newer.get(e.id), e.name, `${where} ${e.id} matches the newer build's name`);
     assert.ok(original.has(e.id), `${where} ${e.id} comes from captured data`);
     assert.ok(e.id < 900000 || e.id > 999999, `${where} ${e.id} is not a local id`);
     assert.equal(defs.get(e.id)?.name, e.name, `${where} ${e.id} matches the catalog name`);
@@ -29,7 +40,8 @@ test('every band and boss-bonus entry is a real, level-appropriate catalog item,
   for (const band of tables.bands) for (const pool of band.pools) for (const e of pool.items) check(e, band.maxLevel, band.name);
   // Boss bonus is gated only by the boss level; its ceiling is the top band's maxLevel.
   const top = Math.max(...tables.bands.map(b => b.maxLevel));
-  for (const pool of tables.boss.bonus) for (const e of pool.items) check(e, top, 'boss-bonus');
+  for (const pool of tables.boss.bonus) for (const e of pool.items) check(e, top, 'boss-bonus', pool);
+  for (const pool of tables.newer.pools) for (const e of pool.items) check(e, 999, 'newer', { newer: true });
 });
 
 test("a monster's cfgId picks its captured level band; guards and unknowns get none", () => {

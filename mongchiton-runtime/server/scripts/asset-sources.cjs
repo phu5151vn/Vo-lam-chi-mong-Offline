@@ -46,8 +46,8 @@ const JINGGAO = ['Group16', 'chengfachangtai', 'chengfahuaguo', 'chengfadianji']
 // (res/ui/UIditu/monthSignIn/ + name).
 const PREFIXED_ART = ['res/ui/huodong/selected.swf', 'res/ui/huodong/huore.swf', 'res/ui/huodong/weikaiqi.swf', 'res/ui/huodong/xinzeng.swf',
   'res/ui/UIditu/monthSignIn/bg1.swf', 'res/ui/UIditu/monthSignIn/bg_yqd.swf', 'res/ui/UIditu/monthSignIn/bg_null.swf', 'res/ui/UIditu/monthSignIn/today.swf'];
-// chunk-DIDV7LM4: a nested leaf the TGameLoader index does not list.
-const ART_LEAVES = { 'program526/game/TGameLoader.swf': ['LoadingUi_LoadingUI_dataClass/10.png'] };
+// chunk-DIDV7LM4: a nested leaf the TGameLoader index does not list; chunk-IIAFS7UF `je` asks a named image by its number.
+const ART_LEAVES = { 'res/ui/UIditu/shengsifu/bg.swf': ['3.png'], 'program526/game/TGameLoader.swf': ['LoadingUi_LoadingUI_dataClass/10.png'] };
 // chunk-YGQD45YV `Mi`: maps that also have an HD minimap, smallMap/hd/<pathName>.jpg (map type,
 // encrypted like smallMap/<pathName>.jpg).
 const SMALLMAP_HD = ['BossFubenDashengguan', 'BossFubenGumu', 'BossFubenHuashan', 'BossFubenJueqingdidong', 'BossFubenJueqinggu',
@@ -68,6 +68,18 @@ const SMALLMAP_HD = ['BossFubenDashengguan', 'BossFubenGumu', 'BossFubenHuashan'
 // main.js formation panel: res/ui/<formation id>.jpg; chunk-5CGN6LVN: res/data/uiRes/1..8.jpg.
 const FORMATIONS = [1, 12];
 
+// chunk-IK26TID3 (Chiến Hồn): res/data/mc/zhanhun/<soul id>.swf, ids of data/chien-hon.json. Some have no art.
+const SOULS = [320001, 320073];
+
+// The Công pháp pages of build 29ee050459b0 (chunk-IIAFS7UF, main.js), numbered by tầng: [path, last number]. Tu Hành's movies: chunk-AHDH7ZH5.
+const BOOK_UI = [['res/ui/liumaishenjian/#.jpg', 6], ['res/ui/taixuanshengong/#.jpg', 24], ['res/ui/qishangquan/#.png', 9], ['res/ui/wuxingquan/#.jpg', 6],
+  ['res/ui/beimingshengong/#.jpg', 18], ['res/ui/xisuijing/#.jpg', 10], ['res/ui/baguazhang/#.png', 8]];
+const BOOK_MC = [['res/data/mc/jinzhongzhao/JZZ#.swf', 4], ['res/data/mc/zixiashengong/#.swf', 13], ['res/data/mc/jiuyangshengong/#.swf', 9],
+  ['res/data/mc/feilongtanyunshou/L#.swf', 6], ['res/data/mc/xiuwei/#.swf', 13]];
+const numbered = list => list.flatMap(([p, n]) => Array.from({ length: n }, (_, i) => p.replace('#', i + 1)));
+// chunk-IIAFS7UF `Fe`: /art/res/ui/UIditu/shengsifu/<0..4>.swf/0.png?frame=1..32.
+const SHENGSIFU = { ids: [0, 4], frames: 32 };
+
 const artBase = file => 'art/' + file.split('/').map(encodeURIComponent).join('/') + '/';
 
 // Art files the generic literal scan cannot see (built from a directory plus a name or id).
@@ -77,6 +89,9 @@ function artFiles() {
   for (const k of CART_KINDS) for (let n = CART_IDS[0]; n <= CART_IDS[1]; n++) out.push(`res/data/mc/biaoche/${k}/${n}.swf`);
   for (let n = PAODAN.ids[0]; n <= PAODAN.ids[1]; n++) out.push(`res/data/mc/paodan${n}.swf`);
   for (const s of Object.keys(LOGIN_SECTS)) out.push(`res/data/mc/denglu2/${s}.swf`);
+  for (let n = SOULS[0]; n <= SOULS[1]; n++) out.push(`res/data/mc/zhanhun/${n}.swf`);
+  out.push(...numbered(BOOK_MC));
+  for (let n = SHENGSIFU.ids[0]; n <= SHENGSIFU.ids[1]; n++) out.push(`res/ui/UIditu/shengsifu/${n}.swf`);
   return out;
 }
 // Images requested whatever the index says (nested leaves, id-addressed movies without an index).
@@ -89,6 +104,7 @@ function artLeaves(file, hasIndex) {
     let frames = 0;
     if (/^res\/data\/mc\/biaoche\//.test(file)) frames = CART_FRAMES;
     if (/^res\/data\/mc\/paodan\d+\.swf$/.test(file)) frames = PAODAN.frames;
+    if (/shengsifu\/\d\.swf$/.test(file)) frames = SHENGSIFU.frames;
     for (let f = 2; f <= frames; f++) leaves.push(`0@${f}.png`);
   }
   return leaves.map(l => artBase(file) + l);
@@ -139,6 +155,10 @@ function enumerate(ctx) {
   // (a) literals and constant lists
   for (let n = 1; n <= 8; n++) add('ui', `res/data/uiRes/${n}.jpg`);
   for (let n = FORMATIONS[0]; n <= FORMATIONS[1]; n++) add('ui', `res/ui/${n}.jpg`);
+  for (const rel of numbered(BOOK_UI)) add('ui', rel);
+  add('ui', 'res/ui/feilongtanyunshou/feilongtanyunshou.jpg'); add('ui', 'res/ui/shenzhaojing/shenzhaojing.jpg');
+  // chunk-VHO53SYQ, the lucky wheel: names joined to its folder.
+  for (const n of ['bg', 'jiantouno', ...['quay', 'nhan'].flatMap(b => ['up', 'over', 'down'].map(s => `btn/${b}_${s}`))]) add('ui', `res/ui/UIditu/zhuanpan/${n}.png`);
   add('bgm', 'res/data/sound/bgsound3319.bgm');
   for (const p of SMALLMAP_HD) { addEnc('map', 'map', `smallMap/hd/${p}.jpg`); addEnc('map', 'map', `smallMap/${p}.jpg`); }
   // (b) client table: m-bando lists every map the world map can show, with its size in tiles.

@@ -60,6 +60,10 @@ const equipForgeSizes = require('../gameplay/equip-forge.cjs').packets.sizes;
 const lockBoxSizes = require('../gameplay/lock-boxes.cjs').packets.sizes;
 const cishaSizes = require('../gameplay/cisha.cjs').packets.sizes;
 const prefsSizes = require('../gameplay/client-prefs.cjs').packets.sizes;
+const shenbingSizes = require('../gameplay/shenbing.cjs').packets.sizes;
+const chienHonSizes = require('../gameplay/chien-hon.cjs').packets.sizes;
+const dollSizes = require('../gameplay/zhenqi-doll.cjs').packets.sizes;
+const powerSizes = require('../gameplay/power-detail.cjs').packets.sizes;
 const synthesisSizes = require('../gameplay/synthesis.cjs').packets.sizes;
 const formationSizes = require('../gameplay/formation.cjs').packets.sizes;
 const jingjieSizes = require('../gameplay/jingjie.cjs').packets.sizes;
@@ -76,7 +80,7 @@ const doiPhaiSizes = require('../gameplay/doi-phai.cjs').packets.sizes;
 const honHoanSizes = require('../gameplay/hon-hoan.cjs').packets.sizes;
 const lucLongSizes = require('../gameplay/luc-long.cjs').packets.sizes;
 const thienPhuSizes = require('../gameplay/thien-phu.cjs').packets.sizes;
-const yuanpanSizes = require('../gameplay/yuanpan.cjs').packets.sizes;
+const newerSizes = require('../gameplay/newer-systems.cjs').sizes;
 // Mirrored-build features read out of this client's chunks.
 const biguanSizes = require('../gameplay/biguan.cjs').packets.sizes;
 const voiceSizes = require('../gameplay/voice.cjs').packets.sizes;
@@ -102,7 +106,7 @@ function validate(id, b) {
     ...duguSizes,                                    // Độc Cô C 762–765
     ...dckSizes, ...gl18Sizes,                       // Dịch Cân Kinh C 760/761, GM 775; Giáng Long C 766–768
     ...dantianSizes, ...jingjieSizes, ...liantiSizes, ...synthesisSizes, ...formationSizes,
-    ...equipForgeSizes, ...lockBoxSizes, ...cishaSizes, ...prefsSizes, 2243: 0, 2244: 1,                // Đan Điền C 740/742, Cảnh giới C 740/743
+    ...equipForgeSizes, ...shenbingSizes, ...chienHonSizes, ...dollSizes, ...powerSizes, ...lockBoxSizes, ...cishaSizes, ...prefsSizes, 2243: 0, 2244: 1,                // Đan Điền C 740/742, Cảnh giới C 740/743
     ...flyingSizes,                                  // Hiệu ứng bay C 0xc9e (3230)
     1123: 2, 1124: 3,                                // Đồ Đằng thẻ
     700: 7, 707: 7, 708: 4,                          // Đồ Đằng khắc thuộc tính (shared equip family)
@@ -120,7 +124,7 @@ function validate(id, b) {
     ...honHoanSizes,                                 // Hồn Hoàn C 3160/3162-3166 (newer build)
     ...lucLongSizes,                                 // Lục Long C 3154 (newer build)
     ...thienPhuSizes,                                // Thiên Phú C 58251-58305 fixed (newer build; Inlay/Fuse vary)
-    ...yuanpanSizes,                                 // Bàn Quay C 3180/3182/3184 + Open2 74275 (newer build)
+    ...newerSizes,                                   // every panel of gameplay/newer-systems.cjs (newer build)
     ...biguanSizes,                                  // Bế Quan C 740 (system 4) / 744
     ...voiceSizes,                                   // Thoại C 2322 play (4) / 2323 mute (5); 2320/2321 variable, self-checked
     ...welfareSizes,                                 // Phúc lợi C 530-543 (CodeCheck 540/CodeRedeem 541 vary)

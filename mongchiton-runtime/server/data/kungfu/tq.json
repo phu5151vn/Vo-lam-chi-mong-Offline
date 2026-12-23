@@ -1,0 +1,17 @@
+{
+  "_comment": "Thất Thương Quyền. ORIGINAL, from the client's guide and texts: 8 tầng and a hidden ninth, level 20, 10 quyển a try, no failure, +6 attack for the first 100 tries of a day and +16 from the 101st, the day turning at 6:00, the names of tầng 9 and of the material; from item 41193's description: its stats. LOCAL: the progress of each tầng, the names of the eight (the seven harms of the fist and its Tổng Quyết), tầng 9's stats and the ids 900062, 900063. extras: tầng 9 first, Cực second.",
+  "key": "tq", "name": "Thất Thương Quyền", "feature": 2067, "level": 20,
+  "item": 900062, "itemCount": 10, "resetHour": 6,
+  "fire": { "count": 100, "normal": 6, "lit": 16 },
+  "intro": "Tuyệt kĩ của phái Không Động: một quyền bảy luồng kình lực, cương có nhu có, trong cương có nhu, trong nhu có cương. Luyện quyền trước tổn thương mình, sau mới tổn thương người, nên phải kiên trì từng ngày. Mỗi lần lĩnh ngộ đều tăng tấn công vĩnh viễn.",
+  "rows": [
+    { "name": "Tổn Tâm", "progress": 50 }, { "name": "Thương Phế", "progress": 100 },
+    { "name": "Thôi Can Trường", "progress": 150 }, { "name": "Tàng Ly", "progress": 200 },
+    { "name": "Tinh Thất", "progress": 300 }, { "name": "Ý Hoảng Hốt", "progress": 400 },
+    { "name": "Thất Thương", "progress": 500 }, { "name": "Tổng Quyết", "progress": 700 }
+  ],
+  "extras": [
+    { "id": 900063, "name": "Hỗn Nhiên Thiên Thành", "needGrade": 8, "add": [20000, 5000, 0, 0, 100000, 0, 0], "skill": 3 },
+    { "id": 41193, "needGrade": 8, "add": [200000, 100000, 888, 888, 200000, 0, 0], "skill": 6 }
+  ]
+}

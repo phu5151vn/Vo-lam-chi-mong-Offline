@@ -7,6 +7,9 @@ function init(r) {
   r.mounts.fightId??=0;for(const m of r.mounts.list)growth.prepare(m);
   return r.mounts;
 }
+// The next breed of the advance chain; undefined at its end and for a breed outside it.
+function nextBreed(m){const list=growth.rules.advances,i=list.indexOf(m.horseId);return i<0?undefined:list[i+1];}
+const spiritual=m=>[12612,12662,...growth.rules.holy.beasts].includes(m.horseId);
 function model(m) { const [name,avatar,speed]=models[m.horseId];return {name,avatar,speed:150+speed}; }
 function ridden(r) {const s=init(r);return s.list.find(m=>m.id===s.rideId);}
 module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,speed,world,inventory,combat,wildDefinitions=[],now=Date.now}) {
@@ -26,8 +29,8 @@ module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,spee
   });gearPacket(ws,m);send(ws,1354,w=>w.i32(m.id).u8(m.god?2:0).i16(0).f64(m.apt[0]).f64(m.apt[1]).f64(m.apt[3]).u8(0));}
   function gearPacket(ws,m){if(!inventory)return;inventory.held?.(ws,m.gear);send(ws,1771,w=>{w.i32(m.id).u8(m.gear.length);for(const it of m.gear)inventory.writeItem(w,it);});}
   function fightState(ws){const s=init(ws.role),m=s.list.find(m=>m.id===s.fightId);send(ws,2090,w=>{w.i32(m?.id||0).i32(m?.horseId||0).u16(m?.grade||0).u8(m?.skills.length||0);for(const id of m?.skills||[]){const cd=Math.max(0,(m.cooldowns[id]||0)-now());w.i32(id).u32(cd).u32(cd);}});}
-  function practice(ws,m,tab){const r=growth.rules,next=r.advances[r.advances.indexOf(m.horseId)+1],item=r.materials[tab];
-    if(!item||tab===7&&!next||tab===9&&![12612,12662].includes(m.horseId)){send(ws,1351,w=>w.i32(m.id).u8(tab).u8(0).str('Thú chưa đủ điều kiện nâng cấp mục này.'));return;}
+  function practice(ws,m,tab){const r=growth.rules,next=nextBreed(m),item=r.materials[tab];
+    if(!item||tab===7&&!next||tab===9&&!spiritual(m)){send(ws,1351,w=>w.i32(m.id).u8(tab).u8(0).str('Thú chưa đủ điều kiện nâng cấp mục này.'));return;}
     send(ws,1351,w=>{w.i32(m.id).u8(tab).u8(1);if(tab===9){w.u8(m.spirit).i32(1).i32(100).u8(r.spiritStep).i32(m.made).u8(m.spirit===100&&now()>=(m.craftAt||0)?1:0);return;}
       w.i32(item).i16(1);if(tab===7)w.i32(next).str(models[next][0]).i32(models[next][1]).u16(1).i16(m.lucky||0).i16(10);
       else if(tab===1){w.u8(Math.min(3,m.quality+1));for(let i=0;i<4;i++)w.i32(m.pots[i]).i32(m.potMax[i]);}
@@ -36,9 +39,9 @@ module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,spee
     });}
   function growthAction(ws,m,tab,extra){const r=growth.rules;
     if(!r.materials[tab]||extra<0||extra>10||tab===9&&extra>1||tab===7&&extra>1)return 'Tham số nâng cấp không hợp lệ.';
-    const next=r.advances[r.advances.indexOf(m.horseId)+1];
+    const next=nextBreed(m);
     if(tab===7&&!next||tab===1&&m.quality>=3||tab===2&&m.savvy>=r.maxSavvy||tab>=3&&tab<=6&&m.pots[tab-3]>=m.potMax[tab-3])return 'Thuộc tính đã đạt giới hạn.';
-    if(tab===9&&(![12612,12662].includes(m.horseId)||m.spirit>=100&&extra===0))return 'Chưa đủ điều kiện thông linh.';
+    if(tab===9&&(!spiritual(m)||m.spirit>=100&&extra===0))return 'Chưa đủ điều kiện thông linh.';
     if(tab===9&&extra===1){if(m.spirit<100||now()<(m.craftAt||0))return 'Chưa thể chế tạo Long Đan.';const copy=structuredClone(ws.role);if(!inventory.grant(copy,r.spiritCraftItem,1))return 'Túi đã đầy hoặc chưa có định nghĩa Long Đan.';ws.role.inventory=copy.inventory;m.made++;m.craftAt=now()+r.spiritCraftMs;return;}
     const err=growth.pay(ws.role,r.practiceCopper,[[r.materials[tab],1],]);if(err)return err;
     // Every step succeeds here (S1351 shows 100%), so a lucky stone or Tiến Cấp Phù would buy nothing: it stays in the bag.
@@ -102,9 +105,10 @@ module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,spee
 
     if([1762,1763,1764,1765].includes(id))return pill(ws,id,b);
     if(id===357||id===354)return capture(ws,id,b);
-    const sizes={351:4,352:0,353:4,1760:6,1761:6,1346:9,2080:4,1340:4,1341:5,1342:7,1343:4,1344:5,1345:1,1347:5};
+    const sizes={351:4,352:0,353:4,1760:6,1761:6,1346:9,2080:4,1340:4,1341:5,1342:7,1343:4,1344:5,1345:1,1347:5,1790:4,1791:5};
     if(sizes[id]===undefined)return false;
-    if(b.length!==sizes[id])throw Error('mount packet length');
+    // The newer build adds a u8 to C1342 on tab 7 (thần phẩm), which this server does not use.
+    if(b.length!==sizes[id]&&!(id===1342&&b.length===8&&b[4]===7))throw Error('mount packet length');
     if(!ws.ready)return true;
     const s=init(ws.role);
     if(id===2080){const m=s.list.find(m=>m.id===s.fightId);if(m)combat?.cast(ws,m,b.readInt32BE());return true;}
@@ -114,6 +118,8 @@ module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,spee
     if(id===351&&mid===-1)m=s.list[0];
     if(!m){notice(ws,'Không tìm thấy thú cưỡi của bạn.');return true;}
     if(id===1340){info(ws,m);return true;}
+    if(id===1790){holyInfo(ws,m);return true;}
+    if(id===1791){holyChange(ws,m,b[4]);return true;}
     if(id===351){
       if(!canRide(ws)){notice(ws,'Không thể cưỡi khi đang nhảy, bị khống chế hoặc đã tử vong.');return true;}
       if((ws.role.level||1)<1)return true;
@@ -128,6 +134,16 @@ module.exports=function({send,save,onChange,onRegen=()=>{},canRide=()=>true,spee
     if(id===1760||id===1761){const err=inventory?.mountGear(ws,m,b.readInt16BE(4),id===1760);if(err)notice(ws,err);else{changed(ws);info(ws,m);}return true;}
     notice(ws,'Tính năng thú này chưa có đủ dữ liệu.');return true;
   }
+  // Trao đổi Tứ Thánh Thú (Sứ Giả Thần Thú, function 35): C1790 i32 mount -> S1795 i32 mount, u8 type,
+  // 4 x (i32 item, i32 count), u8 dream; C1791 i32 mount, u8 which (1-4) -> S1796 i32 mount, u8 ok.
+  function holyInfo(ws,m){const h=growth.rules.holy;inventory?.held?.(ws,h.souls.map(id=>({id})));
+    send(ws,1795,w=>{w.i32(m.id).u8(1);for(const id of h.souls)w.i32(id).i32(h.need);w.u8(h.dream);});}
+  function holyChange(ws,m,which){const h=growth.rules.holy,beast=h.beasts[which-1];
+    const err=!beast?'Hãy chọn thánh thú muốn đổi.':!h.from.includes(m.horseId)?'Chỉ Long Lân (Truyền Thuyết) mới đổi được thánh thú.'
+      :m.dream<h.dream?`Tổng mộng ảo của thú phải đạt ${h.dream}%.`:growth.pay(ws.role,0,[[h.souls[which-1],h.need]]);
+    if(!err){const s=init(ws.role);s.skins ||= {};s.skins[m.horseId]=s.skins[beast]=true;m.horseId=beast;delete m.icon;notice(ws,`Đổi thành công thánh thú ${models[beast][0]}.`);changed(ws);info(ws,m);}
+    else notice(ws,err);
+    send(ws,1796,w=>w.i32(m.id).u8(err?0:1));}
   // Skill books 54001-54027 (item kind 5, one item per skill): the ridden mount learns "Khi cưỡi" skills, the fighting
   // one the rest, else the first mount. LOCAL: a full list asks for the replacement panel (Tẩy Luyện, item 1218).
   function learn(ws,item){

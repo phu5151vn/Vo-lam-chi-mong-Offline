@@ -1,4 +1,5 @@
 // Original client: LOOK_REALM=52, thresholds from chunk-YK442HTZ; EntityLook=116.
+const {NEWER}=require('../client-build.cjs');const FLYING_KIND=41;
 const thresholds=[100,250,450,700,1000,1400,1900];
 function realm(role){const total=Object.values(role.known||{}).reduce((sum,k)=>sum+(Number.isSafeInteger(k.level)&&k.level>0?k.level:0),0);return thresholds.filter(n=>total>=n).length}
 function entries(role){const look=(role.look||[]).filter(e=>e.kind!==52&&e.kind!==7);const level=realm(role);if(level)look.push({kind:52,avatar:level});
@@ -21,6 +22,8 @@ const wi=look.findIndex(e=>e.kind===1);if(wi>=0)look.splice(wi,1);if(carried)loo
 // model leaves the look unchanged.
 for(const e of [...gearLooks(role),...weaponLooks(role)])if(!look.some(v=>v.kind===e.kind))look.push(e);
 if(role.meditating)look.push({kind:7,avatar:1});
+// Hiệu ứng bay: only client build 29ee050459b0 draws this kind.
+const flying=NEWER?require('./flying-effects.cjs').shown(role):0;if(flying)look.push({kind:FLYING_KIND,avatar:flying});
 return look}
 // Original-server equipment-position -> S116 look kind; the avatar is the item's own `model`. Confirmed
 // by decoding the inspect packet (S513, rank.store.requestPlayer) of 25 full-gear leaderboard characters

@@ -72,7 +72,8 @@ built from the grade and the table's own terms "Hộ Thân Phù" / "Xá Lợi T�
   n x {i32 id, i32 skill, u8 level}`. An amulet sends skill 0 and its embedded Xá Lợi; a loose Xá Lợi
   sends its own võ công and level. `inventory.recordFlags` sets the flag, `writeInstanceTail` writes it.
 - **Item grades.** Bag refining goes from grade 1 to 5. Luyện Thần Long turns a grade 5 amulet (113501)
-  holding five top Xá Lợi into 113601. 113701 and 113801 cannot be made by refining.
+  holding five top Xá Lợi into 113601. 113701 comes from the legendary washing of a 113601
+  (`PROTOCOL-THAN-BINH.md`); 113801 cannot be made.
 - **Võ công levels.** Each embedded Xá Lợi of the worn amulet raises its võ công by its level
   (`skillBonus`, read by `combat/skill-stats.cjs`); 113601 adds 15 levels to the listed võ công.
 - **Xá Lợi per-instance type.** A Xá Lợi carries a võ công type per instance in the original; here

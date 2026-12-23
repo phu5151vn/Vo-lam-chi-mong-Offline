@@ -95,8 +95,9 @@ test('C1403 puts an item on the hotbar, a skill takes the slot back, and S1404 l
 
 test('goods without a catalog price are sold at the local price', () => {
   const g = boot({ scene: 20002, x: 108, y: 20 }), prices = require('../data/local-shop-items.json').prices;
-  const { shops } = require('../src/data/shops.cjs');
-  for (const id of Object.keys(prices).map(Number)) assert.ok(shops.get(20002).includes(id), String(id));
+  const { shops, newerShops } = require('../src/data/shops.cjs');
+  const newer = require('../src/client-build.cjs').NEWER ? [] : Object.values(newerShops).flat(); // sold only with the newer client build
+  for (const id of Object.keys(prices).map(Number)) assert.equal(shops.get(20002).includes(id), !newer.includes(id), String(id));
   assert.ok(Object.values(prices).every(p => p > 0));
   assert.ok(g);
 });

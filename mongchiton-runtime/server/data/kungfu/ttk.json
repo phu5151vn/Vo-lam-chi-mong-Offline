@@ -1,0 +1,27 @@
+{
+  "_comment": "Tẩy Tủy Kinh. Original: level 63, 10 thức, material 2043 with 9298 in its place 1:1, the two skills whose levels it raises, and the stats, conditions and limits of the extras (the items' own descriptions). LOCAL: `final`, `curve`, counts, rates, blessing maxima, one level of each skill a thức, the thức names and the labels; also that 41139 and 726582 need thức 1, as their neighbours say. `hoaNguyen.slot` 51 is the client's own body slot (chunk-QMGGJAR7.js `L`). Bits 3-6 are the ones the client's guide looks at (main.js `gct` = 120).",
+  "key": "ttk", "name": "Tẩy Tủy Kinh", "feature": 2072, "level": 63,
+  "item": 2043, "substitute": 9298, "itemCount": [5, 50], "rate": [50, 8], "luckyMax": [100, 1000],
+  "final": [20000, 5000, 0, 0, 100000, 3000, 120], "curve": 1.5,
+  "skills": [{ "id": 52008, "name": "Chiến Ý Kích Ngang", "icon": 3145 }, { "id": 52009, "name": "Võ Thần Lâm Thể", "icon": 3149 }],
+  "dacSkills": [{ "id": 200257, "item": 42340, "name": "Phần Thiên Nộ Khí", "icon": 19381 }, { "id": 200316, "item": 42593, "name": "Phật Quang Phổ Chiếu", "icon": 21087 }],
+  "rageMax": 4, "tickItems": [42791, 42950], "hoaNguyen": { "position": 3981, "slot": 51 }, "chanNguyen": 726583,
+  "extras": [
+    { "id": 41139, "bit": 0, "needGrade": 1, "label": "Bí Kíp Tẩy Tủy Kinh-Cuối (Đã kích hoạt)", "tip": "Có thể dùng Tẩy Tủy Kinh Đơn để tăng thuộc tính." },
+    { "id": 41141, "bit": 1, "needGrade": 1, "needItem": 41139, "add": [6888888, 4888888, 888, 888, 10888888, 0, 0], "skill": 60, "label": "Tẩy Tủy Kinh Đơn (Đã kích hoạt)", "labelOff": "Tẩy Tủy Kinh Đơn (Chưa kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, Bạo kích +{crit}, Né tránh +{dodge}, tất cả võ công +{skill} tầng" },
+    { "id": 42340, "bit": 3, "needGrade": 1, "add": [56888000, 52888000, 0, 0, 60888000, 0, 0], "skill": 48, "learn": 200257, "label": "Phần Thiên Nộ Khí (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, tất cả võ công +{skill} tầng" },
+    { "id": 42593, "bit": 4, "needGrade": 1, "add": [0, 0, 0, 1000000, 0, 0, 0], "skill": 5, "learn": 200316, "label": "Huyền Chỉ Hoàn (Đã kích hoạt)", "tip": "Né tránh +{dodge}, tất cả võ công +{skill} tầng" },
+    { "id": 42791, "bit": 5, "needGrade": 1, "label": "Huyền Băng Loan (Đã kích hoạt)", "tip": "Băng Viêm Địa Ngục: làm chậm kẻ địch trong 5 ô, người chơi mỗi giây mất 5% sinh lực tối đa, duy trì 10 giây. Chờ 180 giây." },
+    { "id": 42950, "bit": 6, "needGrade": 1, "add": [1000000, 1000000, 1000000, 1000000, 0, 0, 0], "label": "Du Long Thủ Hộ (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Bạo kích +{crit}, Né tránh +{dodge}\nDu Long Hộ Thể: tỉ lệ 10% miễn dịch sát thương và mỗi giây hồi 5% sinh lực, duy trì 10 giây. Chờ 180 giây." },
+    { "id": 726582, "needGrade": 1 },
+    { "id": 726583, "needGrade": 1, "needItem": 726582, "max": 200, "add": [1000000, 1000000, 0, 0, 0, 0, 0], "skill": 10, "power": 30000 }
+  ],
+  "intro": "Vật của Đạt Ma Sư Tổ truyền lại Thiếu Lâm Tự. Tẩy gân tủy, luyện thể quy nguyên; thức càng cao thuộc tính càng mạnh.",
+  "desc": "Dùng Nguyên Khí Đơn để lĩnh ngộ, thiếu thì Nguyên liệu cao cấp được thay 1:1. Thất bại tăng điểm chúc phúc; chúc phúc đầy chắc chắn thành công.",
+  "rows": [
+    { "name": "Tổng Nghĩa", "chienY": 1, "voThan": 1 }, { "name": "Vô Thủy Chung Khí", "chienY": 2, "voThan": 2 }, { "name": "Tứ Đại Giả Hợp", "chienY": 3, "voThan": 3 },
+    { "name": "Phàm Thánh Đồng Quy", "chienY": 4, "voThan": 4 }, { "name": "Vật Ngã Nhất Trí", "chienY": 5, "voThan": 5 }, { "name": "Hành Trụ Lập Tọa", "chienY": 6, "voThan": 6 },
+    { "name": "Tẩy Tủy Hoàn Nguyên", "chienY": 7, "voThan": 7 }, { "name": "Kim Cang Bất Hoại", "chienY": 8, "voThan": 8 }, { "name": "Minh Tâm Kiến Tính", "chienY": 9, "voThan": 9 },
+    { "name": "Luyện Thể Quy Nguyên", "chienY": 10, "voThan": 10 }
+  ]
+}

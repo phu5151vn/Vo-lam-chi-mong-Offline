@@ -6,6 +6,7 @@
 //   --dry-run   HEAD every missing file and report count and size per category; writes nothing
 //   --verify    no network; list what is still missing locally (known CDN 404s are listed apart)
 //   --only=     restrict to categories: code data map avatar bgm sfx ico ui art
+//   --bootstrap (with CLIENT_BUILD=<id>)  first download the code of a build that is not mirrored yet
 //   --from-misses  only the paths the running server logged in resolved-data/cdn-runtime-misses.json
 //
 // How the client names its resources (decoded string tables; see docs/CLIENT-CHUNKS.md):
@@ -40,7 +41,7 @@ const crypto = require('node:crypto');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '../..');
-const BUILD = '7c1bebf98598';
+const { BUILD, BASE_BUILD, page } = require('../src/client-build.cjs');
 const H5 = path.join(ROOT, 'client/cdn-mct.tepaylink.vn/h5');
 const VER = 'v/' + BUILD + '/';
 const UPSTREAM = 'https://cdn-mct.tepaylink.vn/h5/';
@@ -147,11 +148,20 @@ function harvestData() {
 }
 
 // ---------- categories ----------
+// The three entry pages as this build serves them (src/client-build.cjs): their css, preload list and scripts.
+const ENTRY_PAGES = ['choi/index.html', 'index.html', 'auto/index.html'];
+const ENTRY_SCRIPTS = ['src/main.js', 'src/portal-main.js', 'src/auto-main.js'];
+const entryPage = p => page(fs.readFileSync(path.join(ROOT, 'client/h5.mongchiton.vn', p), 'utf8'), BUILD);
+// A data table of this build, or null while it is not mirrored.
+function buildTable(name) {
+  const D = require('./client-data.cjs'), key = D.loadKey(), file = path.join(H5, VER, D.fileName(key, name));
+  return fs.existsSync(file) ? JSON.parse(D.decrypt(key, fs.readFileSync(file)).toString('utf8')) : null;
+}
 function enumerateStatic(strings) {
   // code: index.html list, import graph, css, img
   const srcDir = path.join(H5, VER, 'src');
-  const index = fs.readFileSync(path.join(ROOT, 'client/h5.mongchiton.vn/choi/index.html'), 'utf8');
-  for (const m of index.matchAll(/v\/7c1bebf98598\/([\w./-]+\.(?:css|js))/g)) add('code', VER + m[1]);
+  const index = ENTRY_PAGES.map(entryPage).join('\n');
+  for (const m of index.matchAll(/v\/[0-9a-f]{12}\/([\w./-]+\.(?:css|js))/g)) add('code', VER + m[1]);
   for (const m of index.matchAll(/"(src\/[\w./-]+\.js)"/g)) add('code', VER + m[1]);
   const seen = new Set(), queue = walk(srcDir, '.js');
   while (queue.length) {
@@ -171,6 +181,16 @@ function enumerateStatic(strings) {
   }
   const bando = path.join(ROOT, 'resolved-data/client-data/m-bando.json');
   if (fs.existsSync(bando)) for (const s of Object.values(readJson(bando).maps || {})) if (s.file) add('code', VER + 'img/brand/' + s.file);
+  // Images named by a number from the build's own tables: the map list, and the flying effects (ids from 900000).
+  if (BUILD !== BASE_BUILD) {
+    for (const m of Object.values(buildTable('m-bando.json')?.maps || {})) if (m.file) add('code', VER + 'img/brand/' + m.file);
+    const fly = buildTable('qixuan.json');
+    for (const e of Object.values(fly?.items || {})) if (e >= 900000) add('code', `${VER}img/brand/khoi-khi-${e}.webp`);
+    for (const e of fly?.dong || []) add('code', `${VER}img/brand/khoi-khi-dong-${e}.webp`);
+    // Names put together in the portal and launcher code: the default mirror already knows which ones exist.
+    const brand = path.join(H5, 'v', BASE_BUILD, 'img/brand');
+    if (fs.existsSync(brand)) for (const f of fs.readdirSync(brand)) if (/^(web-|nut-launcher-)/.test(f)) add('code', VER + 'img/brand/' + f);
+  }
   for (const css of walk(path.join(H5, VER, 'css'), '.css')) {
     for (const m of fs.readFileSync(css, 'utf8').matchAll(/url\(\s*['"]?([^'")#]+?)['"]?\s*\)/g)) {
       if (/^(data:|https?:)/.test(m[1])) continue;
@@ -324,7 +344,7 @@ function save(rel, body) {
 // ---------- catalog icons (focused) ----------
 async function catalogIcons() {
   const absent = fs.existsSync(ABSENT_FILE) ? new Set(readJson(ABSENT_FILE).paths) : new Set();
-  const saveAbsent = () => fs.writeFileSync(ABSENT_FILE, JSON.stringify({ about: 'CDN paths enumerated by server/scripts/fetch-assets.cjs that the CDN answers 404 for (build ' + BUILD + ').', paths: [...absent].sort() }, null, 0) + '\n');
+  const saveAbsent = () => fs.writeFileSync(ABSENT_FILE, JSON.stringify({ about: 'CDN paths enumerated by server/scripts/fetch-assets.cjs that the CDN answers 404 for (build ' + BASE_BUILD + ').', paths: [...absent].sort() }, null, 0) + '\n');
   const defs = require('../src/gameplay/inventory.cjs').itemDefinitions;
   const rels = new Set();
   for (const d of defs) {
@@ -352,12 +372,42 @@ async function catalogIcons() {
   console.log(`\n${MODE === 'dry' ? 'would download' : 'downloaded'} ${MODE === 'dry' ? missing.length - cdn404 : fetched} files, ${mb(bytes)}; ${cdn404} new CDN 404s; ${failed} failed`);
 }
 
+// ---------- a build that is not mirrored yet ----------
+// CLIENT_BUILD=<id> node server/scripts/fetch-assets.cjs --bootstrap --only=code,data
+// Walks the import graph from the entry scripts, downloading as it goes: the rest of the script reads the names of
+// everything else out of these files.
+async function bootstrap() {
+  const seen = new Set(ENTRY_SCRIPTS);
+  let batch = [...seen];
+  while (batch.length) {
+    const next = new Set();
+    await pool(batch, async rel => {
+      if (!fs.existsSync(localPath(VER + rel))) {
+        const r = await request(VER + rel, 'GET');
+        if (r.status !== 200) { console.log('FAILED', VER + rel, r.status, r.error || ''); return; }
+        save(VER + rel, r.body);
+      }
+      const text = fs.readFileSync(localPath(VER + rel), 'utf8'), dir = path.posix.dirname(rel);
+      for (const m of text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+\.m?js)['"]/g)) next.add(path.posix.join(dir, m[1]));
+      for (const s of chunkStrings(text)) {
+        if (/^\.{1,2}\/[\w./-]+\.m?js$/.test(s)) next.add(path.posix.join(dir, s));
+        else if (/^[0-9a-f]{24}\.vdat$/.test(s)) next.add('data/' + s); // boot.json by its hashed name (tse chunk `names`)
+        else if (/^\/?(?:vendor|css|data)\/[\w./-]+\.(?:m?js|css|wasm|vdat)$/.test(s)) next.add(s.replace(/^\//, ''));
+      }
+    });
+    batch = [...next].filter(rel => !rel.startsWith('..') && !seen.has(rel));
+    for (const rel of batch) seen.add(rel);
+  }
+  console.log(`bootstrap: ${seen.size} code files of build ${BUILD}`);
+}
+
 // ---------- main ----------
 async function main() {
   if (CATALOG_ICONS) return catalogIcons();
   const absent = fs.existsSync(ABSENT_FILE) ? new Set(readJson(ABSENT_FILE).paths) : new Set();
-  const saveAbsent = () => { if (MODE === 'fetch') fs.writeFileSync(ABSENT_FILE, JSON.stringify({ about: 'CDN paths enumerated by server/scripts/fetch-assets.cjs that the CDN answers 404 for (build ' + BUILD + ').', paths: [...absent].sort() }, null, 0) + '\n'); };
+  const saveAbsent = () => { if (MODE === 'fetch') fs.writeFileSync(ABSENT_FILE, JSON.stringify({ about: 'CDN paths enumerated by server/scripts/fetch-assets.cjs that the CDN answers 404 for (build ' + BASE_BUILD + ').', paths: [...absent].sort() }, null, 0) + '\n'); };
 
+  if (flag('bootstrap')) await bootstrap();
   const strings = [];
   for (const f of walk(path.join(H5, VER, 'src'), '.js')) strings.push(...chunkStrings(fs.readFileSync(f, 'utf8')));
   harvestData();
@@ -367,7 +417,7 @@ async function main() {
   const byId = new Map(fs.readdirSync(sceneDir).map(f => readJson(path.join(sceneDir, f))).map(s => [s.id, s]));
   for (const s of vdat.scenes) if (!byId.has(s.id)) byId.set(s.id, s);
   const scenes = [...byId.values()];
-  const tables = [...new Set(strings.filter(s => /^data\/[\w-]+\.json$/.test(s)).map(s => s.slice(5)))].filter(t => t !== 'boot.json');
+  const tables = [...new Set(strings.filter(s => /^\/?data\/[\w-]+\.json$/.test(s)).map(s => s.replace(/^\/?data\//, '')))].filter(t => t !== 'boot.json');
 
   let mapSizes = new Map(), probes = {};
   if (FROM_MISSES) for (const [rel, cat] of SRC.missEntries(ROOT)) add(cat, rel);

@@ -1,6 +1,6 @@
 # Mộng Chí Tôn — runtime local
 
-Server tự dựng cho client H5 Mộng Chí Tôn (bản build `7c1bebf98598`). Gồm ba phần:
+Server tự dựng cho client H5 Mộng Chí Tôn. Mặc định phục vụ bản build `29ee050459b0`; `CLIENT_BUILD=7c1bebf98598` quay về bản cũ ([`docs/CLIENT-BUILDS.md`](docs/CLIENT-BUILDS.md)). Gồm ba phần:
 
 | Thư mục | Nội dung |
 |---|---|
@@ -120,7 +120,7 @@ Mọi script đều nằm trong `server/scripts/`. `migrate`, `import-state` và
 | `client-data.cjs [table.json]` | Giải mã các bảng dữ liệu `.vres` của client ra `resolved-data/client-data/` |
 | `fetch-assets.cjs [--dry-run\|--verify\|--only=<loại>]` | Liệt kê mọi tài nguyên bản client này có thể yêu cầu (bản đồ, avatar, nhạc, art, icon, UI, bảng dữ liệu) và tải phần còn thiếu từ CDN gốc về `client/`. Tối đa 6 kết nối, tải tiếp được. File CDN không có ghi ở `resolved-data/cdn-absent.json` |
 | `decode-chunk.cjs <chunk.js> [n]` | Giải mã bảng chuỗi của một chunk client đã bị làm rối, in ra JSON chỉ số → chuỗi (xem [`docs/CLIENT-CHUNKS.md`](docs/CLIENT-CHUNKS.md)) |
-| `deobfuscate-client.cjs [--check]` (`npm run client:readable`) | Regenerates the readable client `client-readable/v/7c1bebf98598/src/**` from the mirror (strings inlined, formatted, deterministic); `--check` fails on drift ([`docs/CLIENT-CHUNKS.md`](docs/CLIENT-CHUNKS.md)) |
+| `deobfuscate-client.cjs [--check]` (`npm run client:readable`) | Regenerates the readable client `client-readable/v/<build>/src/**` from the mirror, for the build `CLIENT_BUILD` picks (strings inlined, formatted, deterministic); `--check` fails on drift ([`docs/CLIENT-CHUNKS.md`](docs/CLIENT-CHUNKS.md)) |
 | `verify-readable-client.cjs` (`npm run client:verify`) | Proves every readable file equivalent to the obfuscated original: its own string decoder, AST equality, same imports/exports, no decoder left, manifest hashes |
 | `import-item-defs.cjs ids\|bundle\|import\|report` | Item stats capture (D3): prints the ids to ask for, bundles the browser helper `capture-item-defs.browser.js` for the operator to paste into their own logged-in tab of the original game, validates and imports the downloaded S240/S1442 capture into `resolved-data/captured/item-defs.json`, and reports coverage ([`docs/ITEM-STATS-CAPTURE.md`](docs/ITEM-STATS-CAPTURE.md)). The paste bundle and the downloaded capture are gitignored |
 
@@ -147,7 +147,7 @@ Mọi script đều nằm trong `server/scripts/`. `migrate`, `import-state` và
 
 **Tài khoản bị khoá.** Khoá sẽ ghi `locked_at` (MySQL, migration `003_account_lock.sql`) hoặc `lockedAt` (state JSON), rồi `portal.cjs` từ chối đăng nhập bằng mật khẩu, đăng nhập bằng token ghi nhớ và mọi request trên một session đang mở — đồng thời xoá session đó. Nhân vật đang online vào lúc khoá bị ngắt kết nối để không vào lại được. Tài khoản không có bản ghi mật khẩu thì vốn đã không đăng nhập được, nên khoá nó sẽ bị từ chối.
 
-Binh khí và Chiến hồn không có thao tác admin nào, vì server không chạy cả hai hệ thống này, nên sửa gì cũng sẽ không thấy trong game. Trang admin nói rõ như vậy thay vì đưa ra một cái nút vô tác dụng. Thứ mỗi hệ còn thiếu lại khác nhau: Binh khí (Ám khí, Cung và mũi tên, Ống Tiêu) đã có dữ liệu gốc thu thập được trong `resolved-data/client-data/weapon.json` — 28 bậc Ám khí, 8 bậc Cung, 18 loại mũi tên, 28 bậc Ống Tiêu kèm kỹ năng và nguyên liệu — và chỉ còn thiếu một module server (state trên role cùng các handler gói tin). Chiến hồn có module client (`m-chien-hon-*.js`) và phần đồ hoạ riêng, nhưng chưa có bảng dữ liệu nào trong `resolved-data/`, nên phải quan sát dữ liệu của nó từ server gốc trước đã.
+Binh khí (Ám khí, Cung, Ống Tiêu) và Thần Binh Hổ Dực đều chạy trong game và có thẻ riêng ở tab phụ của trang admin: thẻ "Binh khí và Đan Điền" trao, sửa hoặc gỡ ám khí và cung; thẻ "Thần Binh Hổ Dực" trao Hổ Dực và đặt các bước khai quang, linh hóa, kích hoạt, sử thi; thẻ "Chiến Hồn" khảm đầy hoặc gỡ hồn trên trang bị và đặt số Chiến Hồn Thạch, tích điểm.
 
 Các thay đổi chạy ngay trong game server, trên chính nhân vật đang sống, được lưu lại tức thì và ghi vào log dưới dạng `[admin] <ip> <action> role=<id> ...`. Nếu người chơi đang **online, mọi thay đổi vào thẳng game, không phải đăng nhập lại**: `refresh()` trong `app.cjs` gửi lại toàn bộ gói trạng thái mà client đang giữ — chỉ số, túi đồ, trang bị, kỹ năng (211/1212), kiểu đầu (1211), kinh mạch, thú cưỡi, nhiệm vụ, bang hội, Ấn Lăng Ba, ngoại hình (116) và trạng thái của mười hệ đọc từ client — bằng đúng các hàm đẩy trạng thái mà từng hệ vẫn dùng khi chính người chơi thay đổi thứ đó. Ngoại lệ duy nhất là **đổi tên**: client lưu sẵn tên nhân vật của mình và của người khác trong bộ nhớ, nên thao tác đó vẫn đưa người chơi ra (mã đóng 4000) để vào lại.
 
@@ -238,6 +238,14 @@ Tắt game server và sao lưu file state trước khi nạp.
 
 ## Changelog
 
+**2026-12-23: more character systems, and a second client build**
+- **Thần Binh Hổ Dực** (`shenbing.cjs`), **Quán đỉnh** (`zhenqi-doll.cjs`), **Chiến Hồn** (`chien-hon.cjs`), the lực chiến detail window (`power-detail.cjs`) and the holy beast exchange (`mounts.cjs`) work on both client builds. Materials drop from bosses and are sold in Tương Dương (LOCAL prices).
+- **Client build `29ee050459b0` is now the default** (docs/CLIENT-BUILDS.md); `CLIENT_BUILD=7c1bebf98598` serves the old one, without anything of the newer panels. Only on the newer build: Hồn Hoàn, Lục Long, Kim Phụng Điêu, Thiên Phú, Đổi phái with gear conversion, and Hiệu ứng bay drawn on the character.
+- **12 Con Giáp** (`con-giap.cjs`), **Tu Hành** (`tu-hanh.cjs`), the **Hoàng Đạo, Bàn Quay and Vương Giả** medal sheets (`medals.cjs`) and the rewritten **lucky wheel** (`yuanpan.cjs`), on the newer build only. Vé Thái Hư Cổ, 55 TPoint and 100 a day, is a LOCAL row of the mall.
+- **The other fourteen Công pháp pages** (`gameplay/kungfu/`, docs/PROTOCOL-KUNGFU-{INFO,TABLE,BIG,COMBAT}.md), on the newer build only, with their skills: the six swords of Lục Mạch, Kiếm Thể Ấn, Phật Quang Phổ Chiếu, Sinh Tử Phù, Cửu Âm claws and the passive effects. Grades, chances and most stats are LOCAL.
+- **LOCAL numbers** are marked in each `server/data/*.json`. The Lục Long and Kim Phụng Điêu pieces keep the original catalog's enormous stats.
+- **Not implemented**: the passive Kim Phụng Điêu skills, part of Hồn Vực Chi Uy level 10, a way into Vạn Bảo Các, Vượt Ngàn Dặm (Tử Hà Công), the stealing skill of Phi Long and the area slow of Huyền Băng Loan.
+
 **2026-12-11: readable original client**
 - **The client JS is served readable** (decision D5): `client-readable/v/7c1bebf98598/src/` holds all 316 files of the mirror's `src/` (`main.js`, `auto-main.js`, every chunk, `features/`, `res/tse.worker.js`). Each string-table call is replaced by the string the client's own decoder returns, the decoder and table are deleted, `o["x"]` is written as `o.x`, hex numbers as decimal, and prettier formats the file. There are no hand edits and no renames. 189,967 strings are inlined and 608 decoder functions removed. `CLIENT_READABLE=0` serves the obfuscated mirror again.
 - **Reproducible and verified:** `server/scripts/deobfuscate-client.cjs` (`npm run client:readable`, `:check`) uses acorn 8.19.0 and prettier 3.10.2, pinned in `devDependencies`. `server/scripts/verify-readable-client.cjs` (`npm run client:verify`) shares no code with it. It decodes every table entry with its own base64 reader instead of `vm`, and requires AST equality with the original (316/316), identical imports/exports/dynamic imports, no decoder left, and `manifest.json` hashes that match. `readable-client.test.cjs` runs it, with negative cases.
@@ -313,7 +321,7 @@ Tắt game server và sao lưu file state trước khi nạp.
 - Đã kiểm chứng: `npm test` 574 test, 573 đạt và 1 bỏ qua trên Windows.
 
 **2026-12-04: chơi offline, PK, rơi đồ, giao dịch/thư/bày bán, phó bản**
-- **Offline:** thêm `server/scripts/fetch-assets.cjs`, script tính đúng tên file mã hoá `rese/` của client (khớp 1.845/1.855 file đã có). Đã tải thêm 25.695 file (~494 MB): bản đồ, art, avatar, nhạc, icon, UI. Mirror giờ ~680 MB và `--verify` báo 0 file thiếu. 65 `pathName` của 144 scene đều có `.vmap` trùng khớp với bản trong client. `OFFLINE=1` (và `run.bat -Offline` / `run.sh --offline`) tắt việc tải từ CDN gốc. Bản live hiện là build `29ee050459b0` (thêm 15 scene và khoảng 23 module); client trong repo vẫn giữ `7c1bebf98598` vì giao thức server dựa vào build này.
+- **Offline:** thêm `server/scripts/fetch-assets.cjs`, script tính đúng tên file mã hoá `rese/` của client (khớp 1.845/1.855 file đã có). Đã tải thêm 25.695 file (~494 MB): bản đồ, art, avatar, nhạc, icon, UI. Mirror giờ ~680 MB và `--verify` báo 0 file thiếu. 65 `pathName` của 144 scene đều có `.vmap` trùng khớp với bản trong client. `OFFLINE=1` (và `run.bat -Offline` / `run.sh --offline`) tắt việc tải từ CDN gốc. Bản live hiện là build `29ee050459b0` (thêm 15 scene và khoảng 23 module); lúc đó client trong repo vẫn giữ `7c1bebf98598` (từ 2026-12-23 cả hai bản đều có, mặc định là `29ee050459b0`).
 - **PK** (`gameplay/pvp.cjs`): C800/S810 chế độ PK, S811/S812, danh sách kẻ thù C802–C804/S805/S816–S818. Chỉ chế độ của người tấn công được tính; bản đồ có `permitPvp === false` cấm PK; dưới cấp 30 được bảo vệ; không PK khi đang treo máy. Sát thương = sát thương kỹ năng − 20% phòng thủ (luật local).
 - **Va chạm khi đi** (`movement/walk-guard.cjs`): gói 3/10061 được kiểm tra từng bước theo `canStep` của client trên VMAP; bước sai bị từ chối và gửi S107 để kéo người chơi về ô đúng.
 - **Rơi đồ** (`gameplay/drops.cjs`, `data/drop-rules.json`, luật local): đồ trên đất qua S250/S251/S252, nhặt C270, nhận S244. Chỉ dùng id vật phẩm có trong dữ liệu client. Bảo vệ 30 giây cho người hạ quái và tổ đội, biến mất sau 120 giây, tự nhặt theo cấu hình treo máy.

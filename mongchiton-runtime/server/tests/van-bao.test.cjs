@@ -40,14 +40,14 @@ test('login is dormant with no open round', () => {
   assert.equal(s.sent.length, 0);
 });
 
-test('info (op1) round-trips the reward groups, price, token count and left=-1', () => {
+test('info (op1) round-trips the reward groups, price, token item and a running clock', () => {
   const s = setup();
   give(s.ws, rules.token, 7);
   s.vb.handle(s.ws, 0xbfe, Buffer.from([1]));
   const info = parseInfo(s.last(0xbff).body);
-  assert.equal(info.left, -1, 'no round open yet');
+  assert.equal(info.left, rules.roundMs, 'the panel takes no pick while it reads -1');
   assert.equal(info.price, rules.price);
-  assert.equal(info.token, 7);
+  assert.equal(info.token, rules.token, 'the client counts them in the bag itself');
   assert.equal(info.groups.length, rules.groups.length);
   assert.equal(info.groups[0].mult, rules.groups[0].mult);
 });

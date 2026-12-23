@@ -1,0 +1,445 @@
+{
+ "_about": "Items of the panels that only client build 29ee050459b0 has. The ids 742025-742030 (Hồn Hoàn) and 992001-992026, 991813, 991817 (Hiệu ứng bay) are the client's own (chunk-V25OWYHH.js, data/qixuan.json), and so are the names of the Hồn Hoàn items, Ngưng Tụ Đơn, Nghịch Lân, Hoán Tinh and Bùa Đổi Môn Phái. LOCAL: the ids 90005x, every icon, description and stack. They are sent to a client only when it holds or asks for one. Hổ Phách 9526-9535: ids from the captured S 3041, icons matched by their picture, names and texts after the two captured ones (9524, 9525). 731319 and 733726 (Vương Giả's hidden lines): ids and names are the client's, texts and icons LOCAL. 900060-900090 are LOCAL: the materials of the fourteen Công pháp pages. Their names come from the client texts; the original ids were not found, so ids, icons (borrowed from kindred items), descriptions and prices are this server's own. 900080 Vé Thái Hư Cổ (Tu hành): the name is the client's, the id, icon and text are LOCAL.",
+ "items": [
+  {
+   "id": 742025,
+   "name": "Hồn Nguyên Đơn",
+   "desc": "Dùng để nâng cấp Hồn Hoàn.",
+   "icon": 4699,
+   "iconBig": 4701
+  },
+  {
+   "id": 742026,
+   "name": "Đột Phá Hồn Lực",
+   "desc": "Dùng để đột phá Hồn Hoàn, mỗi 10 cấp một lần.",
+   "icon": 6895,
+   "iconBig": 6893
+  },
+  {
+   "id": 742027,
+   "name": "Linh Phách Hộ Thể",
+   "desc": "Bảo vệ cấp Hồn Hoàn khi đột phá thất bại.",
+   "icon": 2246,
+   "iconBig": 2272
+  },
+  {
+   "id": 742029,
+   "name": "Hồn Cốt Tinh Phách",
+   "desc": "Dùng để tháo huân chương khỏi Hồn Cốt.",
+   "icon": 6895,
+   "iconBig": 6893
+  },
+  {
+   "id": 742030,
+   "name": "Hồn Cốt Khải Giới",
+   "desc": "Dùng để mở vị trí Hồn Cốt thứ 5 và 6.",
+   "icon": 4699,
+   "iconBig": 4701
+  },
+  {
+   "id": 900051,
+   "name": "Ngưng Tụ Đơn",
+   "desc": "Nhấp đôi để mở hệ thống Thiên Phú.",
+   "icon": 4699,
+   "iconBig": 4701
+  },
+  {
+   "id": 900052,
+   "name": "Nghịch Lân",
+   "desc": "Hết lượt miễn phí, mỗi lần đoán mệnh Thiên Phú tốn 1 Nghịch Lân.",
+   "icon": 6895,
+   "iconBig": 6893
+  },
+  {
+   "id": 900053,
+   "name": "Hoán Tinh",
+   "desc": "Hoán tỉnh một Thiên Phú đã chìm lắng mà không tốn Đồng và Chân khí.",
+   "icon": 2246,
+   "iconBig": 2272
+  },
+  {
+   "id": 900054,
+   "name": "Bùa Đổi Môn Phái",
+   "desc": "Nhấp đôi để chọn môn phái mới. Mỗi lần đổi trừ 1 bùa.",
+   "icon": 2246,
+   "iconBig": 2272
+  },
+  {
+   "id": 991813,
+   "name": "Hòm Hiệu Ứng Đại Tuyết",
+   "desc": "Nhấp đôi để nhận ngẫu nhiên một hiệu ứng bay vĩnh viễn.",
+   "icon": 4699,
+   "iconBig": 4701
+  },
+  {
+   "id": 991817,
+   "name": "Hòm Hiệu Ứng Đại Tuyết (30 ngày)",
+   "desc": "Nhấp đôi để nhận ngẫu nhiên một hiệu ứng bay dùng 30 ngày.",
+   "icon": 4699,
+   "iconBig": 4701
+  },
+  {
+   "id": 9526,
+   "name": "Hổ Phách-Dần",
+   "desc": "Phong ấn Dần Tinh Hồn-Hổ Phách, có thể kích hoạt [Hổ Hổ Sinh Uy]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6320,
+   "iconBig": 6308
+  },
+  {
+   "id": 9527,
+   "name": "Hổ Phách-Mão",
+   "desc": "Phong ấn Mão Tinh Hồn-Hổ Phách, có thể kích hoạt [Ngọc Thố Trình Tường]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6326,
+   "iconBig": 6314
+  },
+  {
+   "id": 9528,
+   "name": "Hổ Phách-Thìn",
+   "desc": "Phong ấn Thìn Tinh Hồn-Hổ Phách, có thể kích hoạt [Long Đằng Tứ Hải]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6315,
+   "iconBig": 6303
+  },
+  {
+   "id": 9529,
+   "name": "Hổ Phách-Tỵ",
+   "desc": "Phong ấn Tỵ Tinh Hồn-Hổ Phách, có thể kích hoạt [Kim Xà Thần Hựu]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6319,
+   "iconBig": 6307
+  },
+  {
+   "id": 9530,
+   "name": "Hổ Phách-Ngọ",
+   "desc": "Phong ấn Ngọ Tinh Hồn-Hổ Phách, có thể kích hoạt [Mã Đáo Thành Công]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6318,
+   "iconBig": 6306
+  },
+  {
+   "id": 9531,
+   "name": "Hổ Phách-Mùi",
+   "desc": "Phong ấn Mùi Tinh Hồn-Hổ Phách, có thể kích hoạt [Tam Dương Khai Thái]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6321,
+   "iconBig": 6309
+  },
+  {
+   "id": 9532,
+   "name": "Hổ Phách-Thân",
+   "desc": "Phong ấn Thân Tinh Hồn-Hổ Phách, có thể kích hoạt [Tiên Hầu Giáng Phúc]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6322,
+   "iconBig": 6310
+  },
+  {
+   "id": 9533,
+   "name": "Hổ Phách-Dậu",
+   "desc": "Phong ấn Dậu Tinh Hồn-Hổ Phách, có thể kích hoạt [Hùng Kê Báo Hiểu]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6317,
+   "iconBig": 6305
+  },
+  {
+   "id": 9534,
+   "name": "Hổ Phách-Tuất",
+   "desc": "Phong ấn Tuất Tinh Hồn-Hổ Phách, có thể kích hoạt [Thần Khuyển Hộ Tuế]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6324,
+   "iconBig": 6312
+  },
+  {
+   "id": 9535,
+   "name": "Hổ Phách-Hợi",
+   "desc": "Phong ấn Hợi Tinh Hồn-Hổ Phách, có thể kích hoạt [Thụy Trư Chiêu Tài]. [Giao diện Nhân vật → 12 Con Giáp]",
+   "icon": 6323,
+   "iconBig": 6311
+  },
+  {
+   "id": 731319,
+   "name": "Lực Áp Quần Ma",
+   "kind": 46,
+   "desc": "Dùng để kích hoạt thuộc tính ẩn Vương Giả: sát thương lên quái vật +20% vĩnh viễn. [Giao diện Nhân vật → Vương Giả]",
+   "icon": 64255,
+   "iconBig": 64254
+  },
+  {
+   "id": 733726,
+   "name": "Vũ Khúc Loạn Thế",
+   "kind": 46,
+   "desc": "Dùng để kích hoạt thuộc tính ẩn Vương Giả. Hiệu ứng chiến đấu chưa mở.",
+   "icon": 65693,
+   "iconBig": 65692
+  },
+  {
+   "id": 900060,
+   "name": "Cực Hàn Phách",
+   "kind": 1,
+   "desc": "Hàn khí ngưng kết, nguyên liệu đột phá [Sinh Tử Phù]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 4541,
+   "iconBig": 4541,
+   "stack": 99999
+  },
+  {
+   "id": 900061,
+   "name": "Ngũ Hành Thần Đơn",
+   "kind": 1,
+   "desc": "Nguyên liệu lĩnh ngộ [Ngũ Hình Quyền]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 4122,
+   "iconBig": 4122,
+   "stack": 99999
+  },
+  {
+   "id": 900062,
+   "name": "Thất Thương Quyền Phổ",
+   "kind": 1,
+   "desc": "Nguyên liệu lĩnh ngộ [Thất Thương Quyền], mỗi lần 10 quyển. [Giao diện Nhân vật → Công pháp]",
+   "icon": 5611,
+   "iconBig": 5611,
+   "stack": 99999
+  },
+  {
+   "id": 900063,
+   "name": "Bí Kíp Thất Thương",
+   "kind": 46,
+   "desc": "Luyện đủ 8 tầng Thất Thương Quyền, nhấp đôi dùng để kích hoạt tầng ẩn Hỗn Nhiên Thiên Thành. [Giao diện Nhân vật → Công pháp]",
+   "icon": 12648,
+   "iconBig": 12648,
+   "stack": 999
+  },
+  {
+   "id": 900064,
+   "name": "Hỏa Long Đơn",
+   "kind": 1,
+   "desc": "Nguyên liệu lĩnh ngộ [Cửu Dương Thần Công]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 4399,
+   "iconBig": 4399,
+   "stack": 99999
+  },
+  {
+   "id": 900065,
+   "name": "Cửu Dương Khí Công Pháp",
+   "kind": 46,
+   "desc": "Luyện đủ 9 tầng Cửu Dương Thần Công, nhấp đôi dùng để kích hoạt Cửu Dương Hộ Thể. [Giao diện Nhân vật → Công pháp]",
+   "icon": 13448,
+   "iconBig": 13448,
+   "stack": 999
+  },
+  {
+   "id": 900066,
+   "name": "Bí Kíp Phi Long",
+   "kind": 1,
+   "desc": "Nguyên liệu đột phá [Phi Long Thám Vân Thủ]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 6292,
+   "iconBig": 6292,
+   "stack": 99999
+  },
+  {
+   "id": 900067,
+   "name": "Bí Kíp Thái Huyền",
+   "kind": 1,
+   "desc": "Nguyên liệu lĩnh ngộ [Thái Huyền Thần Công]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 5620,
+   "iconBig": 5620,
+   "stack": 99999
+  },
+  {
+   "id": 900068,
+   "name": "Thái Huyền Thăng Đơn",
+   "kind": 1,
+   "desc": "Lĩnh ngộ chắc chắn một thức [Thái Huyền Thần Công]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 6987,
+   "iconBig": 6987,
+   "stack": 99999
+  },
+  {
+   "id": 900069,
+   "name": "Đá Kích Thái Huyền Đỉnh",
+   "kind": 46,
+   "desc": "Luyện đủ 24 thức Thái Huyền Thần Công, nhấp đôi dùng để kích hoạt thuộc tính Thái Huyền Đỉnh. [Giao diện Nhân vật → Công pháp]",
+   "icon": 18298,
+   "iconBig": 18298,
+   "stack": 999
+  },
+  {
+   "id": 900070,
+   "name": "Bí Kíp Tử Hà",
+   "kind": 1,
+   "desc": "Nguyên liệu lĩnh ngộ [Tử Hà Công]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 5611,
+   "iconBig": 5611,
+   "stack": 99999
+  },
+  {
+   "id": 900071,
+   "name": "Tử Hà Thăng Đơn",
+   "kind": 1,
+   "desc": "Lĩnh ngộ chắc chắn một chiêu [Tử Hà Công]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 6987,
+   "iconBig": 6987,
+   "stack": 99999
+  },
+  {
+   "id": 900072,
+   "name": "Tổng Phổ Tử Hà-Đỉnh",
+   "kind": 46,
+   "desc": "Luyện đủ 12 chiêu Tử Hà Công, nhấp đôi dùng để kích hoạt thuộc tính Tử Hà-Đỉnh. [Giao diện Nhân vật → Công pháp]",
+   "icon": 12743,
+   "iconBig": 12743,
+   "stack": 999
+  },
+  {
+   "id": 900073,
+   "name": "Lục Mạch Huyền Đơn",
+   "kind": 1,
+   "desc": "Nguyên liệu tu luyện [Lục Mạch Thần Kiếm]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 6004,
+   "iconBig": 6004,
+   "stack": 99999
+  },
+  {
+   "id": 900074,
+   "name": "Bí Kíp Lục Mạch Kiếm",
+   "kind": 46,
+   "desc": "Luyện đủ 18 tầng Lục Mạch Thần Kiếm, nhấp đôi dùng để kích hoạt Lục Mạch Hợp Nhất. [Giao diện Nhân vật → Công pháp]",
+   "icon": 13714,
+   "iconBig": 13714,
+   "stack": 999
+  },
+  {
+   "id": 900075,
+   "name": "Lục Mạch Kiếm Phổ",
+   "kind": 46,
+   "desc": "Đã kích hoạt Lục Mạch Hợp Nhất, nhấp đôi dùng để kích hoạt Lục Mạch-Cuối. [Giao diện Nhân vật → Công pháp]",
+   "icon": 13722,
+   "iconBig": 13722,
+   "stack": 999
+  },
+  {
+   "id": 900076,
+   "name": "Vé Kim Chung Tráo",
+   "kind": 46,
+   "desc": "Nhấp đôi dùng để tu luyện thanh của ải [Kim Chung Tráo] đang luyện. Đánh quái cấp 60 trở lên có thể nhận được. [Giao diện Nhân vật → Công pháp]",
+   "icon": 7016,
+   "iconBig": 7016,
+   "stack": 999
+  },
+  {
+   "id": 900077,
+   "name": "Hộ Thể Thần Đơn",
+   "kind": 1,
+   "desc": "Nguyên liệu lĩnh ngộ ải [Kim Chung Tráo] đã tu luyện đầy. [Giao diện Nhân vật → Công pháp]",
+   "icon": 4399,
+   "iconBig": 4399,
+   "stack": 99999
+  },
+  {
+   "id": 900078,
+   "name": "Bắc Minh Tâm Pháp",
+   "kind": 1,
+   "desc": "Nguyên liệu lĩnh ngộ [Bắc Minh Thần Công]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 5620,
+   "iconBig": 5620,
+   "stack": 99999
+  },
+  {
+   "id": 900079,
+   "name": "Bắc Minh Thăng Đơn",
+   "kind": 1,
+   "desc": "Lĩnh ngộ chắc chắn một tầng [Bắc Minh Thần Công]. [Giao diện Nhân vật → Công pháp]",
+   "icon": 6987,
+   "iconBig": 6987,
+   "stack": 99999
+  },
+  {
+   "id": 900081,
+   "name": "Bắc Minh Vô Cực",
+   "kind": 46,
+   "desc": "Luyện đủ 18 tầng Bắc Minh Thần Công, nhấp đôi dùng để kích hoạt thuộc tính Bắc Minh Vô Cực. [Giao diện Nhân vật → Công pháp]",
+   "icon": 14928,
+   "iconBig": 14928,
+   "stack": 999
+  },
+  {
+   "id": 900082,
+   "name": "Bắc Minh Trùng Luyện Đơn",
+   "kind": 46,
+   "desc": "Luyện đủ 18 tầng Bắc Minh Thần Công, nhấp đôi dùng: thuộc tính tầng 18 nhân đôi. [Giao diện Nhân vật → Công pháp]",
+   "icon": 16837,
+   "iconBig": 16837,
+   "stack": 999
+  },
+  {
+   "id": 900083,
+   "name": "Bí Kíp Đơn Hoán Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 1 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900084,
+   "name": "Bí Kíp Song Hoán Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 2 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900085,
+   "name": "Bí Kíp Thuận Thế Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 3 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900086,
+   "name": "Bí Kíp Bối Thân Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 4 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900087,
+   "name": "Bí Kíp Phiên Thân Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 5 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900088,
+   "name": "Bí Kíp Ma Thân Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 6 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900089,
+   "name": "Bí Kíp Tam Xuyên Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 7 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900090,
+   "name": "Bí Kíp Hồi Thân Chưởng",
+   "kind": 46,
+   "desc": "Bí kíp thức 8 của [Bát Quái Chưởng]. Nhấp đôi dùng để tăng chín thuộc tính của thức đang luyện. Rơi từ quái đúng cấp. [Giao diện Nhân vật → Công pháp]",
+   "icon": 2455,
+   "iconBig": 2455,
+   "stack": 999
+  },
+  {
+   "id": 900080,
+   "name": "Vé Thái Hư Cổ",
+   "desc": "Dùng ở thẻ Tu hành của bảng Nhân vật: mỗi lần lĩnh ngộ tốn 1 vé.",
+   "icon": 5611,
+   "iconBig": 5610
+  }
+ ]
+}

@@ -1,0 +1,3 @@
+var o = { mo: null },
+  l = { haoHuu: null, timNguoi: null, doTim: null, dazuo: null };
+export { o as a, l as b };

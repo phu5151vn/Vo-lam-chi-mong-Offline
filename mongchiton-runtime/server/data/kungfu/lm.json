@@ -1,0 +1,22 @@
+{
+  "_comment": "Lục Mạch Thần Kiếm. LOCAL: the stats per sword and tầng, costs, rates and blessings, the ids and stats of 900073-900075, needGrade 1 of 42600 and every text. Original: 6 swords × 3 tầng from cấp 69 in order, the blessing lost at 6:00, what each special needs (client guide), the manuals' stats (their descriptions), the swords' order, names, icons, effects and cooldown (captured/skill-defs.json). A tầng's stats are the sword's totals: tierShare of its `sword` line.",
+  "key": "lm", "name": "Lục Mạch Thần Kiếm", "feature": 2076, "level": 69, "resetHour": 6,
+  "item": 900073, "itemCount": [3, 36], "rate": [40, 8], "luckyMax": [150, 1200],
+  "sword": [5000, 1000, 50, 50, 25000, 0, 0], "tierShare": [0.2, 0.5, 1],
+  "intro": "Tuyệt học Đại Lý Đoàn thị: lấy khí ngự kiếm, sáu mạch sáu kiếm, vô hình vô ảnh.",
+  "cooldown": 60000,
+  "swords": [
+    { "name": "Quan Xung Kiếm", "short": "Quan Xung", "manual": 41567, "skill": 97001, "icon": 6596, "desc": "Trúng đích: đối thủ loạn phương hướng 2 giây." },
+    { "name": "Thiếu Xung Kiếm", "short": "Thiếu Xung", "manual": 41568, "skill": 97002, "icon": 6594, "desc": "Trúng đích: người chơi mất 3% sinh lực hiện tại mỗi giây, trong 2 giây." },
+    { "name": "Thương Dương Kiếm", "short": "Thương Dương", "manual": 41569, "skill": 97003, "icon": 6595, "desc": "Trúng đích: đối thủ bị đóng băng võ công, không thể tấn công 2 giây." },
+    { "name": "Trung Xung Kiếm", "short": "Trung Xung", "manual": 41570, "skill": 97004, "icon": 6598, "desc": "Trúng đích: gây sát thương x2." },
+    { "name": "Thiếu Trạch Kiếm", "short": "Thiếu Trạch", "manual": 41571, "skill": 97005, "icon": 6592, "desc": "Trúng đích: đối thủ giảm 50% tấn công, phòng thủ, bạo kích, né tránh 2 giây." },
+    { "name": "Thiếu Thương Kiếm", "short": "Thiếu Thương", "manual": 41572, "skill": 97006, "icon": 6593, "desc": "Trúng đích: đối thủ giảm 50% tốc độ tấn công và di chuyển 2 giây." }
+  ],
+  "manual": { "add": [5000, 1000, 150, 300, 15000, 0, 0] },
+  "extras": [
+    { "id": 900074, "needGrade": 18, "add": [20000, 5000, 300, 300, 100000, 0, 0], "skill": 3, "label": "Lục Mạch Hợp Nhất", "tip": "Sáu kiếm hợp làm một. Cần đủ 18 tầng Lục Mạch Thần Kiếm." },
+    { "id": 900075, "needGrade": 18, "needItem": 900074, "add": [30000, 8000, 500, 500, 150000, 0, 0], "skill": 5, "label": "Lục Mạch-Cuối", "tip": "Cảnh giới sau cùng của Lục Mạch Thần Kiếm. Cần đã kích hoạt Lục Mạch Hợp Nhất." },
+    { "id": 42600, "needGrade": 1, "learn": 200323, "label": "Kiếm Thể Ấn", "tip": "Có chiêu Kiếm Thể Ấn: phong ấn một người chơi 3 giây, chờ 60 giây, không dùng được trong thành." }
+  ]
+}

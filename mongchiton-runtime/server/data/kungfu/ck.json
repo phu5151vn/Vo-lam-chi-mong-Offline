@@ -1,0 +1,23 @@
+{
+  "_comment": "Thần Chiếu Kinh. Original: level 30, 20 tầng of 5 mức, 5000 exp a mức and 50 a pill (item 2060), the certain pill's rule (2062), and the stats, conditions and limit of every extra (the items' own descriptions). LOCAL: `final`, `curve`, book counts, rates, blessing maxima, the skill's mana cost and tierPct / pvpPct (shown nowhere, for the fight), the labels, and that a tầng's stats come in fifths with its mức.",
+  "key": "ck", "name": "Thần Chiếu Kinh", "feature": 2068, "level": 30,
+  "speed": 2060, "item": 2061, "direct": 2062, "segCount": 5, "segExp": 5000, "speedExp": 50,
+  "itemCount": [2, 30], "rate": [70, 8], "luckyMax": [100, 1000],
+  "final": [12000, 3000, 100, 100, 60000, 2000, 100], "curve": 1.5,
+  "skill": { "id": 99201, "name": "Thần Chiếu Kinh", "icon": 6972, "cooldown": 30, "mp": 100, "fromTier": 1, "tierPct": 10, "pvpPct": 100,
+    "desc": "Khi vận công, có một luồng Canh Khí hộ thể như giao long bay lượn, đánh tối đa 10 đối thủ trong 5 ô quanh bản thân. Tầng Thần Chiếu Kinh càng cao sát thương càng lớn." },
+  "chanNguyen": 725535,
+  "extras": [
+    { "id": 725535, "max": 200, "add": [1000000, 1000000, 0, 0, 0, 0, 0], "skill": 10, "power": 30000, "label": "Chân Nguyên Chiếu Kinh (Đã kích hoạt)", "tip": "Đã dùng {n}/{max} viên\nMỗi viên: Tấn công +{atk}, Phòng thủ +{def}, tất cả võ công +{skill} tầng, Lực chiến +{power}" },
+    { "id": 41763, "bit": 0, "needTier": 20, "add": [8260000, 7032000, 888, 888, 9489000, 0, 0], "skill": 14, "label": "Thần Chiếu Canh Khí (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, Bạo kích +{crit}, Né tránh +{dodge}, tất cả võ công +{skill} tầng" },
+    { "id": 41841, "bit": 1, "add": [4881000, 3959000, 0, 0, 5188000, 0, 0], "skill": 3, "label": "Bí Kíp Thần Chiếu (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, tất cả võ công +{skill} tầng" },
+    { "id": 41869, "bit": 2, "add": [17476000, 13176000, 888, 888, 18705000, 0, 0], "skill": 34, "label": "Thần Chiếu Canh Quyết (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, Bạo kích +{crit}, Né tránh +{dodge}, tất cả võ công +{skill} tầng" },
+    { "id": 42521, "bit": 3, "add": [27306000, 19319000, 888, 888, 27921000, 0, 0], "skill": 48, "label": "Tử Kim Bát (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, Bạo kích +{crit}, Né tránh +{dodge}, tất cả võ công +{skill} tầng" },
+    { "id": 42831, "bit": 4, "add": [21162000, 18705000, 0, 0, 24849000, 0, 0], "skill": 30, "label": "Bộ Tử Linh Thú (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, tất cả võ công +{skill} tầng" },
+    { "id": 42912, "bit": 5, "add": [17475000, 16247000, 0, 0, 18705000, 0, 0], "skill": 16, "label": "Thiên Linh Thú (Đã kích hoạt)", "tip": "Tấn công +{atk}, Phòng thủ +{def}, Sinh lực +{hp}, tất cả võ công +{skill} tầng" },
+    { "id": 42911, "bit": 6, "needItem": 42912, "label": "Bí Kíp Thiên Thư (Đã kích hoạt)", "tip": "Bí kỹ Thiên Thư Hộ Thể: sắp mở" }
+  ],
+  "intro": "Nội công tuyệt đỉnh do võ lâm danh túc Mai Niệm Sênh sáng tạo. Luyện đủ năm mức của một tầng thì có thể lĩnh ngộ tầng kế tiếp.",
+  "learnDesc": "Luyện đủ năm mức rồi dùng Thần Chiếu Kinh Bản để đột phá. Thất bại tăng điểm chúc phúc; chúc phúc đầy chắc chắn thành công.",
+  "rows": ["Tầng 1", "Tầng 2", "Tầng 3", "Tầng 4", "Tầng 5", "Tầng 6", "Tầng 7", "Tầng 8", "Tầng 9", "Tầng 10", "Tầng 11", "Tầng 12", "Tầng 13", "Tầng 14", "Tầng 15", "Tầng 16", "Tầng 17", "Tầng 18", "Tầng 19", "Tầng 20"]
+}

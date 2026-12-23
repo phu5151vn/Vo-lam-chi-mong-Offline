@@ -14,10 +14,11 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 
 const ROOT = path.resolve(__dirname, '../..');
-const BUILD = '7c1bebf98598';
+const { BUILD, BASE_BUILD } = require('../src/client-build.cjs'); // CLIENT_BUILD=<id> reads another mirrored build
 const MIRROR = path.join(ROOT, 'client/cdn-mct.tepaylink.vn/h5');
 const UPSTREAM = 'https://cdn-mct.tepaylink.vn/h5';
-const OUT = path.join(ROOT, 'resolved-data/client-data');
+// The server reads resolved-data/client-data, which stays that of the default build.
+const OUT = path.join(ROOT, 'resolved-data', BUILD === BASE_BUILD ? 'client-data' : 'client-data-' + BUILD);
 // Every data/*.json literal found in the client bundles (decoded string tables).
 const NAMES = ['amulet', 'arena', 'audio', 'dazuo', 'equip', 'feast', 'guide', 'hslk', 'kungfu', 'luckycard', 'm-bando',
   'map-movies', 'mentor', 'mobs', 'mobtalk', 'mount', 'mountfight', 'portals', 'prestige', 'shouji', 'skilltip', 'tuteng',

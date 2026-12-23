@@ -1,4 +1,5 @@
 const cfg = require("../../data/meridian.json");
+const doll = require("./zhenqi-doll.cjs");
 const branches = [0, 1].map((t) =>
   Array.from({ length: 8 }, (_, i) => {
     const nodes = cfg.nodes.filter((n) => n.tier === t && n.branch === i + 1);
@@ -59,7 +60,7 @@ module.exports = function createMeridian({
   function qi(ws) {
     init(ws.role);
     const q = ws.role.zhenqi;
-    send(ws, 751, (w) => w.i32(q.now).i32(q.max).u8(0).u16(0).u8(0));
+    send(ws, 751, (w) => w.i32(q.now).i32(q.max).u8(doll.left(ws.role, now())).u16(doll.cfg.soulCount).u8(doll.cfg.perDay));
   }
   function state(ws) {
     let r = ws.role,

@@ -74,6 +74,8 @@ function itemState(it) {
   a.grade = a.was = AMULET_IDS.get(it.id);
   return a;
 }
+// Levels every võ công gets from a Thần Long Phù: 15, moved between 10 and 20 by washing (shenbing.cjs).
+const washLevel = (it) => it?.amulet?.level || THANLONG_APPEND;
 function init(r) {
   const it = wornAmulet(r);
   if (it) return itemState(it);
@@ -126,7 +128,7 @@ function add(r) {
 // plus thanLongLegendAppend); a character-wide amulet keeps the older grade-8 rule.
 function allSkills(r, a) {
   const it = wornAmulet(r);
-  if (it) return it.id === 113601 ? THANLONG_APPEND : it.id === 113701 ? THANLONG_APPEND + THANLONG_LEGEND : 0;
+  if (it) return it.id === THAN_LONG ? washLevel(it) : it.id === 113701 ? washLevel(it) + THANLONG_LEGEND : 0;
   return a.legend ? THANLONG_LEGEND : a.grade >= MAX_GRADE ? THANLONG_APPEND : 0;
 }
 // The same for one skill, for combat/skill-stats.cjs (called for every skill level read).
@@ -405,6 +407,9 @@ module.exports.add = add;
 module.exports.skillLevels = skillLevels;
 module.exports.skillBonus = skillBonus;
 module.exports.record = record;
+module.exports.itemState = itemState;
+module.exports.washLevel = washLevel;
+module.exports.THAN_LONG = THAN_LONG;
 module.exports.items = items;
 module.exports.AMULETS = AMULETS;
 module.exports.RELICS = RELICS;

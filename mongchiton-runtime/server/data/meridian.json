@@ -6991,12 +6991,22 @@
     {
       "id": 9102,
       "name": "Búp Bê Chân Khí (Đầy)",
-      "icon": 3748
+      "icon": 3748,
+      "iconBig": 3753,
+      "kind": 16,
+      "stack": 999,
+      "flags": 11,
+      "desc": "Búp bê chứa 10000 chân khí, có thể giao dịch với người chơi khác. Rút chân khí ra cần Cổ Thụ Phách."
     },
     {
       "id": 9103,
       "name": "Cổ Thụ Phách",
-      "icon": 3750
+      "icon": 3750,
+      "iconBig": 3755,
+      "kind": 1,
+      "stack": 999,
+      "flags": 11,
+      "desc": "Dùng để rút chân khí từ Búp Bê Chân Khí, mỗi ngày 1 lần."
     },
     {
       "id": 9115,

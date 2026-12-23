@@ -340,29 +340,21 @@ function buffSpec(id, damage, sourceId) {
   return spec;
 }
 
-function bonuses(r) {
-  const s = init(r);
-  const out = { atk: 0, def: 0, hp: 0, mp: 0, sp: 0, crit: 0, attackSpeed: 0, atkScale: 0, defScale: 0 };
-  const bow = bowRow(s);
-  if (s.bow.use && bow) {
-    out.atk += bow.atk;
-    out.def += bow.def;
-    out.hp += bow.hp;
-    out.crit += bow.crit;
-    out.attackSpeed += bow.atkSpeed;
-    out.atkScale += bow.atkScale;
-    out.defScale += bow.defScale;
-  }
-  const xiao = xiaoRow(s);
-  if (s.xiao.use && xiao) {
-    out.atk += xiao.atk;
-    out.def += xiao.def;
-    out.hp += xiao.hp;
-    out.mp += xiao.mp;
-    out.sp += xiao.sp;
-  }
-  return out;
+// The stat lines of the drawn bow and of the flute in use, apart (the power window lists them so).
+const NO_LINES = { atk: 0, def: 0, hp: 0, mp: 0, sp: 0, crit: 0, atkSpeed: 0, atkScale: 0, defScale: 0 };
+function parts(r) {
+  const s = init(r), pick = (row) => { const out = { ...NO_LINES }; if (row) for (const k of Object.keys(out)) out[k] = row[k] || 0; out.pp = out.sp; return out; };
+  const bow = pick(s.bow.use && bowRow(s)), xiao = pick(s.xiao.use && xiaoRow(s));
+  Object.assign(bow, { mp: 0, sp: 0, pp: 0 }); Object.assign(xiao, { crit: 0, atkSpeed: 0, atkScale: 0, defScale: 0 });
+  return { bow, xiao };
 }
+function bonuses(r) {
+  const { bow, xiao } = parts(r);
+  return { atk: bow.atk + xiao.atk, def: bow.def + xiao.def, hp: bow.hp + xiao.hp, mp: xiao.mp, sp: xiao.sp, crit: bow.crit,
+    attackSpeed: bow.atkSpeed, atkScale: bow.atkScale, defScale: bow.defScale };
+}
+
+const { NEWER } = require('../client-build.cjs');
 
 module.exports = function createWeapon({
   send,
@@ -379,7 +371,8 @@ module.exports = function createWeapon({
   const notice = (ws, text) => send(ws, 112, (w) => w.u8(1).str(text));
 
   function features(ws) {
-    send(ws, 795, (w) => w.u8(1).u8(1).u8(1));
+    // Ám Khí, Cung, Ống Tiêu; the newer build reads a fourth, Ngũ Hành, which has no system here.
+    send(ws, 795, (w) => { w.u8(1).u8(1).u8(1); if (NEWER) w.u8(0); });
   }
   function bag(ws) {
     send(ws, 794, (w) => {
@@ -1062,6 +1055,7 @@ module.exports = function createWeapon({
 };
 module.exports.init = init;
 module.exports.bonuses = bonuses;
+module.exports.parts = parts;
 module.exports.table = table;
 module.exports.ITEM = ITEM;
 module.exports.NEED_LEVEL = NEED_LEVEL;
