@@ -30,6 +30,7 @@ module.exports = function createExtraSystems(deps) {
   const made = Object.fromEntries(Object.entries(MODULES).map(([key, make]) => [key, make(deps)])), all = Object.values(made);
   // One module's failure must not stop a kill, a tick or a logout of the others.
   const each = (hook, ...args) => { for (const m of all) if (m[hook]) try { m[hook](...args); } catch (e) { console.error(`[extra-systems] ${hook} failed`, e); } };
+  for (const m of all) if (m.assist) made.assistant?.register(m.assist.mode, m.assist);   // pages of Trợ Chiến a system runs itself
   return { ...made,
     handle: (ws, id, b) => all.some(m => m.handle?.(ws, id, b)),
     use: (ws, item, count) => all.some(m => m.use?.(ws, item, count)),

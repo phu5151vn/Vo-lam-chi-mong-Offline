@@ -6,7 +6,8 @@
 //   C654 Portal  i16 x, i16 y   (sent by the client next to a port announced in S678 without flag 2)
 //   S670 List    i32 npcId, u8 n × {i32 id, i32 mapId, str name, str tag, u32 tagColor, u16 levelMin,
 //                u16 levelMax, u8 team, u8 rewardGrade, u16 entered, u16 max, u8 lenh, u8 flags
-//                (1 vào được, 2 đã mở), str openTime, str des, u8 n × {i32 id, i32 count, str name}}
+//                (1 vào được, 2 đã mở), str openTime, str des, u8 n × {i32 id, i32 count, str name}},
+//                u8 k (difficulty levels; muc is the index), per dungeon k × {str name, u16 levelMin, u16 reward %}
 //   S671 Ask     i32 id, str name, u16 levelMin, u8 rewardGrade, u8 seconds, i32 leader, u8 head,
 //                str guild, u16 max, u8 n × {i32 id, str name, u16 level, u8 party, u8 status}
 //   S672 Status  i32 roleId, u8 status (1 đồng ý, 2 từ chối, 3 chưa trả lời)
@@ -26,6 +27,12 @@ const MODE_LENH = 3, GUARDS = new Set([2456, 2457]);
 module.exports = function instances({ send, clients, save, world, scenes, collision, team = () => null,
   actors = () => null, drop = () => {}, reward = () => 0, refresh = () => {}, cleared = () => {}, stop = () => {}, alive = () => true,
   data = catalog, now = () => Date.now() }) {
+  // Difficulty levels (LOCAL numbers): index 0 is the dungeon as it always was. A level multiplies monster HP, adds to
+  // their level (the attack formula follows it) and multiplies the clear reward; all levels share one daily count.
+  const levels = data.levels?.length ? data.levels : [{ name: 'Sơ', levelAdd: 0, reward: 100, hp: 1, monsterLevel: 0 }];
+  const needLevel = (def, level) => def.levelMin + (levels[level]?.levelAdd || 0);
+  const title = (def, level) => def.name + (level ? ` · ${levels[level].name}` : '');
+  const share = (n, level) => Math.floor((n || 0) * levels[level].reward / 100);
   // Only offer dungeons whose every floor scene is actually loaded, so a chain that lives in an
   // optional scene layer (e.g. Tàng Kinh Các, build 29ee050459b0) is dropped cleanly when absent.
   const npc = data.npc, defs = data.dungeons.filter(d => d.floors.every(f => scenes.has(f)));
@@ -37,7 +44,8 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
   const fail = (ws, text) => send(ws, S.fail, w => w.str(text));
   const online = id => [...clients].find(p => p.readyState === 1 && p.role?.id === id);
   const near = (r, x, y, n) => Math.max(Math.abs(r.x - x), Math.abs(r.y - y)) <= n;
-  const day = () => { const d = new Date(now()); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  // Vietnam time (UTC+7), whatever the host's zone.
+  const day = () => { const d = new Date(now() + 7 * 3600000); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
   function daily(r) {
     // The client: "Số lượng tiêu hao sẽ bắt đầu tính lại vào 24:00" — counts reset at local midnight.
     if (r.instanceDaily?.day !== day()) r.instanceDaily = { day: day(), counts: {} };
@@ -200,6 +208,18 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     }
     return f.total;
   }
+  // A harder copy: raised once per floor, then shown again so the clients read the new level and HP.
+  function harden(run, f) {
+    const list = run.level && !f.hard && actors(f.place.key), lv = levels[run.level];
+    if (!list) return;
+    f.hard = true;
+    for (const d of list.values()) {
+      if (!d.cfgId || GUARDS.has(d.cfgId)) continue;
+      d.maxHp = Math.min(2000000000, Math.round(d.maxHp * lv.hp)); d.hp = d.maxHp;
+      d.level = (d.level || 0) + lv.monsterLevel;
+      world.remove(d.entity); world.add(d.entity);
+    }
+  }
   function state(ws) {
     const run = runs.get(ws.place?.run);
     if (!run) { send(ws, S.state, w => w.i32(0)); return; }
@@ -208,7 +228,7 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
       : f.cleared ? (last ? 'Đã vượt ải!' : 'Tầng đã sạch quái, đi vào cổng để sang tầng sau.')
       : 'Tiêu diệt toàn bộ quái trong phó bản.';
     const multi = run.def.floors.length > 1;
-    send(ws, S.state, w => w.i32(run.def.id).str(run.def.name).i32(Math.min(now() - run.start, run.life))
+    send(ws, S.state, w => w.i32(run.def.id).str(title(run.def, run.level)).i32(Math.min(now() - run.start, run.life))
       .i32(run.life).u8(run.done ? 1 : 0).u16(multi ? f.index + 1 : 0).u16(multi ? run.def.floors.length : 0)
       .i32(f.killed).i32(total(f)).str(goal).str(''));
   }
@@ -239,11 +259,12 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     for (const ws of inside(run)) leave(ws, true);
     for (const f of run.floors) if (f) drop(f.place.key);
   }
-  function problem(ws, def) {
+  function problem(ws, def, level = 0) {
     const r = ws.role;
     if (ws.place || r.dungeon) return 'đang ở trong phó bản.';
     if (!alive(ws)) return 'đã tử vong.';
     if ((r.level || 1) < def.levelMin) return `cần đạt cấp ${def.levelMin}.`;
+    if ((r.level || 1) < needLevel(def, level)) return `cần đạt cấp ${needLevel(def, level)} để vào mức ${levels[level].name}.`;
     if ((daily(r)[def.id] || 0) >= def.daily) return 'đã hết lượt vào hôm nay.';
     return null;
   }
@@ -255,8 +276,8 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     const f = floor(run, index);
     warp(ws, f.scene, arrival(run.def, f.scene, nextAt(run.def, index)), f.place);
   }
-  function start(def, members, teamId) {
-    const run = { id: nextRun++, def, team: teamId ?? null, start: now(), life: def.lifeMinutes * 60000, floors: [], members: new Set(), done: false, closeAt: 0 };
+  function start(def, members, teamId, level = 0) {
+    const run = { id: nextRun++, def, level, team: teamId ?? null, start: now(), life: def.lifeMinutes * 60000, floors: [], members: new Set(), done: false, closeAt: 0 };
     runs.set(run.id, run);
     for (const ws of members) join(run, ws);
     return run;
@@ -266,34 +287,40 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     const counts = daily(ws.role);
     send(ws, S.list, w => {
       w.i32(npcId).u8(defs.length);
-      for (const d of defs)
+      for (const d of defs) {
         w.i32(d.id).i32(d.floors[0]).str(d.name).str('').u32(0).u16(d.levelMin).u16(0).u8(0).u8(0)
-          .u16(counts[d.id] || 0).u16(d.daily).u8(0).u8(3).str(d.openTime || 'Cả ngày').str(d.des || '').u8(0);
+          .u16(counts[d.id] || 0).u16(d.daily).u8(0).u8(3).str(d.openTime || 'Cả ngày').str(d.des || '');
+        const items = d.reward?.items || [];
+        w.u8(items.length); for (const it of items) w.i32(it.id).i32(it.count).str(it.name);
+      }
+      w.u8(levels.length);
+      for (const d of defs) levels.forEach((lv, i) => w.str(lv.name).u16(needLevel(d, i)).u16(lv.reward));
     });
   }
-  function enter(ws, npcId, mapId, mode) {
+  function enter(ws, npcId, mapId, mode, level) {
     const r = ws.role, def = byMap.get(mapId), npcRow = scenes.get(npc.scene)?.npcs?.find(n => n.id === npc.id);
     if (!def || npcId !== npc.id || r.scene !== npc.scene || !npcRow || !near(r, npcRow.x, npcRow.y, 8)) return fail(ws, 'Hãy đến gặp Truyền Tống ở Tương Dương để vào phó bản.');
     if (mode === MODE_LENH) return fail(ws, 'Phó bản này không thể dùng Phó Bản Lệnh để vào');
+    if (!levels[level]) return fail(ws, 'Phó bản không có mức độ khó này.');
     if ([...asks.values()].some(a => a.members.includes(r.id))) return fail(ws, 'Đang chờ đội xác nhận vào phó bản.');
     const t = team(ws);
     // A teammate already inside: join that copy on the floor the team has reached.
     const running = t && [...runs.values()].find(run => run.team === t.id && run.def === def && !run.done && run.members.size);
     if (running) {
-      const issue = problem(ws, def);
+      const issue = problem(ws, def, running.level);
       if (issue) return fail(ws, `${r.name} ${issue}`);
       return join(running, ws, Math.max(...inside(running).map(p => p.place.floor), 0));
     }
     const party = t ? t.members.map(online).filter(p => p?.ready && p.role.scene === r.scene) : [ws];
     if (t && t.leader !== r.id && party.length > 1) return fail(ws, 'Ngươi không phải đội trưởng, không thể truyền tống phó bản');
     const members = [ws, ...party.filter(p => p !== ws)];
-    for (const p of members) { const issue = problem(p, def); if (issue) return fail(ws, `${p.role.name} ${issue}`); }
-    if (members.length === 1) return start(def, members, t?.id);
-    const ask = { id: nextAsk++, def, team: t.id, leader: r.id, members: members.map(p => p.role.id),
+    for (const p of members) { const issue = problem(p, def, level); if (issue) return fail(ws, `${p.role.name} ${issue}`); }
+    if (members.length === 1) return start(def, members, t?.id, level);
+    const ask = { id: nextAsk++, def, level, team: t.id, leader: r.id, members: members.map(p => p.role.id),
       status: new Map(members.map(p => [p.role.id, p === ws ? 1 : 3])), until: now() + data.askSecs * 1000, go: 0 };
     asks.set(ask.id, ask);
     for (const p of members) send(p, S.ask, w => {
-      w.i32(ask.id).str(def.name).u16(def.levelMin).u8(0).u8(data.askSecs).i32(r.id).u8(r.head || 0).str('').u16(def.daily).u8(members.length);
+      w.i32(ask.id).str(title(def, level)).u16(needLevel(def, level)).u8(0).u8(data.askSecs).i32(r.id).u8(r.head || 0).str('').u16(def.daily).u8(members.length);
       for (const m of members) w.i32(m.role.id).str(m.role.name).u16(m.role.level || 1).u8(m.role.party || 0).u8(ask.status.get(m.role.id));
     });
   }
@@ -316,10 +343,10 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     asks.delete(ask.id);
     const leader = online(ask.leader);
     if (!leader?.ready) return cancelAsk(ask, 'Đội trưởng đã rời đi, hủy vào phó bản.');
-    const members = ask.members.map(online).filter(p => p?.ready && p.role.scene === leader.role.scene && !problem(p, ask.def));
+    const members = ask.members.map(online).filter(p => p?.ready && p.role.scene === leader.role.scene && !problem(p, ask.def, ask.level));
     if (!members.includes(leader)) return cancelAsk(ask, 'Đội trưởng không thể vào phó bản lúc này.');
     for (const id of ask.members) if (!members.some(p => p.role.id === id)) { const p = online(id); if (p) fail(p, 'Không thể vào phó bản lúc này.'); }
-    start(ask.def, members, ask.team);
+    start(ask.def, members, ask.team, ask.level);
   }
 
   function advance(ws, run) {
@@ -338,11 +365,12 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
   }
   function complete(run) {
     run.done = true; run.closeAt = now() + data.closeAfterClearSecs * 1000;
+    const exp = share(run.def.reward?.exp, run.level), copper = share(run.def.reward?.copper, run.level);
     for (const ws of inside(run)) {
-      const levels = reward(ws.role, run.def.reward?.exp || 0, run.def.reward?.copper || 0);
+      const gained = reward(ws.role, exp, copper);
       refresh(ws);
-      cleared(ws, { id: run.def.id, level: run.level || 0, seconds: Math.round((now() - run.start) / 1000), members: run.members.size });
-      notice(ws, `Vượt phó bản ${run.def.name}: +${run.def.reward?.exp || 0} EXP, +${run.def.reward?.copper || 0} đồng.${levels ? ` Đạt cấp ${ws.role.level}!` : ''} Phó bản đóng sau ${data.closeAfterClearSecs} giây.`);
+      cleared(ws, { id: run.def.id, level: run.level, seconds: Math.round((now() - run.start) / 1000), members: run.members.size });
+      notice(ws, `Vượt phó bản ${title(run.def, run.level)}: +${exp} EXP, +${copper} đồng.${gained ? ` Đạt cấp ${ws.role.level}!` : ''} Phó bản đóng sau ${data.closeAfterClearSecs} giây.`);
     }
     save();
   }
@@ -356,9 +384,9 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     run.paid ||= new Set();
     if (run.paid.has(r.id)) return notice(ws, 'Bạn đã nhận thưởng của lượt này.');
     run.paid.add(r.id);
-    const levels = reward(r, b.exp || 0, b.copper || 0);
+    const gained = reward(r, b.exp || 0, b.copper || 0);
     save(); refresh(ws);
-    notice(ws, `Sứ Giả Mê Cung thưởng +${b.exp} EXP.${levels ? ` Đạt cấp ${r.level}!` : ''}`);
+    notice(ws, `Sứ Giả Mê Cung thưởng +${b.exp} EXP.${gained ? ` Đạt cấp ${r.level}!` : ''}`);
   }
   function clear(run, f) {
     f.cleared = true;
@@ -405,6 +433,7 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
       // Every catalogued floor now spawns monsters (verified or borrowed), so its gate opens only when
       // they are all dead. Fallback only: a floor that still ends up with none (terrain missing,
       // placement found no ground) is clear on arrival, and on the final floor finishes the run.
+      harden(run, f);
       total(f);
       if (!f.resolved && f.total === 0) { f.resolved = true; clear(run, f); }
       state(ws); ports(ws);
@@ -429,12 +458,30 @@ module.exports = function instances({ send, clients, save, world, scenes, collis
     }
     if (id === OP.bonus) { if (b.length) throw Error('658 length'); if (ws.ready) bonus(ws); return true; }
     if (id === OP.list) { if (ws.ready) list(ws, b.readInt32BE(0)); return true; }
-    if (id === OP.enter) { if (ws.ready) enter(ws, b.readInt32BE(0), b.readInt32BE(4), b[8]); return true; }
+    if (id === OP.enter) { if (ws.ready) enter(ws, b.readInt32BE(0), b.readInt32BE(4), b[8], b[9]); return true; }
     if (id === OP.reply) { reply(ws, b.readInt32BE(0), b[4] === 1); return true; }
     const here = ws.place && ws.place.scene === r.scene;
     if (id === OP.portal || (id === OP.portalCore && here)) { if (here) portal(ws, b.readInt16BE(0), b.readInt16BE(2)); return true; }
     if (id === OP.travel && floorScenes.has(b.readInt32BE(0))) { notice(ws, 'Hãy vào phó bản qua Truyền Tống ở Tương Dương.'); return true; }
     return false;
   }
-  return { handle, tick, sweep, login, killed, spawns, runs, asks, floorScenes, catalog: data };
+  // Solo entry without the NPC, for a runner that plays for the player (assistant.cjs). The caller checks that the
+  // player may leave the place they are in; they come back to it. Returns why not, or null once inside.
+  function begin(ws, id, level = 0) {
+    const def = defs.find(d => d.id === id);
+    if (!def || !levels[level]) return 'phó bản này chưa mở.';
+    if ([...asks.values()].some(a => a.members.includes(ws.role.id))) return 'đang chờ đội xác nhận vào phó bản.';
+    const issue = problem(ws, def, level);
+    if (!issue) start(def, [ws], null, level);
+    return issue;
+  }
+  // The player's copy: { run, floor, last, gate: {x, y} | null } or null outside.
+  function view(ws) {
+    const run = runs.get(ws.place?.run);
+    if (!run) return null;
+    const f = floor(run, ws.place.floor), last = f.index >= run.def.floors.length - 1;
+    return { run, floor: f, last, gate: last ? null : nextAt(run.def, f.index) };
+  }
+  return { begin, view, defs, levels, daily, day, needLevel, title, share, problem, advance: ws => advance(ws, runs.get(ws.place?.run)), bonus,
+    exit: (ws, text) => leave(ws, true, text), handle, tick, sweep, login, killed, spawns, runs, asks, floorScenes, catalog: data };
 };

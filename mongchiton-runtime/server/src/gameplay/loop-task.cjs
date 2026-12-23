@@ -171,8 +171,7 @@ module.exports = function createLoopTask({ send, save = () => {}, notice, tasks,
   const timeOf = t => { const d = new Date(t + 7 * HOUR); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   function today(ws) {
     const r = ws.role, dungeons = (instances?.catalog?.dungeons || []).filter(d => r.level >= (d.levelMin || 0));
-    // instances.cjs counts by the server's own day; a stale record counts as unused there too.
-    const d = new Date(now()), used = r.instanceDaily?.day === `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` ? r.instanceDaily.counts : {};
+    const used = instances?.daily ? instances.daily(r) : {};
     const times = [...new Set(bosses.flatMap(b => b.times))].sort(), next = times.find(t => t > timeOf(now())) || times[0] || '';
     const loops = IDS.map(id => ({ id, ...names.get(id) })).filter(t => t.name && r.level >= t.level).reverse();
     send(ws, S_TODAY, w => {

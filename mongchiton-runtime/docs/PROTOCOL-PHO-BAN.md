@@ -32,7 +32,7 @@ by its scene id. Monsters inside a dungeon do not respawn.
 
 | id | name | body |
 |---|---|---|
-| 670 | List | `i32 npcId, u8 n ×{ i32 id, i32 mapId, str name, str tag, u32 tagColor, u16 levelMin, u16 levelMax, u8 team, u8 rewardGrade, u16 entered, u16 max, u8 lenh, u8 flags, str openTime, str des, u8 n ×{ i32 id, i32 count, str name } }` |
+| 670 | List | `i32 npcId, u8 n ×{ i32 id, i32 mapId, str name, str tag, u32 tagColor, u16 levelMin, u16 levelMax, u8 team, u8 rewardGrade, u16 entered, u16 max, u8 lenh, u8 flags, str openTime, str des, u8 n ×{ i32 id, i32 count, str name } }, u8 k, per dungeon k ×{ str name, u16 levelMin, u16 reward % }` (difficulty levels, `muc` = index) |
 | 671 | Ask | `i32 id, str name, u16 levelMin, u8 rewardGrade, u8 seconds, i32 leader, u8 head, str guild, u16 max, u8 n ×{ i32 id, str name, u16 level, u8 party, u8 status }` |
 | 672 | Status | `i32 roleId, u8 status` (1 đồng ý / 2 từ chối / 3 chưa trả lời) |
 | 673 | Countdown | `i32 askId, u8 seconds` |
@@ -57,6 +57,20 @@ by its scene id. Monsters inside a dungeon do not respawn.
    `closeAfterClearSecs`. The timer, a disconnect, or leaving by another route (town revive, travel,
    admin) also tear the copy down; a role saved on a dungeon floor wakes up back at the entrance.
 
+## Difficulty levels (LOCAL numbers)
+
+Both client builds read the level table at the end of `S670` and send the chosen index as the last byte of
+`C651`. `levels` in `instances.json` defines them: Sơ, Trung, Cao, Siêu. The monsters are the same verified
+ones; a harder copy multiplies their HP (`hp`) and adds to their level (`monsterLevel`, the attack formula
+follows the level). `levelAdd` is added to `levelMin` and `reward` is the percentage of the clear reward. Index 0
+is the dungeon as it was before. All levels share one daily count. `S675` names the dungeon `X · Trung`; the
+client's HUD cuts the part after the dot out as the difficulty. A party ask carries the leader's level, and a
+teammate who joins a running copy gets the level of that copy.
+
+A clear also pays `reward.items` (LOCAL), through `dungeon-trust.cjs`, which keeps the best times too
+(`docs/PROTOCOL-DUNGEON-TRUST.md`). `instances.begin(ws, id, level)` starts a solo copy without the NPC for
+`assistant.cjs`. The daily count changes at midnight Vietnam time.
+
 ## Catalog schema (`server/data/instances.json`)
 
 `npc`, `askSecs`, `countdownSecs`, `closeAfterClearSecs`, then `dungeons[]`. Each dungeon:
@@ -68,7 +82,7 @@ by its scene id. Monsters inside a dungeon do not respawn.
   is one `{x,y}` used on every floor (uniform); `nexts` is one `[x,y]` per floor (null on the last)
   for chains whose gate moves between floors. The exit back to Tương Dương is read per floor from
   the scene's own `trans`.
-- `levelMin`, `daily`, `lifeMinutes`, `reward {exp,copper}` — LOCAL rules, no original table.
+- `levelMin`, `daily`, `lifeMinutes`, `reward {exp,copper,items}` — LOCAL rules, no original table.
 - `monsters` — source tag for the chain's spawns: `reference-pack` (volamcm `monster-points` +
   `monster-models`, through the verified `gameplay/monsters.cjs` pipeline) or `local-borrowed` (no
   floor of the chain has data in any source).

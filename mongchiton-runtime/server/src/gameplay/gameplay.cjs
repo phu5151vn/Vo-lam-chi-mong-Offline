@@ -473,7 +473,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
       send(ws,213,w=>w.u8(1).i32(d.id).u32(cd).u32(cd));notice(ws,'Đã dùng '+d.name);sheet(ws);self(ws);}});
   const vanBao = require("./van-bao.cjs")({send,save});
   // The systems of extra-systems.cjs. `refresh` redraws what a reward or a spent item can change.
-  const extra = extraSystems({send,save,notice,clients,roles,online,world,scenes,collision,where,dummies,transfer:(ws,scene)=>transfer?.(ws,scene),landing,
+  const extra = extraSystems({send,save,notice,clients,roles,online,world,scenes,collision,where,dummies,transfer:(ws,scene,at)=>transfer?.(ws,scene,at),landing,
     inventory,defs:catalogDefs,grant:(r,id,n)=>inventory.grant(r,id,n),social,guild,instances,tasks,mounts,wedding,feast,effects,drops,economy,monsterAI,pvp,meditation,auto,
     stats,power,currentHp,mana,movementSpeed,killed:(d,killer)=>killed(d,killer),
     reward:(ws,exp,copper)=>{const n=reward(ws.role,exp,copper);if(n&&currentHp(ws.role)>0){ws.role.combat.hp=stats(ws.role).hp;ws.role.combat.mp=stats(ws.role).mp;}if(n)state(ws);return n;},

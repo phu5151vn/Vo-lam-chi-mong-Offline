@@ -1,0 +1,41 @@
+{
+  "_comment": "Trợ Chiến. The panel, its packets, the switch time of 60 s, the 5 training spots and the texts are the client's; every other number here is LOCAL. The original sold Premium and VIP packs for Tpoint: this server sells nothing, all of it is free, and moving to another map costs in-game copper.",
+  "maxSpots": 5,
+  "maxMarks": 10,
+  "markRadius": 20,
+  "switchSeconds": 60,
+  "stuckSeconds": 120,
+  "maxDeaths": 5,
+  "lootSeconds": 3,
+  "gateSeconds": 25,
+  "bossMinutes": 15,
+  "travelCopper": 1000,
+  "_bosses": "Lairs and ids are the verified rows of the activity panel (gameplay/activity.cjs); minLevel is the lower end of the level label of the boss's home map in world.json, or the levelMin of its dungeon where that map has none.",
+  "bosses": [
+    { "scene": 20160, "monster": 1082, "minLevel": 10 }, { "scene": 20166, "monster": 1141, "minLevel": 20 },
+    { "scene": 20164, "monster": 1271, "minLevel": 30 }, { "scene": 20173, "monster": 1191, "minLevel": 30 },
+    { "scene": 20172, "monster": 1231, "minLevel": 33 }, { "scene": 20165, "monster": 1351, "minLevel": 40 },
+    { "scene": 20163, "monster": 1431, "minLevel": 40 }, { "scene": 20168, "monster": 1471, "minLevel": 50 },
+    { "scene": 20167, "monster": 1561, "minLevel": 60 }, { "scene": 20169, "monster": 1641, "minLevel": 70 },
+    { "scene": 20161, "monster": 1761, "minLevel": 70 }, { "scene": 20174, "monster": 1711, "minLevel": 74 },
+    { "scene": 20162, "monster": 1842, "minLevel": 90 }, { "scene": 20171, "monster": 1841, "minLevel": 90 }
+  ],
+  "hoPhap": {
+    "_comment": "1 tu vi per running minute and three daily tasks are the client's own rule text; 'Hộ Vệ Tập Sự' is its title of level 1. Thresholds, the other titles, privileges and rewards are LOCAL.",
+    "minuteMax": 240,
+    "levels": [0, 120, 360, 720, 1200, 1900, 2800, 4000, 5500, 7500],
+    "titles": ["Hộ Vệ Tập Sự", "Hộ Vệ Giang Hồ", "Hộ Vệ Tinh Nhuệ", "Hộ Pháp Tập Sự", "Hộ Pháp Giang Hồ", "Hộ Pháp Tinh Nhuệ", "Kim Cang Hộ Pháp", "Thiên Vương Hộ Pháp", "Tôn Giả Hộ Pháp", "Hộ Pháp Chí Tôn"],
+    "unlocks": [
+      { "level": 1, "text": "Train quái 240 phút mỗi lần", "minutes": 240 },
+      { "level": 3, "text": "Train quái 360 phút mỗi lần", "minutes": 360 },
+      { "level": 5, "text": "Train quái 500 phút mỗi lần", "minutes": 500 },
+      { "level": 7, "text": "Miễn lộ phí đổi bản đồ", "freeTravel": true }
+    ],
+    "tasks": [
+      { "key": "minutes", "title": "Trợ Chiến chạy 60 phút", "target": 60, "exp": 10, "copper": 1000 },
+      { "key": "kills", "title": "Trợ Chiến hạ 300 quái", "target": 300, "exp": 10, "copper": 1000 },
+      { "key": "runs", "title": "Trợ Chiến vượt 2 phó bản", "target": 2, "exp": 10, "copper": 1000 }
+    ],
+    "gift": { "exp": 20, "id": 2010, "name": "Chân Khí Đơn", "count": 2 }
+  }
+}

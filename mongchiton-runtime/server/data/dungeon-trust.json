@@ -1,0 +1,7 @@
+{
+  "_comment": "Ủy thác phó bản. LOCAL: every number below; the client only fixes the packet and its texts ('Trừ lượt vào như tự đi', 'Không có kinh nghiệm, đồ rơi của quái', 'Thưởng gửi vào thư khi bấm Nhận thưởng', 'Huỷ trong ngày giao thì được trả lại lượt vào'). A trusted run pays pct % of the items and copper of the clear reward at that difficulty and no EXP.",
+  "minutes": 30,
+  "pct": 50,
+  "maxRuns": 5,
+  "mustHaveCleared": true
+}
