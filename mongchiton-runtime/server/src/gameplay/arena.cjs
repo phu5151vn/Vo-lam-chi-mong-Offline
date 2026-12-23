@@ -3,11 +3,14 @@
 // imports out of chunk-YGQD45YV.js (Xi/Ui/Wi/Gi/Ki/Ji/Zi/Ot). Panel text and the open hours
 // are resolved-data/client-data/arena.json. Full table: docs/PROTOCOL-DAU-TRUONG.md.
 const {reward} = require('./progression.cjs');
-const C = {register:900,reply:901,capture:902,charm:903,exit:904,rank:905,myRank:906,top10:907,bag:908,claim:909,bagMove:910};
+const C = {register:900,reply:901,capture:902,charm:903,exit:904,rank:905,myRank:906,top10:907,bag:908,claim:909,bagMove:910,pick:911};
 const S = {confirm:920,status:921,captureBar:922,captureResult:923,infoFlag:924,resultFlag:925,flags:926,
-           infoPk:927,resultPk:928,team:929,charm:930,charmGone:931,rank:932,myRank:933,bag:934,prestige:936,countdown:937};
-const SIZES = {900:1,901:2,902:4,903:4,904:0,905:1,906:0,908:0,909:0,910:5};
+           infoPk:927,resultPk:928,team:929,charm:930,charmGone:931,rank:932,myRank:933,bag:934,prestige:936,countdown:937,pick:938};
+// C900 is u8 kind on build 7c1bebf98598 and u8 kind, u8 pairing marks on 29ee050459b0, so its length is checked in handle().
+// C911 (newer) is u8 0 to ask or u8 1, u8 marks to set; S938 is u8 role, u8 marks, u8 locked, u16 seconds until bots.
+const SIZES = {901:2,902:4,903:4,904:0,905:1,906:0,908:0,909:0,910:5};
 const KIND = 1;                                   // the activity id the client puts in C900/C901 (`wq`)
+const BY_POWER = 1, BY_LEVEL = 2;                 // pairing marks: 90 % of the own power or more; the same ten levels
 const YELLOW = 1, BLUE = 2;                       // client M / j
 const LOSE = 0, WIN = 1, DRAW = 2;                // client Ht / jt / Ft, the `mine` field of S928
 const PENDING = 0, AGREED = 1, REFUSED = 2;       // Confirm roster `state`, client 0 / Pt / Ft
@@ -57,7 +60,7 @@ const openAt = t => {const d = new Date(t),m = d.getHours()*60+d.getMinutes();re
 // player up in place, `stats(role)` sizes a bot, `appearance` draws it like the character it copies.
 module.exports = ({send,clients,roles,save,writeItem,held=()=>{},snapshot=()=>{},resources=()=>{},self=()=>{},sheet=()=>{},
                    transfer=()=>false,landing=()=>null,now=()=>Date.now(),options={},bots=null,place=()=>null,world=null,
-                   collision=null,stats=()=>({}),hurt=()=>false,revive=()=>{},appearance=null,
+                   collision=null,stats=()=>({}),power=null,hurt=()=>false,revive=()=>{},appearance=null,
                    isStandIn=()=>false}) => {
   const cfg = {...balance,...options};
   const notice = (ws,text,kind=1) => send(ws,112,w=>w.u8(kind).str(text));
@@ -203,8 +206,25 @@ module.exports = ({send,clients,roles,save,writeItem,held=()=>{},snapshot=()=>{}
       else notice(seat.ws,'Ghép đối thủ thất bại, bạn vẫn đang trong hàng chờ.');
     }
   }
+  // The two boxes under the queue button. Everyone at a table accepts everyone else there.
+  const strength = ws => power ? power(ws.role) : 0, tier = r => level(r) < 80 ? 7 : Math.floor(level(r)/10);
+  const accepts = (a,b) => {const marks = st(a.role).marks||0;
+    return !(marks & BY_LEVEL && tier(a.role) !== tier(b.role)) && !(marks & BY_POWER && strength(b) < strength(a)*.9);};
+  function table(waiting) {
+    let first = [];
+    for (const head of waiting) {
+      const list = [];
+      for (const ws of [head,...waiting.filter(p=>p!==head)]) if (list.length < cfg.perSide*2 && list.every(p=>accepts(p,ws)&&accepts(ws,p))) list.push(ws);
+      if (list.length === cfg.perSide*2) return list;
+      if (!first.length) first = list;
+    }
+    return first;
+  }
+  function pick(ws) {
+    send(ws,S.pick,w=>w.u8(0).u8(st(ws.role).marks||0).u8(queued(ws)?1:0).u16(bots?.bots?Math.min(65535,Math.round(bots.botWaitMs/1000)):0));
+  }
   function makeOffer() {
-    const take = queue.filter(ws=>online(ws)&&!gate(ws)&&!playing(ws)).slice(0,cfg.perSide*2);
+    const take = table(queue.filter(ws=>online(ws)&&!gate(ws)&&!playing(ws)));
     if (take.length < cfg.perSide*2) {
       // Solo play (LOCAL): nobody else came within botWaitMs, so bots take the empty seats.
       if (bots?.bots && take.length && firstQueued(take) <= now()-bots.botWaitMs) botOffer(take);
@@ -511,9 +531,10 @@ module.exports = ({send,clients,roles,save,writeItem,held=()=>{},snapshot=()=>{}
   // --- inbound ----------------------------------------------------------------------
   function handle(ws,id,b) {
     if (id === C.top10) return true;                       // declared by the client, never sent by this build
-    if (SIZES[id] === undefined) return false;
+    const varies = id === C.register || id === C.pick;
+    if (SIZES[id] === undefined && !varies) return false;
     if (!ws.ready || !ws.role) return true;
-    if (b.length !== SIZES[id]) throw Error('arena packet length');
+    if (varies ? b.length !== 1 && b.length !== 2 : b.length !== SIZES[id]) throw Error('arena packet length');
     const q = reader(b);
     if (id === C.rank) {rank(ws,q.u8());return true;}
     if (id === C.myRank) {myRank(ws);return true;}
@@ -522,13 +543,20 @@ module.exports = ({send,clients,roles,save,writeItem,held=()=>{},snapshot=()=>{}
     if (id === C.bagMove) {const from = q.i16(),where = q.u8(),to = q.i16();move(ws,from,where,to);return true;}
     if (id === C.register) {
       if (q.u8() !== KIND) return true;
-      if (queued(ws)) {dequeue(ws);notice(ws,'Đã huỷ báo danh Liên Đấu.',0);return true;}
+      if (queued(ws)) {dequeue(ws);notice(ws,'Đã huỷ báo danh Liên Đấu.',0);pick(ws);return true;}
+      if (b.length === 2) st(ws.role).marks = q.u8() & 3;
       const bad = why(ws);
       if (bad) {notice(ws,bad);return true;}
       queue.push(ws);ws.arenaQueuedAt = now();
       ws.arenaWait = Math.max(0,Math.ceil((matched+cfg.matchEvery-now())/1000));
       status(ws,true,ws.arenaWait);
       notice(ws,'Đã báo danh Liên Đấu 3vs3, đang tìm đối thủ…',0);
+      if (b.length === 2) pick(ws);
+      return true;
+    }
+    if (id === C.pick) {
+      if (q.u8() === 1 && b.length === 2 && !queued(ws)) {st(ws.role).marks = q.u8() & 3;save();}
+      pick(ws);
       return true;
     }
     if (id === C.reply) {

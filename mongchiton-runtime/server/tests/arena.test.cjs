@@ -63,7 +63,7 @@ const i16 = v => { const b = Buffer.alloc(2); b.writeInt16BE(v); return b; };
 const bagMove = (from, where, to) => Buffer.concat([i16(from), u8(where), i16(to)]);
 
 test('opcode table matches the recovered client maps', () => {
-  assert.deepEqual(factory.SIZES, { 900: 1, 901: 2, 902: 4, 903: 4, 904: 0, 905: 1, 906: 0, 908: 0, 909: 0, 910: 5 });
+  assert.deepEqual(factory.SIZES, { 901: 2, 902: 4, 903: 4, 904: 0, 905: 1, 906: 0, 908: 0, 909: 0, 910: 5 });
   assert.deepEqual(factory.HOURS, [[60, 120], [540, 720], [840, 1020], [1350, 1410]]);
 });
 
@@ -361,4 +361,24 @@ test('logout clears the queue and forfeits a live match', () => {
   h.api.logout(h.peers[0]);
   assert.equal(h.api.state(h.roles[0]).lockedUntil, h.now() + 3600000, 'dropping out mid-match still locks');
   assert.equal(h.api.inArena(h.peers[0]), false);
+});
+
+test('the newer client joins with its pairing marks, which decide who meets whom', () => {
+  const h = harness(7);
+  const [a, ...rest] = h.peers;
+  h.roles[6].level = 95;
+  h.api.handle(a, 911, Buffer.from([0]));
+  assert.deepEqual([...h.last(a, 938).body], [0, 0, 0, 0, 0]);
+  h.api.handle(a, 911, Buffer.from([1, 2]));
+  assert.equal(h.last(a, 938).body[1], 2);
+  h.api.handle(a, 900, Buffer.from([1, 2]));
+  assert.equal(h.last(a, 938).body[2], 1, 'locked while waiting');
+  for (const ws of [rest[5], ...rest.slice(0, 4)]) h.api.handle(ws, 900, Buffer.from([1, 0]));
+  h.advance(11000); h.api.tick(a);
+  assert.equal(h.of(a, 920).length, 0, 'six wait, but one is of another tier');
+  h.api.handle(rest[4], 900, u8(1));
+  h.advance(11000); h.api.tick(a);
+  assert.equal(h.of(a, 920).length, 1);
+  assert.equal(h.of(rest[5], 920).length, 0, 'the level 95 one still waits');
+  assert.throws(() => h.api.handle(a, 900, Buffer.alloc(3)));
 });

@@ -246,3 +246,10 @@ of copying the numbers.
 Useful admin actions on top of those: grant/clear `prestige`, clear `lockedUntil`, empty `bag` back
 into the normal inventory, and zero `pending`. Keep validation and Vietnamese `AdminError` messages
 in `admin/actions.cjs`, as with every other character edit.
+
+## Pairing marks (client build 29ee050459b0)
+
+That build sends C900 as `u8 kind, u8 marks` and adds C911 (`u8 0` ask, `u8 1, u8 marks` set) with S938
+`u8 role (2: not the leader), u8 marks, u8 locked, u16 seconds until bots`. Marks: 1 only teams of at least 90 % of the
+own power, 2 only the same ten levels (1-79 is one group). Everyone at a table must accept everyone else; players that
+nobody accepts get bots after the usual wait.

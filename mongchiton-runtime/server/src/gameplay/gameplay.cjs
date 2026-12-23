@@ -388,7 +388,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     writeItem:inventory.writeItem,held:inventory.held,snapshot:inventory.snapshot,self,sheet,resources,
     transfer:(ws,scene)=>transfer?.(ws,scene),landing,
     // Solo play (data/solo-rules.json `arena`, LOCAL): bot opponents fought through the normal cast path.
-    bots:solo.rules.arena,isStandIn:solo.isStandIn,world,collision,stats,appearance:require('./appearance.cjs'),
+    power:r=>power(r),bots:solo.rules.arena,isStandIn:solo.isStandIn,world,collision,stats,appearance:require('./appearance.cjs'),
     place:scene=>{if(!dummies.has(scene))dummies.set(scene,new Map());return dummies.get(scene);},
     hurt:(ws,amount,by)=>{const before=currentHp(ws.role),hp=Math.max(0,before-amount);ws.role.combat.hp=hp;ws.role.combat.inCombatUntil=Date.now()+10000;
       for(const peer of world.observers(ws.entity)){send(peer,109,w=>writeAttack(w,{attacker:by.id,target:ws.role.id,skill:50000,dmg:before-hp,hp}));

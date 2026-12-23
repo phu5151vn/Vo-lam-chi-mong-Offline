@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Lists the packets a mirrored client build can send that no server module answers.
-//   node server/scripts/scan-client-ops.cjs [--build=<id>] [--json] [--all]
+//   node server/scripts/scan-client-ops.cjs [--build=<id>] [--json] [--all] [--sizes]
+// --sizes lists instead the call sites whose fixed-size body the codec would refuse (which closes the socket).
 // --build defaults to CLIENT_BUILD (src/client-build.cjs); --all also prints the answered ones.
 //
 // Client side: every `….send(<op>, …)` of client-readable/v/<build>/src, including sends through local
@@ -131,6 +132,25 @@ function values(node, env, depth = 0) {
 }
 const numbers = (vals) => vals.flatMap((v) => Array.isArray(v) ? v : v instanceof Set ? [...v] : [v]).filter(Number.isInteger);
 
+// The body a call site writes: [[method, value or null]...], or null when it has text, a loop or a branch.
+const WIDTH = { u8: 1, i8: 1, u16: 2, i16: 2, u32: 4, i32: 4, f32: 4, f64: 8, i64: 8 };
+function shape(fn, env) {
+  if (!fn) return [];
+  if (!isFn(fn) || fn.params.length !== 1 || fn.params[0].type !== 'Identifier') return null;
+  const w = fn.params[0].name, out = []; let plain = true, used = 0;
+  const root = (n) => { while (n.type === 'CallExpression' && n.callee.type === 'MemberExpression') n = n.callee.object; return n; };
+  visit(fn.body, (n, parents) => {
+    if (n.type === 'Identifier' && n.name === w) { used++; if (parents.some((q) => /^(For|While|If|Conditional|Logical|Switch)/.test(q.type) || isFn(q))) plain = false; }
+    if (n.type !== 'CallExpression' || n.callee.type !== 'MemberExpression' || root(n).name !== w) return;
+    if (!WIDTH[n.callee.property.name]) { plain = false; return; }
+    const v = numbers(values(n.arguments[0], env));
+    out.push([n.callee.property.name, v.length === 1 ? v[0] : null, n.end]);
+  });
+  const chains = new Set(out.map((v) => v[2])).size;
+  return plain && used && chains ? out.sort((a, b) => a[2] - b[2]).map(([m, v]) => [m, v]) : null;
+}
+const bodyOf = (fields) => Buffer.concat(fields.map(([m, v]) => { const b = Buffer.alloc(WIDTH[m]); if (v) for (let i = b.length - 1, x = Math.abs(v); i >= 0; i--, x = Math.floor(x / 256)) b[i] = x & 255; return b; }));
+
 // ---------- client ----------
 function clientOps(build) {
   const dir = path.join(ROOT, 'client-readable', clientBuild.dirOf(build), 'src');
@@ -220,6 +240,8 @@ function clientOps(build) {
       if (!sent.has(op)) sent.set(op, { op, name: '', files: new Set() });
       const row = sent.get(op);
       row.files.add(m.rel);
+      const next = c.n.arguments[c.n.arguments.indexOf(arg) + 1], body = shape(next, m.envAt(c.chain));
+      if (body && nums.length === 1) (row.shapes ||= []).push({ body, file: m.rel, at: c.n.start });
       if (!row.name) row.name = text && nums.length === 1 ? text : names.get(m.rel + ':' + op) || '';
     }
   }
@@ -281,6 +303,14 @@ function sized(op) {
   try { validate(op, Buffer.alloc(64999)); return false; } catch (e) { return /length|direction/.test(e.message) || e.code === 'ERR_OUT_OF_RANGE'; }
 }
 
+function refused(build = clientBuild.BUILD) {
+  const { validate } = require('../src/network/codec.cjs'), out = [];
+  for (const { op, shapes = [] } of clientOps(build).sent.values()) for (const s of shapes) {
+    try { validate(op, bodyOf(s.body)); } catch (e) { out.push({ op, body: s.body.map(([m, v]) => m + (v === null ? '' : '=' + v)).join(' '), file: s.file, at: s.at, error: e.message }); }
+  }
+  return out.sort((a, b) => a.op - b.op);
+}
+
 function scan(build = clientBuild.BUILD) {
   const { sent, unresolved } = clientOps(build), handled = serverOps();
   const rows = [...sent.values()].sort((a, b) => a.op - b.op).map((r) => ({
@@ -291,6 +321,10 @@ function scan(build = clientBuild.BUILD) {
 
 if (require.main === module) {
   const arg = process.argv.find((a) => a.startsWith('--build='));
+  if (process.argv.includes('--sizes')) {
+    for (const x of refused(arg ? arg.slice(8) : undefined)) console.log(`${x.op}  (${x.body})  ${x.file}@${x.at}  ${x.error}`);
+    return;
+  }
   const r = scan(arg ? arg.slice(8) : undefined);
   if (process.argv.includes('--json')) console.log(JSON.stringify(r, null, 1));
   else {
@@ -300,4 +334,4 @@ if (require.main === module) {
     if (r.unresolved.length) console.log('\nunresolved: ' + r.unresolved.map((u) => `${u.file}@${u.at}(${u.call})`).join(' '));
   }
 }
-module.exports = { scan, clientOps, serverOps };
+module.exports = { scan, refused, clientOps, serverOps };
