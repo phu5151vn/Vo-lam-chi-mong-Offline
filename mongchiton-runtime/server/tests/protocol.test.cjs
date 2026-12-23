@@ -74,7 +74,7 @@ test("original client HTTP and binary login, movement persistence, invalid sessi
     for(let i=0;i < 300&&!messages.some(b=>b.readInt32BE(2)===102);i++)await new Promise(r=>setTimeout(r,10));
     assert.deepEqual(
       messages.map((b) => b.readInt32BE(2)),
-      [101, 113, 380, 1210, 210, 1400, 211, 1212, 240, 1660, 1441, 241, 241, 850, 102],
+      [101, 113, 380, 1210, 210, 1400, 211, 1212, 240, 1660, 1441, 241, 241, 850, 2460, 102],
     );
     const health = await (await fetch("http://127.0.0.1:" + port + "/healthz")).json();
     assert.equal(health.ok, true);
