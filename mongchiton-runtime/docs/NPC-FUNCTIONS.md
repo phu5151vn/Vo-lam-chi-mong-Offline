@@ -88,10 +88,10 @@ The wire format was read from the client's depot store, `main.js` `sy` and chunk
 | C1482 Sort | — | merges plain stacks and packs slots from 1000 |
 | C1483 Expand | — | adds one page of 30, up to 20 pages |
 | C1484 Copper | `u8 mode, f64 amount` | 1 saves, 2 takes |
-| C1485–C1487 | | mount depot: not implemented. The client gets its own text "Hệ thống chưa hỗ trợ tính năng này!", and C1487 gets empty lists |
+| C1485–C1487 | | mount depot: docs/PROTOCOL-DEPOT-MOUNTS.md |
 | S1470 State | `u8 pages, u8 maxPages, f64 copper, i32 costId, i32 costCount, u8 mountSlots, u8 mountMax, i32 mountCostId, i32 mountCostCount` | |
 | S1471 List | `u8 flags, u16 n, n × item record` | same record as the bag's S241 |
-| S1474 Mounts | `u8 n, u8 n` | |
+| S1474 Mounts | stored mounts, then the stable | docs/PROTOCOL-DEPOT-MOUNTS.md |
 
 Depot slots are numbered 1000 + page × 30 + i. The depot is stored on the role as `role.depot = { pages, copper, slots }`.
 

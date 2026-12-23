@@ -7,24 +7,29 @@
 //   C 1482 Sort            (0)
 //   C 1483 Expand          (0)  one more page of 30 (State.cost names the item; count 0 = free)
 //   C 1484 Copper          (9)  u8 1 save / 2 take, f64 amount
-//   C 1485 Mount           (5)  i32 mount id, u8 3 save / 2 take   } the mount depot is not implemented:
-//   C 1486 MountExpand     (0)                                     } refused with the client's own
-//   C 1487 MountList       (0)  -> S 1474 (empty lists)            } "Hệ thống chưa hỗ trợ tính năng này!"
+//   C 1485 Mount           (5)  i32 mount id, u8 3 save / 2 take
+//   C 1486 MountExpand     (0)  one more place for a mount
+//   C 1487 MountList       (0)  -> S 1474
 //   S 1470 State   u8 pages, u8 maxPages, f64 copper, i32 costId, i32 costCount, u8 mountSlots,
 //                  u8 mountMax, i32 mountCostId, i32 mountCostCount
 //   S 1471 List    u8 flags, u16 n, n x item record (inventory.writeItem: the bag's S 241 record)
-//   S 1474 Mounts  u8 n depot mounts, u8 n bag mounts
+//   S 1474 Mounts  u8 n x mount in the depot, u8 n x {mount, u8 state (1 ridden, 2 fighting)} in the stable; a mount is
+//                  i32 id, i32 horseId, str name, i32 avatar, i32 icon, u8 quality, u16 grade, u16 useLevel, i16 speed,
+//                  i32 attack, i32 defence, i32 crit, i32 dodge, i32 hp   (chunk-E7EFUOWM `P`)
 // Depot slots are 1000 + page*30 + i (client `a3I` = 1000, `a3K` = 30), up to 20 pages.
 // LOCAL rules: the depot opens from any place once the client asks (the client only asks from the NPC
 // row), expansion is free like the bag's (State cost = item 900013 x 0, the bag's expansion item), and a
-// move that cannot fit refuses silently, as the client already greys such moves out.
-const DEPOT = 1000, PAGE = 30, MAX_PAGES = 20;
+// move that cannot fit refuses silently, as the client already greys such moves out. The mount depot starts with
+// one place and grows to ten (the client's own defaults), also free. A stored mount keeps its gear and growth in
+// role.depot.mounts; a ridden or fighting one stays. Without `mounts` it is refused with the client's own text.
+const DEPOT = 1000, PAGE = 30, MAX_PAGES = 20, MAX_MOUNTS = 10;
 const S = { State: 1470, List: 1471, Mounts: 1474 };
 const C = { Open: 1480, Move: 1481, Sort: 1482, Expand: 1483, Copper: 1484, Mount: 1485, MountExpand: 1486, MountList: 1487 };
 const SIZES = { 1480: 0, 1481: 5, 1482: 0, 1483: 0, 1484: 9, 1485: 5, 1486: 0, 1487: 0 };
+const { init: stable, model } = require('./mounts.cjs'), growth = require('./mount-growth.cjs');
 const UNSUPPORTED = 'Hệ thống chưa hỗ trợ tính năng này!'; // main.js depot mount-look fallback text
 
-module.exports = function depot({ send, save, inventory, defs, onChange }) {
+module.exports = function depot({ send, save, inventory, defs, onChange, mounts: riding = null }) {
   const notice = (ws, text) => send(ws, 112, w => w.u8(1).str(text));
   function init(r) {
     r.depot ??= { pages: 1, copper: 0, slots: [] };
@@ -41,14 +46,50 @@ module.exports = function depot({ send, save, inventory, defs, onChange }) {
   function state(ws) {
     const d = init(ws.role);
     send(ws, S.State, w => w.u8(d.pages).u8(MAX_PAGES).f64(d.copper).i32(900013).i32(0)
-      .u8(1).u8(1).i32(0).i32(0));
+      .u8(riding ? places(d) : 1).u8(riding ? MAX_MOUNTS : 1).i32(riding ? 900013 : 0).i32(0));
   }
   function list(ws) {
     const d = init(ws.role);
     inventory.held?.(ws, d.slots);
     send(ws, S.List, w => { w.u8(1).u16(d.slots.length); for (const it of d.slots) inventory.writeItem(w, it); });
   }
-  function mounts(ws) { send(ws, S.Mounts, w => w.u8(0).u8(0)); }
+  const places = d => Math.max(1, Math.min(MAX_MOUNTS, d.mountSlots | 0));
+  function writeMount(w, m) {
+    const d = model(m), v = growth.values(m);
+    w.i32(m.id).i32(m.horseId).str(d.name).i32(d.avatar).i32(m.icon || d.avatar).u8(m.quality).u16(m.grade).u16(m.statBase.useLevel)
+      .i16(v[8]).i32(v[3]).i32(v[4]).i32(v[5]).i32(v[6]).i32(v[0]);
+  }
+  function mounts(ws) {
+    if (!riding) return send(ws, S.Mounts, w => w.u8(0).u8(0));
+    const stored = init(ws.role).mounts || [], s = stable(ws.role);
+    for (const m of stored) growth.prepare(m);
+    send(ws, S.Mounts, w => {
+      w.u8(stored.length); for (const m of stored) writeMount(w, m);
+      w.u8(s.list.length); for (const m of s.list) { writeMount(w, m); w.u8(m.id === s.rideId ? 1 : m.id === s.fightId ? 2 : 0); }
+    });
+  }
+  function moveMount(ws, id, mode) {
+    const d = init(ws.role), s = stable(ws.role), stored = d.mounts || [];
+    if (mode === 3) {
+      const m = s.list.find(m => m.id === id);
+      if (!m) return 'Không tìm thấy thú cưỡi của bạn.';
+      if (id === s.rideId || id === s.fightId) return 'Thú đang cưỡi hoặc đang xuất chiến không thể cất vào kho.';
+      if (stored.length >= places(d)) return 'Kho thú cưỡi đã đầy.';
+      s.nextId = Math.max(s.nextId || 1, ...s.list.map(m => m.id + 1));
+      s.list.splice(s.list.indexOf(m), 1);
+      d.mounts = [...stored, m];
+    } else if (mode === 2) {
+      const m = stored.find(m => m.id === id);
+      if (!m) return 'Không tìm thấy thú cưỡi trong kho.';
+      if (s.list.length >= s.maxSlot) return 'Chuồng thú cưỡi đã đầy.';
+      d.mounts = stored.filter(v => v !== m);
+      s.nextId = Math.max(s.nextId || 1, ...s.list.map(m => m.id + 1), m.id + 1);
+      if (s.list.some(v => v.id === m.id)) m.id = s.nextId++;   // the id was given again while it was away
+      s.list.push(m);
+    } else return 'Thao tác không hợp lệ.';
+    riding.list(ws); save();
+    return null;
+  }
   function refresh(ws, bag) { list(ws); if (bag) { inventory.snapshot(ws); } save(); }
 
   // Moves `it` (already removed from its source) into `slots` within [lo, hi), merging plain stacks first.
@@ -144,7 +185,17 @@ module.exports = function depot({ send, save, inventory, defs, onChange }) {
     if (id === C.Expand) { const d = ws.role.depot; if (d.pages < MAX_PAGES) { d.pages++; state(ws); save(); } return true; }
     if (id === C.Copper) { copper(ws, b[0], b.readDoubleBE(1)); return true; }
     if (id === C.MountList) { mounts(ws); return true; }
-    notice(ws, UNSUPPORTED); // C 1485 Mount, C 1486 MountExpand
+    if (!riding) { notice(ws, UNSUPPORTED); return true; }
+    if (id === C.MountExpand) {
+      const d = ws.role.depot;
+      if (places(d) >= MAX_MOUNTS) notice(ws, 'Kho thú cưỡi đã mở hết chỗ.');
+      else { d.mountSlots = places(d) + 1; save(); }
+      state(ws);
+      return true;
+    }
+    const refused = moveMount(ws, b.readInt32BE(0), b[4]);
+    if (refused) notice(ws, refused);
+    mounts(ws);
     return true;
   }
   return { handle, init };

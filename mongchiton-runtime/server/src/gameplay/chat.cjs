@@ -8,6 +8,7 @@
 // the sender's side). Nearby chat stays inside one world place, so a private dungeon copy does not hear
 // the shared scene; Thế giới and Loa reach the whole server. Loa costs one Loa Nhỏ (item 1012), level 50.
 const CHANNEL = { Near: 0, World: 1, Whisper: 2, Team: 3, Guild: 4, Horn: 6 };
+const { tint } = require('./name-colour.cjs');   // Thẻ Sắc Danh: bits 3-6 of the S400 flags, `u8 gm, u8 tint` after the S108 text
 const HORN_ITEM = 1012, HORN_LEVEL = 50, MAX_TEXT = 300;
 
 module.exports = function createChat({ send, clients, save, inventory, team, guild, muted = () => false, met = () => {}, command = () => false }) {
@@ -37,7 +38,7 @@ module.exports = function createChat({ send, clients, save, inventory, team, gui
     // A sender on the target's blacklist gets the same answer as for someone offline.
     if (!to || muted(to.role, r.id)) return notice(ws, `${name} không trực tuyến.`);
     for (const peer of [ws, to])
-      send(peer, 400, w => w.u8(CHANNEL.Whisper).u8(0).u32(r.id).str(r.name).u32(to.role.id).str(to.role.name).str(text));
+      send(peer, 400, w => w.u8(CHANNEL.Whisper).u8(tint(r) << 3).u32(r.id).str(r.name).u32(to.role.id).str(to.role.name).str(text));
     met(r, to.role);
   }
 
@@ -59,7 +60,8 @@ module.exports = function createChat({ send, clients, save, inventory, team, gui
       inventory.snapshot(ws);
       save();
     }
-    for (const peer of list) send(peer, 108, w => w.u8(channel).u32(r.id).str(r.name).str(text));
+    const colour = tint(r);
+    for (const peer of list) send(peer, 108, w => { w.u8(channel).u32(r.id).str(r.name).str(text); if (colour) w.u8(0).u8(colour); });
   }
 
   function handle(ws, id, b) {

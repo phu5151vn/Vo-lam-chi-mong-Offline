@@ -1,0 +1,34 @@
+{
+  "_comment": [
+    "Tết: Nồi Bánh Chưng and Chúc Phúc Năm Mới. Original (client plugins 'tet' and 'tetdinhmui'): the two windows, their texts, the",
+    "packets and the NPC functions 1042, 1174 and 1175. LOCAL, invented here because nothing of it is in the client or in a capture:",
+    "the NPCs and the names of their rows, what 1174 and 1175 do, the recipes, all items 900150-900155, the drop rate, the effects,",
+    "the greetings, the days before and after Tết, and the limits.",
+    "mode: 'auto' follows the calendar, 'on' and 'off' force it. tet: the first day of the lunar year in Vietnam (UTC+7)."
+  ],
+  "mode": "auto",
+  "tet": ["2027-02-06", "2028-01-26", "2029-02-13", "2030-02-02", "2031-01-23", "2032-02-11", "2033-01-31", "2034-02-19", "2035-02-08", "2036-01-28"],
+  "daysBefore": 7,
+  "daysAfter": 8,
+  "scene": 20002,
+  "cakeNpc": 1652,
+  "wishNpc": 1727,
+  "rows": { "1652": [{ "id": 1042, "name": "Nồi Bánh Chưng", "kind": 0 }], "1727": [{ "id": 1174, "name": "Viết lời chúc năm mới", "kind": 0 }, { "id": 1175, "name": "Nhận lì xì đầu năm", "kind": 0 }] },
+  "cookSeconds": 5,
+  "counts": [1, 5, 10],
+  "recipes": [
+    { "item": 900154, "need": [[900150, 2], [900151, 1], [900152, 1], [900153, 2]] },
+    { "item": 900155, "need": [[900150, 2], [900151, 2], [900153, 2]] }
+  ],
+  "drop": { "chance": 0.2, "levelGap": 20, "items": [900150, 900150, 900151, 900152, 900153, 900153] },
+  "cakes": { "900154": { "expKills": 8 }, "900155": { "copperKills": 8 } },
+  "cakesPerDay": 20,
+  "wishLength": 60,
+  "wishGift": { "id": 900154, "count": 1 },
+  "luckyMoneyKills": 10,
+  "greetings": [
+    "Chúc mừng năm mới! An khang thịnh vượng, vạn sự như ý!",
+    "Chúc thiếu hiệp năm mới võ công tinh tiến, danh chấn giang hồ!",
+    "Năm mới bình an, bằng hữu bốn phương sum vầy!"
+  ]
+}

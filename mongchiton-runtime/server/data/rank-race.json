@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "Đua top (Bảng Xếp Hạng, feature 2099). The boards, their names and columns are the client's own (chunk-EQ3L5OSJ.js).",
+    "LOCAL, invented here: the season (one week from Monday 00:00 Vietnam time), who takes part (characters of minLevel and up that",
+    "were in the game that week), the prizes, and 'opened', the date 'Ngày mở Máy Chủ' counts from. The client only says that",
+    "prizes are sent by mail when the season closes. prizes: the first row whose 'to' is not below the rank is paid, per board."
+  ],
+  "opened": "2026-12-01",
+  "minLevel": 30,
+  "boards": { "1": "Lực chiến", "2": "Cấp", "3": "Thành Tựu", "4": "Cảnh Giới" },
+  "prizes": [
+    { "to": 1, "copper": 100000, "items": [{ "id": 991402, "count": 1 }, { "id": 1011, "count": 3 }, { "id": 1012, "count": 3 }] },
+    { "to": 2, "copper": 60000, "items": [{ "id": 1011, "count": 2 }, { "id": 1012, "count": 2 }] },
+    { "to": 3, "copper": 40000, "items": [{ "id": 1011, "count": 1 }, { "id": 1012, "count": 2 }] },
+    { "to": 10, "copper": 20000, "items": [{ "id": 1012, "count": 1 }] }
+  ]
+}

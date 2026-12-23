@@ -37,7 +37,7 @@ function load(file = CAPTURED, local = require('../../data/npc-functions.json'),
     return list.filter(t => t && Number.isInteger(t.func) && Number.isInteger(t.sceneId));
   };
   const rows = id => {
-    const m = captured[id], extra = [...(LOCAL_TRANS[id]?.funcs || []), ...(newer && NEWER_ROWS[id] || []), ...(require('../gameplay/extra-systems.cjs').npcRows[id] || [])];
+    const m = captured[id], extra = [...(LOCAL_TRANS[id]?.funcs || []), ...(newer && NEWER_ROWS[id] || []), ...(require('../gameplay/extra-systems.cjs').npcRows[id] || []), ...require('../gameplay/extra-systems.cjs').liveRows(id)];
     const moves = trans(id);
     if (m && Array.isArray(m.funcs)) return [...m.funcs.filter(f => f && (f.kind === 0 || (f.kind === 2 && moves.some(t => t.func === f.id))) && Number.isInteger(f.id) && typeof f.name === 'string'), ...extra];
     if (LOCAL_TRANS[id]) return extra;

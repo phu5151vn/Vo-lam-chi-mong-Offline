@@ -440,6 +440,12 @@
    "desc": "Dùng ở thẻ Tu hành của bảng Nhân vật: mỗi lần lĩnh ngộ tốn 1 vé.",
    "icon": 5611,
    "iconBig": 5610
-  }
+  },
+  {"id": 900150, "name": "Gạo Nếp", "kind": 1, "desc": "Nguyên liệu nấu bánh chưng, bánh tét. Rơi từ quái gần cấp trong dịp Tết. [Nồi Bánh Chưng: Lưu Đại, Tương Dương]", "icon": 2333, "iconBig": 2360},
+  {"id": 900151, "name": "Đậu Xanh", "kind": 1, "desc": "Nguyên liệu nấu bánh chưng, bánh tét. Rơi từ quái gần cấp trong dịp Tết. [Nồi Bánh Chưng: Lưu Đại, Tương Dương]", "icon": 2336, "iconBig": 2363},
+  {"id": 900152, "name": "Thịt Heo", "kind": 1, "desc": "Nguyên liệu nấu bánh chưng. Rơi từ quái gần cấp trong dịp Tết. [Nồi Bánh Chưng: Lưu Đại, Tương Dương]", "icon": 2326, "iconBig": 2353},
+  {"id": 900153, "name": "Lá Dong", "kind": 1, "desc": "Dùng gói bánh chưng, bánh tét. Rơi từ quái gần cấp trong dịp Tết. [Nồi Bánh Chưng: Lưu Đại, Tương Dương]", "icon": 4880, "iconBig": 4918},
+  {"id": 900154, "name": "Bánh Chưng", "kind": 46, "desc": "Bánh chưng ngày Tết. Nhấp đôi để ăn, nhận kinh nghiệm theo cấp nhân vật. Mỗi ngày ăn tối đa 20 chiếc bánh Tết.", "icon": 5142, "iconBig": 5147},
+  {"id": 900155, "name": "Bánh Tét", "kind": 46, "desc": "Bánh tét ngày Tết. Nhấp đôi để ăn, nhận đồng theo cấp nhân vật. Mỗi ngày ăn tối đa 20 chiếc bánh Tết.", "icon": 5141, "iconBig": 5146}
  ]
 }

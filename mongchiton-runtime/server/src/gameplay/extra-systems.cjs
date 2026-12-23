@@ -17,6 +17,9 @@ const features = list.flatMap(m => [...(m.features || []), ...(NEWER && m.newerF
 const npcRows = {};
 for (const m of list) for (const [npc, rows] of Object.entries(m.npcRows || {})) (npcRows[npc] ||= []).push(...rows);
 
+// Function rows that come and go with a calendar: liveRows(npc id) of a module, asked for every menu.
+const liveRows = npc => list.flatMap(m => m.liveRows?.(npc) || []);
+
 const sum = (key, ...args) => list.reduce((n, m) => n + (m[key]?.(...args) || 0), 0);
 const add = r => list.reduce((s, m) => (m.add ? m.add(r).map((v, i) => s[i] + v) : s), Array(7).fill(0));
 const skillBonus = (r, id) => sum('skillBonus', r, id), power = r => sum('power', r), expBonus = r => sum('expBonus', r);
@@ -38,4 +41,4 @@ module.exports = function createExtraSystems(deps) {
     killed: (ws, d) => each('killed', ws, d), cleared: (ws, run) => each('cleared', ws, run),
   };
 };
-Object.assign(module.exports, { MODULES, sizes, features, npcRows, add, skillBonus, percent, power, expBonus });
+Object.assign(module.exports, { MODULES, sizes, features, npcRows, liveRows, add, skillBonus, percent, power, expBonus });

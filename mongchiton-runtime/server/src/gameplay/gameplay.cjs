@@ -313,7 +313,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     onChange:ws=>{sheet(ws);self(ws);resources(ws);jump.state(ws);send(ws,614,w=>w.u16(movementSpeed(ws)));if(ws.entity)for(const peer of world.observers(ws.entity)){send(peer,116,w=>{w.u32(ws.role.id);require("./appearance.cjs").write(w,ws.role)});}}
   });
   // Side quests whose reward is a system: 508 Ám khí, 509 Cung (weapon.cjs), 510 Đan điền (dantian.cjs).
-  const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,extraRows:(r,npc)=>cisha.menu(r,npc),transfer:(ws,scene)=>transfer?.(ws,scene),onChange:ws=>{sheet(ws);self(ws);},
+  const tasks = require("./tasks.cjs")({send,save,scenes,reward,inventory,extraRows:(r,npc)=>cisha.menu(r,npc),transfer:(ws,scene)=>extra['bird-flight'].transfer(ws,scene),onChange:ws=>{sheet(ws);self(ws);},
     onComplete:(ws,d)=>{weapon.questDone(ws,d.id);dantian.questDone(ws,d.id);}});
   const drops = require("./drops.cjs")({send,world,save,collision,notice,members:ws=>social.members(ws),grant:(r,id,n)=>inventory.grant(r,id,n),changed:ws=>{self(ws);inventory.snapshot(ws);},questDrops:[...require("../data/publisher.cjs").questDrops,...require("./lianti.cjs").foodDrops],needs:(ws,item)=>autoQuest.needs(ws,item)});
   // Systems read out of the original client; each one's protocol and provenance is in docs/PROTOCOL-*.md.
@@ -428,7 +428,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
   const shouji = require("./shouji.cjs")({send,save,inventory,onPoints:ws=>{sheet(ws);self(ws);}});
   // Đổi tên nhân vật (Thu Hương, function 1007): C 2245 / S 2262, rename.cjs.
   const rename = require("./rename.cjs")({send,save,roles,world,inventory});
-  const depot = require("./depot.cjs")({send,save,inventory,defs:new Map(require("./inventory.cjs").itemDefinitions.map(d=>[d.id,d])),onChange:ws=>{sheet(ws);self(ws);}});
+  const depot = require("./depot.cjs")({send,save,inventory,mounts,defs:new Map(require("./inventory.cjs").itemDefinitions.map(d=>[d.id,d])),onChange:ws=>{sheet(ws);self(ws);}});
   const luckycard = require("./luckycard.cjs")({send,save,inventory,onChange:ws=>inventory.snapshot(ws)});
   // Rèn trang bị: cường hóa / khảm ngọc / tẩy luyện / thiên sinh / thăng cấp on an equipped item.
   // Mutates the instance record (stars/gems/opts/innate/ascend); bonuses() reaches combat via stats().

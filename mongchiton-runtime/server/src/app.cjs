@@ -677,6 +677,7 @@ wss.on("connection", (ws) => {
           gameplay.sheet(ws);
           gameplay.catalog(ws);
           gameplay.inventory.login(ws);
+          gameplay.extra['bird-flight'].first(ws);
           enter(ws);
           continue;
         }
