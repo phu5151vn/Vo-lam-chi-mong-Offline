@@ -107,26 +107,34 @@ function loadCatalog(layer=require('./volamcm-layer.cjs').read('tasks.json')){
 function midnight(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime();}
 // onComplete(ws, definition) runs after a hand-in is recorded: the side quests whose reward is a
 // system rather than an item (508 Ám khí, 509 Cung, 510 Đan điền, all rewards:[]) are paid there.
+// Looping quests (3002 day, 3001 week): the catalog only holds their frame. loop-task.cjs registers a provider with
+// loop(id, provider) that supplies the definition of the player's current ring, so everything below works on
+// live(r, d) instead of the catalog entry:
+//   open(r)               may a new ring be taken?        accept(r) -> {ring} for the active record, or an error text
+//   def(r, base)          the definition to show          state(ws, id)  sends S1960
+//   extra(r)              {exp, zhenqi} of a milestone    pay(staged, d, opts) -> error text (spends from the copy)
+//   done(ws, d, opts)     after the hand-in               abandon(r)     after C305
 module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inventory,definitions,transfer=null,extraRows=()=>[],now=Date.now,random=Math.random}){
  const defs=validate(definitions||loadCatalog());
  const byId=new Map(defs.map(d=>[d.id,d]));
+ const loops=new Map(),live=(r,d)=>loops.get(d.id)?.def(r,d)||d;
  const notice=(ws,text)=>send(ws,112,w=>w.u8(1).str(text));
  function near(r,id){return scenes.get(r.scene)?.npcs?.find(n=>n.id===id&&Math.max(Math.abs(n.x-r.x),Math.abs(n.y-r.y))<=NEAR);}
  function done(s,d){const t=s.completed[d.id];return !!t&&!(d.repeat==='daily'&&t<midnight(now()));}
- function available(r,d){const s=init(r);return !s.active[d.id]&&!done(s,d)&&r.level>=(d.level||0)&&(!d.upLevel||r.level<=d.upLevel)&&(!d.premise||!!s.completed[d.premise]);}
+ function available(r,d){const s=init(r),loop=loops.get(d.id);return !s.active[d.id]&&(loop?loop.open(r):!done(s,d))&&r.level>=(d.level||0)&&(!d.upLevel||r.level<=d.upLevel)&&(!d.premise||!!s.completed[d.premise]);}
  const held=(r,id)=>(r.inventory?.slots||[]).filter(it=>it.id===id&&it.slot>=100).reduce((n,it)=>n+it.count,0);
  function at(r,p){return p&&r.scene===p.sceneId&&Math.max(Math.abs(r.x-p.x),Math.abs(r.y-p.y))<=(p.radius??1);}
- function counts(r,d){const s=init(r).active[d.id];return d.objectives.map((v,i)=>{
+ function counts(r,base){const d=live(r,base),s=init(r).active[d.id];return d.objectives.map((v,i)=>{
   if(v.kind===3||v.kind===9)return Math.min(v.need,held(r,v.id));
-  if(v.kind===8)return Math.min(v.need,(r.mounts?.list||[]).filter(m=>m.horseId===v.id).length);
+  if(v.kind===8)return Math.min(v.need,(r.mounts?.list||[]).filter(m=>m.horseId===v.id&&(!v.free||v.free(r,m))).length);
   if(v.reach&&at(r,v.reach)&&s)s.counts[i]=v.need;
   return Math.min(v.need,s?.counts?.[i]||0);
  });}
- function ready(r,d){return r.level>=(d.endLevel||0)&&counts(r,d).every((n,i)=>n>=d.objectives[i].need);}
+ function ready(r,base){const d=live(r,base);return r.level>=(d.endLevel||0)&&counts(r,d).every((n,i)=>n>=d.objectives[i].need);}
  const talkPending=(r,d,npc)=>{const c=counts(r,d);return d.objectives.some((v,i)=>v.kind===2&&v.id===npc&&c[i]<v.need);};
  function stateOf(r,d){return init(r).active[d.id]?(ready(r,d)?2:1):0;}
- function update(ws,d,state){const c=state===0||state>2?d.objectives.map(()=>0):counts(ws.role,d);send(ws,322,w=>{w.i32(d.id).u8(state).u8(c.length);for(const n of c)w.i32(n);});}
- function info(ws,d){send(ws,321,w=>writeInfo(w,d));}
+ function update(ws,base,state){const d=live(ws.role,base),c=state===0||state>2?d.objectives.map(()=>0):counts(ws.role,d);send(ws,322,w=>{w.i32(d.id).u8(state).u8(c.length);for(const n of c)w.i32(n);});}
+ function info(ws,d){send(ws,321,w=>writeInfo(w,live(ws.role,d)));loops.get(d.id)?.state(ws,d.id);}
  function marks(ws){const r=ws.role,s=init(r),m=new Map();for(const d of defs){if(available(r,d))m.set(d.acceptNpc.id,1);if(s.active[d.id]&&ready(r,d))m.set(d.endNpc.id,2);}send(ws,323,w=>{w.u16(m.size);for(const [id,mark]of m)w.i32(id).u8(mark);});}
  // Sends every active or acceptable quest, and removes from the client what is neither any more
  // (an admin edit, a daily reset), since the client only drops a quest on update state 3 or 4.
@@ -139,7 +147,8 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
  function result(ws,act,id,ok,npc){send(ws,324,w=>w.u8(act).i32(id).u8(ok?1:0).i32(npc||0));}
  function menu(ws,npc){
   const r=ws.role,s=init(r),rows=[];
-  for(const d of defs){
+  for(const base of defs){
+   const d=s.active[base.id]?live(r,base):base;
    if(s.active[d.id]){
     if(talkPending(r,d,npc.id))rows.push([d,3]);
     else if(d.endNpc.id===npc.id&&ready(r,d))rows.push([d,2]);
@@ -148,13 +157,16 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
   }
   return [...rows,...extraRows(r,npc.id)].slice(0,255);
  }
- function complete(ws,d,npc){
-  const r=ws.role,s=init(r);
-  if(!s.active[d.id]||npc!==d.endNpc.id||!near(r,npc))return 'Hãy đến đúng NPC trả nhiệm vụ.';
+ // opts belong to C1940 (loop-task.cjs): quick hands a ring in from anywhere, unfinished, for a price.
+ function complete(ws,base,npc,opts={}){
+  const r=ws.role,s=init(r),d=live(r,base),loop=loops.get(d.id),quick=!!(loop&&opts.quick);
+  if(!s.active[d.id])return 'Chưa nhận nhiệm vụ này.';
+  if(!quick&&(npc!==d.endNpc.id||!near(r,npc)))return 'Hãy đến đúng NPC trả nhiệm vụ.';
   if(r.level<(d.endLevel||0))return `Cần đạt cấp ${d.endLevel} mới có thể trả nhiệm vụ.`;
-  if(!ready(r,d))return 'Chưa hoàn thành mục tiêu nhiệm vụ.';
-  const staged=JSON.parse(JSON.stringify(r));
-  for(const v of d.objectives){
+  if(!quick&&!ready(r,d))return 'Chưa hoàn thành mục tiêu nhiệm vụ.';
+  const staged=JSON.parse(JSON.stringify(r)),refused=loop?.pay(staged,d,opts);
+  if(refused)return refused;
+  if(!quick)for(const v of d.objectives){
    if(v.kind!==3)continue;
    let left=v.need;for(const it of staged.inventory?.slots||[])if(it.slot>=100&&it.id===v.id&&left){const n=Math.min(left,it.count);it.count-=n;left-=n;}
    if(left)return 'Không đủ vật phẩm để nộp.';staged.inventory.slots=staged.inventory.slots.filter(it=>it.count>0);
@@ -162,8 +174,9 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
   for(const v of d.rewards){if(v.party&&v.party!==r.party)continue;if(!inventory.grant(staged,v.id,v.count))return 'Túi đồ đã đầy hoặc thiếu định nghĩa vật phẩm thưởng.';}
   if(!Number.isSafeInteger((r.copper||0)+(d.copper||0)))return 'Vượt giới hạn tiền đồng.';
   if(staged.inventory)r.inventory=staged.inventory;
-  reward(r,d.exp||0,d.copper||0);s.completed[d.id]=now();delete s.active[d.id];
-  update(ws,d,3);if(d.rewards.length||d.objectives.some(v=>v.kind===3))inventory.snapshot(ws);onChange(ws);onComplete(ws,d);
+  reward(r,(d.exp||0)+(loop?.extra(r).exp||0),d.copper||0);
+  update(ws,d,3);loop?.done(ws,d,opts);s.completed[d.id]=now();delete s.active[d.id];
+  if(loop||d.rewards.length||d.objectives.some(v=>v.kind===3))inventory.snapshot(ws);onChange(ws);onComplete(ws,d);
   return null;
  }
  const NPC_MENUS=require('../data/npc-menus.cjs').load();
@@ -206,22 +219,33 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
   if(id===302){
    if(npc!==d.acceptNpc.id||!near(r,npc)||!available(r,d))return fail('Chưa đủ điều kiện nhận nhiệm vụ.');
    if(Object.keys(s.active).length>=MAX_ACTIVE)return fail(`Chỉ có thể nhận ${MAX_ACTIVE} nhiệm vụ cùng lúc.`);
-   s.active[tid]={counts:d.objectives.map(()=>0)};ws.taskShown?.add(tid);update(ws,d,stateOf(r,d));
+   const loop=loops.get(tid),taken=loop?.accept(r)||{};
+   if(typeof taken==='string')return fail(taken);
+   s.active[tid]={...taken,counts:[]};s.active[tid].counts=live(r,d).objectives.map(()=>0);
+   ws.taskShown?.add(tid);if(loop)info(ws,d);update(ws,d,stateOf(r,d));
   }else if(id===305){
    if(!s.active[tid]||!d.canAbandon)return fail('Không thể bỏ nhiệm vụ này.');
-   delete s.active[tid];update(ws,d,4);
+   update(ws,d,4);delete s.active[tid];loops.get(tid)?.abandon(r);
   }else if(id===303){
-   if(!s.active[tid]||!near(r,npc)||!talkPending(r,d,npc))return fail('Hãy đến đúng NPC của nhiệm vụ.');
+   if(!s.active[tid]||loops.has(tid)||!near(r,npc)||!talkPending(r,d,npc))return fail('Hãy đến đúng NPC của nhiệm vụ.');
    d.objectives.forEach((v,i)=>{if(v.kind===2&&v.id===npc)s.active[tid].counts[i]=v.need;});update(ws,d,stateOf(r,d));
-  }else{const error=complete(ws,d,npc);if(error)return fail(error);}
+  }else return handIn(ws,npc,tid);
   save();result(ws,act,tid,true,npc);sync(ws);return true;
+ }
+ // C304, and C1940 of the looping types (3 day, 5 week, 6 level), which the client sends instead of C304.
+ function handIn(ws,npc,tid,opts){
+  const d=byId.get(tid),error=d?complete(ws,d,npc,opts):'Không tìm thấy nhiệm vụ này.';
+  if(error)notice(ws,error);else save();
+  result(ws,ACT.complete,tid,!error,npc);if(!error)sync(ws);
+  return true;
  }
  // Progress from the rest of the game: kind 1 kills (gameplay.cjs passes the monster cfgId), and any
  // other kind a module reports. A kill also rolls the drops of kind-3 objectives that name it.
  function event(ws,kind,id,scene,amount=1){
   const r=ws.role,s=init(r),touched=new Set();let bag=false;
   for(const [tid,t]of Object.entries(s.active)){
-   const d=byId.get(Number(tid));if(!d)continue;
+   const base=byId.get(Number(tid));if(!base)continue;
+   const d=live(r,base);
    d.objectives.forEach((v,i)=>{
     if(v.kind===kind&&v.id===id&&(!v.sceneId||v.sceneId===scene)&&t.counts[i]<v.need){t.counts[i]=Math.min(v.need,t.counts[i]+amount);touched.add(d);}
     if(kind===1&&v.kind===3&&v.drop?.monsters?.includes(id)&&(!v.sceneId||v.sceneId===scene)&&held(r,v.id)<v.need&&random()<(v.drop.chance??1)&&inventory.grant(r,v.id,1)){bag=true;touched.add(d);}
@@ -234,6 +258,6 @@ module.exports=function({send,save,scenes,reward,onChange,onComplete=()=>{},inve
  // Per-tick: objectives counted from owned state (bag, stable, position) change without a packet.
  // Past midnight the daily quests are open again: an online player is offered them without logging in anew.
  function refresh(ws){const s=init(ws.role),day=midnight(now());if(ws.taskDay!==day){const turned=ws.taskDay!==undefined;ws.taskDay=day;if(turned)sync(ws);}ws.taskCounts ||= {};let changed=false;for(const id of Object.keys(s.active)){const d=byId.get(Number(id));if(!d)continue;const signature=JSON.stringify([counts(ws.role,d),ready(ws.role,d)]);if(ws.taskCounts[id]!==signature){ws.taskCounts[id]=signature;update(ws,d,stateOf(ws.role,d));changed=true;}}if(changed){save();marks(ws);}}
- return {init,handle,sync,event,refresh,counts,available,login(ws){send(ws,325,w=>w.u8(ws.role.party||0));sync(ws);},definitions:defs};
+ return {init,loop:(id,provider)=>loops.set(id,provider),live:(r,id)=>live(r,byId.get(id)),handIn,info,update:(ws,id)=>{const d=byId.get(id);info(ws,d);update(ws,d,stateOf(ws.role,d));marks(ws);},handle,sync,event,refresh,counts,available,login(ws){send(ws,325,w=>w.u8(ws.role.party||0));sync(ws);},definitions:defs};
 };
 module.exports.init=init;module.exports.writeInfo=writeInfo;module.exports.validate=validate;module.exports.KINDS=KINDS;module.exports.loadCatalog=loadCatalog;

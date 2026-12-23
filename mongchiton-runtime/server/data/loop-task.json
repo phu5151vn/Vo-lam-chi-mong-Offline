@@ -1,0 +1,19 @@
+{
+  "_comment": "Nhiệm Vụ Ngày (3002) and Nhiệm Vụ Tuần (3001) of Trưởng Lão. ORIGINAL, from the client's own strings: 20 rings a day with extra EXP at ring 10 and extra EXP and chân khí at ring 20; 200 a week with the same at 100 and 200; giving up a ring loses the final reward; item 1014 Thưởng Phạt Lệnh, one per 'Giảm độ khó' and per 'Tăng phần thưởng', five for 'Trực tiếp hoàn thành'; lowest difficulty 1, highest reward degree 10; the three kinds of target (kill, collect from a shop, catch a wild horse, main.js 'Cách làm'). LOCAL, never captured: every other number here. EXP and copper of a ring are counted in kills of its monster ('kills' x the exp and copper of one kill, monsters.cjs rewards), so a ring pays about what its fight already paid.",
+  "token": 1014,
+  "quickCost": 5,
+  "minDifficulty": 1,
+  "maxDifficulty": 5,
+  "maxBonus": 10,
+  "bonusStart": [1, 1, 1, 2, 2, 3],
+  "bonusStep": 0.1,
+  "weights": { "kill": 88, "collect": 7, "catch": 5 },
+  "need": { "kill": 5, "collect": 5 },
+  "monster": { "above": 2, "below": 12, "minCount": 4, "minHp": 200, "maxHp": 40000 },
+  "collect": { "scene": 20002, "items": [30101, 30102, 30103, 30104, 30201, 30202, 30203, 30204, 30301, 30302, 30303, 30304] },
+  "catch": { "scene": 20030, "horses": [12101, 12111, 12211, 12311] },
+  "tasks": {
+    "3002": { "period": "day", "max": 20, "kills": 20, "zhenqi": 8, "milestones": { "10": { "kills": 60 }, "20": { "kills": 150, "zhenqi": 100, "final": true } } },
+    "3001": { "period": "week", "max": 200, "kills": 12, "zhenqi": 5, "milestones": { "100": { "kills": 300 }, "200": { "kills": 800, "zhenqi": 400, "final": true } } }
+  }
+}

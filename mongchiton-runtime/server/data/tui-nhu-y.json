@@ -1,0 +1,15 @@
+{
+  "_comment": "Túi Như Ý, the card flip (gameplay/tui-nhu-y.cjs). ORIGINAL: what each bag holds with its counts and that all of it is khóa (texts of 7011 and 7012); every cost, the four flips, the free draw after a finished game and the 5 stones back for a prize given up (text of 9150); a free super draw by chance once Hỗn Độn Khí is full (client text). LOCAL: weights, the free refreshes, how fast the Khí fills, the chance, and that a super draw holds only the best prizes in double. A prize is [item, count, weight, best].",
+  "stone": 9150,
+  "modes": {
+    "3": { "name": "Thường", "start": 1, "flips": [0, 2, 3, 4] },
+    "4": { "name": "Càn Khôn Nhất Trịch", "start": 15, "flips": [0, 0, 0, 0], "back": 5 }
+  },
+  "refresh": 3,
+  "chaos": { "perFlip": 3, "max": 100, "chance": 0.2 },
+  "superTimes": 2,
+  "bags": {
+    "7011": [[1111, 2, 10, 1], [1201, 10, 30, 0], [1207, 1, 15, 1], [2010, 10, 25, 0], [9105, 100, 20, 0]],
+    "7012": [[3300, 3, 15, 1], [6101, 3, 50, 0], [6201, 3, 27, 0], [6301, 3, 8, 1]]
+  }
+}

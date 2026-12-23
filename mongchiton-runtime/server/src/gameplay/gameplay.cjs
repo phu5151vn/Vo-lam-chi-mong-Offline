@@ -935,15 +935,6 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     if (death.handle(ws,id,b)) return true;
     // A dead player can only choose how to revive.
     if (death.dead(ws) && [6,200,819,351,1120].includes(id)) return true;
-    // Thời hạn đổi thưởng / Hoạt Động panel (NPC function 1002, HUD event button): C1240 i32 tab ->
-    // S1260 {i32 tab, str desc, u16 n events, u16 m npc links} (chunk-HGOYDMSI `zt`). The only captured
-    // events are the publisher's December 2026 ones, already over, so the panel opens with no event.
-    if (id === 1240) {
-      if (b.length !== 4) throw Error("1240 length");
-      const tab = b.readInt32BE(0);
-      send(ws, 1260, w => w.i32(tab).str("Hiện chưa có hoạt động đổi thưởng nào đang diễn ra. Mời quay lại sau.").u16(0).u16(0));
-      return true;
-    }
     if (UNOPENED.has(id)) {
       const now = Date.now();
       if (now - (unopenedAt.get(ws) || 0) > 2000) { unopenedAt.set(ws, now); notice(ws, "Chức năng này chưa mở trên máy chủ, mời quay lại sau."); }

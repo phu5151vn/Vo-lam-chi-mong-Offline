@@ -51,6 +51,13 @@ const PATCHES_7C1B = Object.freeze([
   { id: 'kf-tab-wrap', file: 'v/7c1bebf98598/css/kungfu.css',
     find: '.kf-menu-btn{position:relative;isolation:isolate;width:80px;height:20px;padding:0;border:0;background:none;color:var(--c-blue50);text-align:center;line-height:19px;white-space:nowrap;cursor:pointer}',
     replace: '.kf-menu-btn{position:relative;isolation:isolate;width:80px;min-height:20px;height:auto;padding:3px 2px;border:0;background:none;color:var(--c-blue50);text-align:center;line-height:14px;white-space:normal;cursor:pointer}' },
+  // The open Nhiệm Vụ Ngày / Tuần pop-up shows the new numbers after "dễ hơn" / "thưởng cao hơn".
+  { id: 'loop-refresh', file: MAIN, variant: 'readable',
+    find: 'ald.bad || (al6.loops.set(ale.id, ale), al5.refresh());',
+    replace: `if (ald.bad) return;
+      (al6.loops.set(ale.id, ale), al5.refresh());
+      let alf = al6.infos.get(ale.id), alg = al6.tasks.get(ale.id);
+      alc.isOpen && alc.taskId === ale.id && alf && alg && ale.active && alc.show(alf, alg, ale);` },
   // The runner's quests: chính tuyến as before, plus phụ tuyến.
   { id: 'aq-kinds', file: MAIN, variant: 'readable',
     find: 'var hp = Object.freeze([a4m]),', replace: 'var hp = Object.freeze([a4m, a4n]),' },
@@ -128,6 +135,13 @@ if (SWITCH_AT < 0) throw Error('client/auto-quest.js: the switch half was not fo
 const old = (id) => PATCHES_7C1B.find((p) => p.id === id);
 const moved = (id, file) => ({ ...old(id), file });
 const PATCHES_29EE = Object.freeze([
+  // The open Nhiệm Vụ Ngày / Tuần pop-up shows the new numbers after "dễ hơn" / "thưởng cao hơn".
+  { id: 'loop-refresh', file: NEXT_MAIN, variant: 'readable',
+    find: 'asm.bad || (asf.loops.set(asn.id, asn), ase.refresh());',
+    replace: `if (asm.bad) return;
+      (asf.loops.set(asn.id, asn), ase.refresh());
+      let aso = asf.infos.get(asn.id), asp = asf.tasks.get(asn.id);
+      asl.isOpen && asl.taskId === asn.id && aso && asp && asn.active && asl.show(aso, asp, asn);` },
   moved('kf-tab-dugu', NEXT_MAIN),
   moved('kf-tab-gl18', NEXT_MAIN),
   moved('gl18-title', NEXT + 'chunk-IIAFS7UF.js'),

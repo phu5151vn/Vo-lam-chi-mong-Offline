@@ -1,0 +1,57 @@
+{
+  "_comment": "Nhận quà (gameplay/gift-events.cjs). ORIGINAL: the packets, the entry kinds, the token Vàng Hoạt Động (9121, its own text: collect enough during an event and exchange it in the event window), and that Đá Huyền Hoàng comes from event milestones (the text of 9150). LOCAL: every event, name, goal, price, limit, rate and reward here; the publisher's own events were limited in time and tied to top-ups. limit is per character for the event's period (day or week); goals count monster kills. shop prices are TPoint. week: the list one of which is open each week, in turn, so the panel is never empty. codes: which codes of giftcodes.json the Giftcode tab shows; one left out here still works when typed.",
+  "feature": 1,
+  "token": 9121,
+  "desc": "Hạ quái ngang cấp để nhặt Vàng Hoạt Động, rồi đổi lấy vật phẩm ở đây.",
+  "drop": { "chance": 0.1, "perDay": 30, "below": 15 },
+  "always": [
+    { "id": 101, "name": "Diệt Quái Mỗi Ngày", "period": "day", "text": "Mỗi ngày hạ đủ số quái sẽ nhận được Vàng Hoạt Động. Làm mới lúc 0 giờ.",
+      "goals": [
+        { "kills": 50, "items": [[9121, 5]] },
+        { "kills": 200, "items": [[9121, 10]] },
+        { "kills": 500, "items": [[9121, 15], [1014, 2]] }
+      ] },
+    { "id": 102, "name": "Quà Mốc Tuần", "period": "week", "text": "Tích lũy số quái hạ được trong tuần để nhận quà mốc. Làm mới lúc 0 giờ thứ Hai.",
+      "goals": [
+        { "kills": 500, "items": [[9150, 5], [7011, 1]] },
+        { "kills": 1500, "items": [[9150, 10], [7011, 1]] },
+        { "kills": 3000, "items": [[9150, 10], [7012, 1]] }
+      ] },
+    { "id": 103, "name": "Đổi Túi Như Ý", "period": "day", "text": "Dùng Vàng Hoạt Động đổi Túi Như Ý và Đá Huyền Hoàng để lật thẻ báu vật.",
+      "trades": [
+        { "cost": 20, "limit": 2, "items": [[7011, 1]] },
+        { "cost": 60, "limit": 1, "items": [[7012, 1]] },
+        { "cost": 5, "limit": 10, "items": [[9150, 1]] }
+      ] },
+    { "id": 104, "name": "Cửa Hàng Hoạt Động", "period": "day", "text": "Mua bằng TPoint, có giới hạn mỗi ngày.",
+      "shop": [
+        { "item": 7011, "price": 60, "limit": 5 },
+        { "item": 7012, "price": 180, "limit": 3 }
+      ] }
+  ],
+  "week": [
+    { "id": 201, "name": "Tuần Bảo Thạch", "period": "week", "text": "Tuần này dùng Vàng Hoạt Động đổi bảo thạch.",
+      "trades": [
+        { "cost": 15, "limit": 10, "items": [[1011, 5]] },
+        { "cost": 15, "limit": 10, "items": [[1003, 5]] }
+      ],
+      "choose": { "cost": 30, "limit": 3, "items": [[6101, 2], [6102, 2], [6103, 2], [6104, 2], [6105, 2], [6106, 2]] } },
+    { "id": 202, "name": "Tuần Luyện Khí", "period": "week", "text": "Tuần này dùng Vàng Hoạt Động đổi nguyên liệu rèn luyện.",
+      "trades": [
+        { "cost": 10, "limit": 10, "items": [[9105, 50]] },
+        { "cost": 20, "limit": 10, "items": [[1010, 5]] }
+      ],
+      "choose": { "cost": 30, "limit": 3, "items": [[1021, 5], [9109, 5], [9106, 5], [1007, 10]] } },
+    { "id": 203, "name": "Tuần Đan Dược", "period": "week", "text": "Tuần này dùng Vàng Hoạt Động đổi đan dược.",
+      "trades": [
+        { "cost": 10, "limit": 10, "items": [[2010, 5]] },
+        { "cost": 5, "limit": 10, "items": [[1201, 5]] }
+      ],
+      "choose": { "cost": 30, "limit": 3, "items": [[1101, 2], [1102, 2], [1111, 1], [1207, 1]] } }
+  ],
+  "codes": [
+    { "code": "TANTHU2026", "name": "Quà Tân Thủ" },
+    { "code": "MONGCHITON", "name": "Quà Mộng Chí Tôn" },
+    { "code": "PHUCLOI", "name": "Quà Phúc Lợi" }
+  ]
+}
