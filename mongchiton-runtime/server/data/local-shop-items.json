@@ -1,7 +1,8 @@
 {
-  "_comment": "LOCAL shop rows, not original data. The publisher shop lists (resolved-data/publisher/shop-items.json) sell the base gear of levels 1-60 only, so the 84 base pieces of levels 80/100/120 (positions 1-12: the four sects' pieces plus the sect-free ones) could never be obtained. These rows add them to Tương Dương (20002), the scene that already sells the level-60 tier, priced at each definition's own publisher buyPrice (15000 / 30000 / 60000). Merged into the publisher shop lists by server/src/data/shops.cjs, and only when the publisher layer is present. See docs/PUBLISHER-DATA.md. The `prices` rows (LOCAL prices) are items no shop, drop or quest gave: hammers 3004/3005 that quests 601/602 say to buy, Tàng Kinh Quyển 1318 (Cảnh giới), Đan Điền Võ Học Đơn 1307, mount pills 1218/1224/9120 and feed 900020, Long Thú Cân 9393, the Tiến giới irons 9354/9356, and Bồ Đề Đơn 1222 / 9113 for Rèn Luyện. Also the materials no original source names (LOCAL): Hổ Dực pieces 9195-9200 and its stones 9247, 9248, 9304, 9306, 9580, 9657, the Thần Long Phù washing items 9609, 9610, 40864, Cổ Thụ Phách 9103, the first flute 118101 with Mảnh Động Tiêu 9389, the four beast souls 7500021-7500024, and the three Chiến Hồn items 900041-900043; bosses drop them too.",
+  "_comment": "LOCAL shop rows, not original data. The publisher shop lists (resolved-data/publisher/shop-items.json) sell the base gear of levels 1-60 only, so the 84 base pieces of levels 80/100/120 (positions 1-12: the four sects' pieces plus the sect-free ones) could never be obtained. These rows add them to Tương Dương (20002), the scene that already sells the level-60 tier, priced at each definition's own publisher buyPrice (15000 / 30000 / 60000). Merged into the publisher shop lists by server/src/data/shops.cjs, and only when the publisher layer is present. See docs/PUBLISHER-DATA.md. The `prices` rows (LOCAL prices) are items no shop, drop or quest gave: hammers 3004/3005 that quests 601/602 say to buy, Tàng Kinh Quyển 1318 (Cảnh giới), Đan Điền Võ Học Đơn 1307, mount pills 1218/1224/9120 and feed 900020, Long Thú Cân 9393, the Tiến giới irons 9354/9356, and Bồ Đề Đơn 1222 / 9113 for Rèn Luyện. Also the materials no original source names (LOCAL): Hổ Dực pieces 9195-9200 and its stones 9247, 9248, 9304, 9306, 9580, 9657, the Thần Long Phù washing items 9609, 9610, 40864, Cổ Thụ Phách 9103, the first flute 118101 with Mảnh Động Tiêu 9389, the four beast souls 7500021-7500024, and the three Chiến Hồn items 900041-900043; bosses drop them too. Bang Chủ Lệnh 1209, the token founding a guild takes, had no source either.",
   "shops": {
     "20002": [
+      1209,
       101511,
       101521,
       101531,
@@ -269,6 +270,7 @@
     "_comment": "LOCAL: rows and prices only served with client build 29ee050459b0 (data/shops.cjs), whose panels use these items. The Lục Long and Kim Phụng Điêu pieces carry the original's enormous stats, hence their prices."
   },
   "prices": {
+    "1209": 100000,
     "1218": 30000,
     "1222": 3000,
     "1224": 20000,

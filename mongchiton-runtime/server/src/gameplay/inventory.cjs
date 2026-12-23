@@ -269,8 +269,8 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
     return true;
   }
   function wallet(ws) {send(ws,850,w=>w.f64(ws.role.wallet.gold).f64(ws.role.wallet.locked).f64(0));}
-  // The original rows, and on the newer build the LOCAL Vé Thái Hư Cổ (data/tu-hanh.json).
-  const localRows=require('../client-build.cjs').NEWER?[require('../../data/tu-hanh.json').mall]:[];
+  // The original rows, and on the newer build the LOCAL Vé Thái Hư Cổ (data/tu-hanh.json) and Tân Giám Bảo Lệnh (data/van-bao.json).
+  const localRows=require('../client-build.cjs').NEWER?[require('../../data/tu-hanh.json').mall,require('../../data/van-bao.json').mall]:[];
   const mallRows=[...originalMall.tabs.flatMap(t=>t.rows.map(row=>({...row,tab:t.tab}))),...localRows];
   const mallLimits=new Map((originalMall.limits||[]).flatMap(t=>t.rows.map(row=>[row.id,row.limit])));
   for(const row of localRows)mallLimits.set(row.id,row.limit);

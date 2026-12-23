@@ -23,6 +23,8 @@ function writeAttack(w, { attacker, target, skill = 0, dmg = 0, flags = 0, hp = 
   hp = Math.max(0, Math.min(I32_MAX, Math.trunc(hp) || 0));
   dmg = Math.max(-I32_MAX, Math.min(I32_MAX, Math.trunc(dmg) || 0));
   if (hp === 0 && !(flags & FLAG.DOT)) flags |= FLAG.DEAD;
+  // The blow just written, for whoever wraps send() and wants more than bytes (gameplay.cjs, the death report).
+  writeAttack.last = { attacker, target, skill, dmg, flags, hp };
   return w.u32(attacker >>> 0).u32(target >>> 0).i32(skill | 0).i32(dmg).u8(flags & 0xff).i32(hp);
 }
 

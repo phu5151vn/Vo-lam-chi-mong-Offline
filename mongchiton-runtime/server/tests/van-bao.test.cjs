@@ -113,3 +113,15 @@ test('a winning pick locks a TPoint reward (price * lệnh * mult)', () => {
   assert.ok(locked > 0, 'eventually a winning reveal locked TPoint');
   assert.equal(locked % (rules.price * rules.groups[1].mult), 0, 'reward = price * lệnh * mult');
 });
+
+test('the board fits the window and no bet beats the house', () => {
+  assert.equal(rules.groups.length, 4);
+  const all = new Set(rules.groups.flatMap(g => g.cells.flatMap(c => c.gems)));
+  const defs = new Set(require('../src/gameplay/inventory.cjs').itemDefinitions.map(d => d.id));
+  for (const id of [...all, rules.token]) assert.ok(defs.has(id), String(id));
+  rules.groups.forEach((g, i) => {
+    assert.ok(g.cells.length <= [10, 5, 5, 2][i]);
+    for (const c of g.cells) assert.ok(g.mult * c.gems.length / all.size < 1);
+  });
+  assert.equal(rules.mall.price, rules.price);
+});

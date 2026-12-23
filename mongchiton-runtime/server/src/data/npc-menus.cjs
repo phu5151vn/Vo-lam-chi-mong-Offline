@@ -12,7 +12,9 @@ const CAPTURED = path.join(__dirname, '..', '..', '..', 'resolved-data', 'captur
 
 // LOCAL: Lôi Đại Thiết opens the sect change of gear, a window only the newer client build has (function 62).
 const { equip } = require('../../data/party-change.json');
-const NEWER_ROWS = { [equip.npc]: [{ id: equip.function, name: 'Đổi môn phái trang bị', kind: 0 }] };
+// Sứ Giả Vạn Bảo Các opens the gem betting (45) and its rules (46), van-bao.cjs.
+const NEWER_ROWS = { [equip.npc]: [{ id: equip.function, name: 'Đổi môn phái trang bị', kind: 0 }],
+  1776: [{ id: 45, name: 'Giám định bảo thạch', kind: 0 }, { id: 46, name: 'Quy tắc giám định', kind: 0 }] };
 
 function load(file = CAPTURED, local = require('../../data/npc-functions.json'), newer = require('../client-build.cjs').NEWER) {
   let captured = {};
@@ -26,10 +28,13 @@ function load(file = CAPTURED, local = require('../../data/npc-functions.json'),
   const LOCAL_TRANS = {
     1775: { funcs: [{ id: 900, name: 'Về Tương Dương', kind: 2 }],
       trans: [{ func: 900, sceneId: 20002, name: 'Tương Dương', des: '', lvMin: 0, lvMax: 0, cost: 0, open: true }] },
+    // Vạn Bảo Các (20230) has a portal out and none in.
+    ...(newer ? { 1656: { funcs: [{ id: 901, name: 'Vạn Bảo Các', kind: 2 }],
+      trans: [{ func: 901, sceneId: 20230, name: 'Vạn Bảo Các', des: '', lvMin: 0, lvMax: 0, cost: 0, open: true }] } } : {}),
   };
   const trans = id => {
-    const list = LOCAL_TRANS[id]?.trans || captured[id]?.trans;
-    return Array.isArray(list) ? list.filter(t => t && Number.isInteger(t.func) && Number.isInteger(t.sceneId)) : [];
+    const list = [...(Array.isArray(captured[id]?.trans) ? captured[id].trans : []), ...(LOCAL_TRANS[id]?.trans || [])];
+    return list.filter(t => t && Number.isInteger(t.func) && Number.isInteger(t.sceneId));
   };
   const rows = id => {
     const m = captured[id], extra = [...(LOCAL_TRANS[id]?.funcs || []), ...(newer && NEWER_ROWS[id] || []), ...(require('../gameplay/extra-systems.cjs').npcRows[id] || [])];

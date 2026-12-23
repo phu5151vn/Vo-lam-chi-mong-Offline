@@ -30,7 +30,14 @@ const byId = new Map(definitions.map((d) => [d.id, d]));
 const CHUONG = new Set(require("./gl18.cjs").rows.map((v) => v.skill).filter(Boolean));
 const chuongMp = (id, level) =>
   CHUONG.has(id) ? Math.round(10 + ((byId.get(id)?.depValue || 0) * (level || 0)) / 10) : null;
-module.exports = function gameplay({ send, clients, save, world, collision, roles = () => [...clients].map(p=>p.role).filter(Boolean), scenes = new Map(), transfer, landing = () => null, trainingDummy = !scenes.size, createRole = null, bugReports = null, landHits = false }) {
+module.exports = function gameplay({ send: sendRaw, clients, save, world, collision, roles = () => [...clients].map(p=>p.role).filter(Boolean), scenes = new Map(), transfer, landing = () => null, trainingDummy = !scenes.size, createRole = null, bugReports = null, landHits = false }) {
+  // Every blow on a player passes here as the S109 that player gets: the death report keeps the last ones.
+  const send = (ws, id, fn) => id !== 109 || !ws.role ? sendRaw(ws, id, fn)
+    : sendRaw(ws, id, w => { fn(w); const a = writeAttack.last; if (a?.target === ws.role.id) deathReport.hit(ws, a); });
+  const deathReport = require("./death-report.cjs")({ send: sendRaw, skill: id => byId.get(id),
+    who: (id, ws) => { const p = [...clients].find(v => v.role?.id === id)?.role; if (p) return { kind: 1, name: p.name, party: p.party, level: p.level, skills: p.known };
+      const d = [...(dummies.get(where(ws))?.values() || [])].find(v => v.id === id); return d ? { kind: 2, name: d.name, party: 0, level: d.level || 1 } : null; },
+    effects: ws => Object.values(ws.entity ? effects.state(ws.entity) : {}), place: ws => scenes.get(ws.role.scene)?.name || '', maxHp: r => stats(r).hp });
   const dummies = new Map();
   // Monsters are kept per world place: the scene ID, or a private dungeon copy (instances.cjs).
   const where = ws => ws.place?.scene === ws.role.scene ? ws.place.key : ws.role.scene;
@@ -197,7 +204,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
   const ROSE_REVIVE_MS = 3000;
   function fallen(ws,killer,mode=0) {
     const run=ws.auto,resume=run&&!run.paused&&mode===0&&ws.role.autoConfig?.isAutoUseFlower&&death.canRevive(ws.role);
-    auto.stop(ws);meditation.stop(ws);death.died(ws,killer,mode);
+    auto.stop(ws);meditation.stop(ws);death.died(ws,killer,mode);deathReport.died(ws,killer);
     if(!resume)return;
     const timer=setTimeout(()=>{try{
       if(ws.readyState!==1||!ws.ready||!ws.entity||!death.dead(ws)||ws.role.scene!==run.scene)return;
@@ -469,6 +476,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     inventory,defs:catalogDefs,grant:(r,id,n)=>inventory.grant(r,id,n),social,guild,instances,tasks,mounts,wedding,feast,effects,drops,economy,monsterAI,pvp,meditation,auto,
     stats,power,currentHp,mana,movementSpeed,killed:(d,killer)=>killed(d,killer),
     reward:(ws,exp,copper)=>{const n=reward(ws.role,exp,copper);if(n&&currentHp(ws.role)>0){ws.role.combat.hp=stats(ws.role).hp;ws.role.combat.mp=stats(ws.role).mp;}if(n)state(ws);return n;},
+    look:ws=>sendLook(ws),skills:byId,
     refresh:ws=>{inventory.snapshot(ws);inventory.wallet(ws);self(ws);sheet(ws);resources(ws);},onChange:refreshAll,onSkills:ws=>state(ws),onZhenqi:ws=>meridian.qi(ws),
     cast:(ws,id,b)=>handle(ws,id,b)});
   // Bế Quan (biguan): passive seclusion cultivation (mirrored build). Shares packet 740 (system 4)
@@ -1267,7 +1275,7 @@ module.exports = function gameplay({ send, clients, save, world, collision, role
     }
   }
   return {
-    death,
+    death, deathReport,
     combo,
     meditation,
     social,

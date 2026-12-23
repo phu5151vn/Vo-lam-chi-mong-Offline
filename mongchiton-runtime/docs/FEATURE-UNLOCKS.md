@@ -66,7 +66,9 @@ Bang hội were written without quest gates (their `PROTOCOL-*.md` files say so)
 | 2066-2068, 2071-2076, 2078-2080, 2117, 2433 | the fourteen Công pháp pages of that build | the same; every page has a server module in `gameplay/kungfu/` |
 | 2221 | "Tiền Trang Chi Mộng" button | closed: system not implemented (not the Tiền Trang Ngầm of `cisha.cjs`) |
 | 3004 | "Đoạn Chiến Thương" button | closed: system not implemented |
-| 3005 | "Điểm danh" button | closed: system not implemented |
+| 3005 | "Điểm danh" button | open (welfare.cjs answers it) |
+| 2089, 990329, 991220 | Guide entries: Cảnh giới, Tàng Kinh Các, Nguyên nhân tử trận (newer build) | open |
+| 9142 | "Công bố tỷ lệ" (newer build) | open (rates.cjs) |
 
 The closed ones are activity switches, not quest locks; opening them would show buttons for panels
 nobody answers. Add an id to `FEATURE` in `unlocks.cjs` when its system exists, or to `NEWER_FEATURE` when only the

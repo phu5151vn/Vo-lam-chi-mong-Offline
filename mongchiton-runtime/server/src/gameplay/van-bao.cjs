@@ -17,7 +17,7 @@ const rules = require('../../data/van-bao.json');
 const C_OP = 0xbfe;
 const S_INFO = 0xbff, S_ACK = 0xc00, S_REVEAL = 0xc01;
 const GROUPS = Array.isArray(rules.groups) ? rules.groups : [];
-const ALL_GEMS = GROUPS.flatMap((g) => g.cells.flatMap((c) => c.gems || []));
+const ALL_GEMS = [...new Set(GROUPS.flatMap((g) => g.cells.flatMap((c) => c.gems || [])))];
 
 function init(r) {
   r.vanbao ||= { picks: [], startedAt: 0, revealed: false };
@@ -70,7 +70,7 @@ module.exports = function createVanBao({ send, save = () => {}, mail = null }) {
     let reward = 0;
     for (const p of v.picks) {
       const cl = cell(p.group, p.cell);
-      if (cl && (cl.gems || []).includes(gem)) reward += (rules.price | 0) * p.lenh * (GROUPS[p.group].mult || 0);
+      if (cl && (cl.gems || []).includes(gem)) reward += Math.round((rules.price | 0) * p.lenh * (GROUPS[p.group].mult || 0));
     }
     v.picks = []; v.startedAt = 0; v.revealed = true;
     if (reward > 0 && r.wallet) {

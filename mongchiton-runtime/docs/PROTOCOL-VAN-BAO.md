@@ -23,8 +23,9 @@ S→C
 - **Reveal 0xc01 (3073)** — `i32 gem, u32 mob`.
 
 ## Implemented (main flow)
-The client takes no pick while `left` reads -1, so an idle round shows its full length. **Nothing opens the panel in the
-game yet**: no NPC function or button is wired to it.
+The client takes no pick while `left` reads -1, so an idle round shows its full length. The panel opens from Sứ Giả Vạn
+Bảo Các (NPC 1776, scene 20230): function 45 the board, 46 the rules (`data/npc-menus.cjs`). Truyền Tống (1656) in Tương
+Dương carries players there. The token is sold in the mall for the same price the reward is counted in.
 
 - **Op op1 → Info** (the reward groups, the Giám Bảo Lệnh price and item id, and each cell's `mine` = the
   lệnh the player placed, plus the round's remaining time).
@@ -36,8 +37,9 @@ game yet**: no NPC function or button is wired to it.
 - **login** pushes only when the role has an open round.
 
 ## Local numbers (server/data/van-bao.json)
-The reward groups (cells → gem ids, per-group multiplier), the Giám Bảo Lệnh price and round duration, and the
-gem ids are LOCAL. The token is Tân Giám Bảo Lệnh (732267) of the client's item catalog.
+Twenty real gems (five kinds, loại 1-4), one drawn evenly. The window has four columns with fixed room, so there are four
+groups: 10 cells of one gem ×18, 5 of two ×9, 5 of four ×4.5, 2 of five ×3.6. Every bet returns 90 % on average. The
+price (20 TPoint, 100 a day), the round length and the multipliers are LOCAL.
 
 ## Admin
 `actions.cjs` action **van-bao** `{ clear:true }` cancels an open giám-bảo round (live).

@@ -42,7 +42,8 @@ function gearLooks(role){
   // Items the client tables give an explicit look (cung/ống tiêu kind-5) keep that look.
   for(const d of worn)if(d.look?.kind>0&&d.look.avatar>0)push(d.look.kind,d.look.avatar);
   // A special weapon (神器/游龙之刃/轩辕剑) first: it owns kind 11 and overrides the hand-weapon kind 1.
-  const art=worn.find(d=>SPECIAL_WEAPON_POS.has(d.position)&&d.model>0);
+  // Of several, the one picked in the character window (C271, small-panels.cjs), else the client's own first choice.
+  const arts=[17,18,14].map(p=>worn.find(d=>d.position===p&&d.model>0)).filter(Boolean),art=arts.find(d=>d.id===role.weaponLook)||arts[0];
   if(art){push(11,art.model);push(1,art.model)}
   // Position-driven gear looks drawn from the item's model.
   for(const d of worn){const k=POSITION_LOOK_KIND[d.position];if(k&&d.model>0)push(k,d.model)}

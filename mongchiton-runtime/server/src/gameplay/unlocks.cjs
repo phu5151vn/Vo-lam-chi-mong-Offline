@@ -26,9 +26,8 @@ const NEWER_FEATURE = Object.freeze({ honhoan: 2166, luclong: 2158, dieu: 2156, 
   bq: 2066, tq: 2067, ck: 2068, jy: 2071, ttk: 2072, ca: 2073, pl: 2074, nh: 2075, lm: 2076, ct: 2078, th: 2079, bm: 2080, stp: 2117, tuha: 2433,
   congiap: 2060, tuhanh: 2063, hoangdao: 2161, banquay: 2162, vuonggia: 2248 });
 const OPEN = Object.freeze([...Object.values(FEATURE), ...(require('../client-build.cjs').NEWER ? Object.values(NEWER_FEATURE) : []), ...require('./extra-systems.cjs').features]);
-// Left closed on purpose: they are operator switches, not quest locks, and open UI for systems this
-// server does not implement (gift events 1..100, mount "Thần" buttons 105/107, rank 2099,
-// Tiền Trang 2221, Đoạn Chiến Thương 3004, Điểm danh 3005).
+// The systems of extra-systems.cjs add their own ids (`features`, `newerFeatures`). Left closed on purpose: the mount
+// "Thần" buttons 105/107, Tiền Trang 2221 and Đoạn Chiến Thương 3004, whose windows no client chunk has.
 
 module.exports = function ({ send }) {
   function features(ws) {
