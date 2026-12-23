@@ -63,7 +63,7 @@ Balance data is `resolved-data/client-data/wedding.json`: `divorceFee` (2,000,00
 
 ## Related systems, recovered but out of scope here
 
-- **Tiệc cưới (banquet)** is its own plugin (`{name:"feast"}` in `main.js`, data `feast.json`,
+- **Tiệc cưới (banquet)** is served by `gameplay/feast.cjs` and `banquet.cjs` (docs/PROTOCOL-YEN-TIEC.md). In the client it is its own plugin (`{name:"feast"}` in `main.js`, data `feast.json`,
   panels `src/m-tiec-cuoi-EBC3B7P6.js`): C `1161` (`0x489`) gift list, C `1162` (`0x48a`) interact
   with a banquet table, S `1175`–`1179` (`0x497`–`0x49b`). The marriage-success panel gates its
   three tiers on the couple's favor reaching **250 / 2500 / 25000**.

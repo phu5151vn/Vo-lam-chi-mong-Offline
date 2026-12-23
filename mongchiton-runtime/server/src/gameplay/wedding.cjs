@@ -365,7 +365,8 @@ module.exports = function ({ send, clients, roles, save, scenes = new Map(), sta
   }
 
   return {
-    handle, state: st, marry, divorce, coupleSkills,
+    handle, state: st, marry, divorce, coupleSkills, online,
+    standIn: r => !!solo?.isStandIn?.(r),          // the partner that never logs in (feast.cjs splits the lì xì by it)
     // Roses given to the spouse and team hunting (social.cjs) raise the couple's favor.
     addFavor(a, b, n) { for (const r of [a, b]) { st(r).favor += n; const p = online(r.id); if (p) self(p); } },
     feastTier: r => FEAST_FAVOR.filter(n => st(r).favor >= n).length,

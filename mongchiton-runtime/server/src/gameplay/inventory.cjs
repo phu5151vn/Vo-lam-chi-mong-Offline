@@ -25,6 +25,8 @@ const localDefs = [...gear,...vipGear,
   // Bùa May Mắn (luckycard.cjs): the client's 属性打造卡 forging card. Its name is the client's own
   // (luckycard.json #属性打造卡); the id, icon and the general-store price are local (no captured record).
   { id: 900031, name: 'Bùa May Mắn', icon: 4003, kind: 1, stack: 99, drugType: 0, value: 0, buyPrice: 200000, salePrice: 0 },
+  // Spent by C1808 (guild-flags.cjs). The client shows no card item of its own; id and price are LOCAL.
+  { id: 900095, name: 'Thẻ Đổi Tên Bang', icon: 17334, iconBig: 17328, kind: 1, stack: 99, drugType: 0, value: 0, buyPrice: 10000000, salePrice: 0 },
 ];
 const originalIds = new Set(originalMall.items.map(d=>d.id));
 const mountItems=require('../../../resolved-data/mount-items.json');

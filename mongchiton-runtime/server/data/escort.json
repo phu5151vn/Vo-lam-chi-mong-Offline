@@ -1,0 +1,27 @@
+{
+ "_comment": "Vận tiêu (gameplay/escort.cjs, docs/PROTOCOL-ESCORT.md). ORIGINAL: the accepting NPC Hàn Nã Sơn, the three destination maps (they have route pictures in the client), the nine carts with their models, level 25, 30 minutes, robbing from level 50, five robberies a day, only above Đích Lô, Võ Lâm Lệnh doubling the reward, one of several items to choose, a lost cart costing contribution, deposit and one guild token. LOCAL: everything else, that is the receiving NPCs, all figures of the carts, rewards (expPct is the share of the EXP the level needs), costs, daily runs, the bandits and the distances.",
+ "level": 25, "minutes": 30, "selfRuns": 3, "guildRuns": 1, "guildBonus": 1.5,
+ "accept": { "npc": 1643, "scene": 20002, "near": 10 },
+ "destinations": [
+  { "scene": 20005, "npc": 1686, "level": 25 },
+  { "scene": 20013, "npc": 1744, "level": 25 },
+  { "scene": 20015, "npc": 1719, "level": 25 }
+ ],
+ "deliverNear": 10,
+ "follow": 2, "range": 25, "awayMinutes": 5, "portalNear": 5,
+ "invite": { "seconds": 30, "teleport": 5 },
+ "freeCarts": 3, "guildCart": 3,
+ "bandits": { "everySteps": 60, "waves": 6, "count": [2, 3], "alive": 5, "minLevel": 8, "reach": 2, "hitPct": 1.5, "hitMs": 1600 },
+ "rob": { "level": 50, "perDay": 5, "aboveCart": 3, "hitPct": 2, "hitMs": 1000, "share": 0.5 },
+ "carts": [
+  {"id":1,"name":"Tiêu Xa Hắc Mã","model":777811,"needLevel":25,"deposit":10000,"needGong":0,"hp":1000,"recover":40,"speed":120,"punish":2,"gong":2,"expPct":20,"copperPerLevel":180,"qi":1000,"goods":[[1001,2],[1003,2],[1008,1],[2010,2]],"upgrade":{"2031":10,"2032":10,"2033":10,"2034":10,"-1":1000000}},
+  {"id":2,"name":"Tiêu Xa Xích Thố","model":777805,"needLevel":30,"deposit":20000,"needGong":0,"hp":1500,"recover":60,"speed":128,"punish":3,"gong":3,"expPct":23,"copperPerLevel":225,"qi":1750,"goods":[[1001,3],[1003,3],[1008,1],[2010,3]],"upgrade":{"2031":20,"2032":20,"2033":20,"2034":20,"-1":2000000}},
+  {"id":3,"name":"Tiêu Xa Đích Lô","model":777807,"needLevel":40,"deposit":40000,"needGong":0,"hp":2000,"recover":80,"speed":136,"punish":4,"gong":4,"expPct":26,"copperPerLevel":270,"qi":2500,"goods":[[1001,3],[1003,3],[1008,2],[2010,4]],"upgrade":{"2031":30,"2032":30,"2033":30,"2034":30,"-1":3000000}},
+  {"id":4,"name":"Tiêu Xa Kim Ngưu","model":777812,"needLevel":50,"deposit":80000,"needGong":5,"hp":2500,"recover":100,"speed":144,"punish":5,"gong":5,"expPct":29,"copperPerLevel":315,"qi":3250,"goods":[[1001,4],[1003,4],[1008,2],[2010,5],[9109,1]],"upgrade":{"2031":40,"2032":40,"2033":40,"2034":40,"-1":5000000}},
+  {"id":5,"name":"Tiêu Xa Sát Lang","model":777809,"needLevel":60,"deposit":120000,"needGong":10,"hp":3000,"recover":120,"speed":152,"punish":6,"gong":6,"expPct":32,"copperPerLevel":360,"qi":4000,"goods":[[1001,4],[1003,4],[1008,3],[2010,6],[9109,1]],"upgrade":{"2031":50,"2032":50,"2033":50,"2034":50,"-1":8000000}},
+  {"id":6,"name":"Tiêu Xa Thánh Hổ","model":777810,"needLevel":70,"deposit":180000,"needGong":15,"hp":3500,"recover":140,"speed":160,"punish":7,"gong":7,"expPct":35,"copperPerLevel":405,"qi":4750,"goods":[[1001,5],[1003,5],[1008,3],[2010,7],[9109,2]],"upgrade":{"2031":60,"2032":60,"2033":60,"2034":60,"-1":12000000}},
+  {"id":7,"name":"Tiêu Xa Sư Tử","model":777806,"needLevel":80,"deposit":250000,"needGong":20,"hp":4000,"recover":160,"speed":168,"punish":8,"gong":8,"expPct":38,"copperPerLevel":450,"qi":5500,"goods":[[1001,5],[1003,5],[1008,4],[2010,8],[9109,2]],"upgrade":{"2031":70,"2032":70,"2033":70,"2034":70,"-1":16000000}},
+  {"id":8,"name":"Tiêu Xa Viêm Báo","model":777804,"needLevel":90,"deposit":350000,"needGong":25,"hp":4500,"recover":180,"speed":176,"punish":9,"gong":9,"expPct":41,"copperPerLevel":495,"qi":6250,"goods":[[1001,6],[1003,6],[1008,4],[2010,9],[9109,3]],"upgrade":{"2031":80,"2032":80,"2033":80,"2034":80,"-1":20000000}},
+  {"id":9,"name":"Tiêu Xa Kỳ Lân","model":777808,"needLevel":100,"deposit":500000,"needGong":30,"hp":5000,"recover":200,"speed":184,"punish":10,"gong":10,"expPct":44,"copperPerLevel":540,"qi":7000,"goods":[[1001,6],[1003,6],[1008,5],[2010,10],[9109,3]],"upgrade":null}
+ ]
+}

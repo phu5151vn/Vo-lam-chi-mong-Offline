@@ -1,13 +1,24 @@
 {
-  "_note": "LOCAL balance for Yến tiệc / Tiệc cưới (server/src/gameplay/feast.cjs). resolved-data/client-data/feast.json carries the scene id, the three banquet types and their minCopper, but no reward, timer or cooldown. giftCopper and hostCopper below are the amounts the captured panel text states (MarriageGiveCashGiftPanel: 10/25/100 vạn lì xì; MarriageWeddingPanel: 250/500/1000 vạn to hold — 1 vạn = 10,000 đồng). The dine rewards, daily cap, serving cooldown and couple-skill cooldown are SERVER rules, like the EXP/respawn curves. See docs/PROTOCOL-YEN-TIEC.md.",
-  "giftCopper":  { "1": 100000, "2": 250000, "3": 1000000 },
+  "_note": "Balance for Yến tiệc / Tiệc cưới (gameplay/feast.cjs, gameplay/banquet.cjs, docs/PROTOCOL-YEN-TIEC.md). ORIGINAL, from the panel texts in resolved-data/client-data/feast.json: hostCopper, the favour levels (wedding.cjs), the hours (Thursday and Saturday, 20:00-21:00), people per table, 24 tables for the first type, the animals of the second and third. LOCAL: fewer tables for the second and third type than the texts' 120 and 300 (one city square, one client), all rewards, the daily cap, the cooldowns, the townsfolk who bring lì xì so that a banquet held with nobody else online is not empty, and what the animals carry.",
   "hostCopper":  { "1": 2500000, "2": 5000000, "3": 10000000 },
+  "hours": { "days": [4, 6], "from": 20, "to": 21 },
+  "giftMax": 900000000,
+  "tables": { "1": 24, "2": 60, "3": 100 },
+  "seats":  { "1": 5, "2": 10, "3": 100 },
   "dine": {
-    "_doc": "Each serving eaten at a banquet table (LOCAL). Higher banquet type feeds more. A role may eat up to servingsPerDay across all banquets per UTC+7 day; one serving every cooldownMs.",
-    "expPerServing":    { "1": 20000, "2": 50000, "3": 120000 },
-    "zhenqiPerServing": { "1": 5000,  "2": 12000, "3": 30000 },
+    "_doc": "Each serving (LOCAL). expPct: share of the EXP the eater's level needs, in percent. One serving per person and table, up to servingsPerDay a day (UTC+7), one every cooldownMs, within `reach` tiles of the table.",
+    "expPct":           { "1": 0.4, "2": 0.6, "3": 0.8 },
+    "zhenqiPerServing": { "1": 100, "2": 200, "3": 300 },
     "servingsPerDay": 50,
-    "cooldownMs": 1500
+    "cooldownMs": 1500,
+    "reach": 4
   },
+  "visitors": { "everyMs": 180000, "maxShare": 0.6 },
+  "animals": {
+    "2": [{ "cfgId": 21102, "name": "Chuột Tiền", "model": 10079, "count": 20, "copper": 10000 }],
+    "3": [{ "cfgId": 21102, "name": "Chuột Tiền", "model": 10079, "count": 50, "copper": 10000 }, { "cfgId": 21101, "name": "Sóc Báu", "model": 10077, "count": 10, "copper": 50000 }]
+  },
+  "tableModels": { "21001": 10075, "21002": 10074, "21003": 10076 },
+  "square": { "x": 80, "y": 78 },
   "coupleSkillCooldownMs": 8000
 }

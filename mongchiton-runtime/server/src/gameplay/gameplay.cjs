@@ -3,6 +3,7 @@ const timing=require('../combat/timing.cjs');
 const { support, attackSkill, learned } = require("./skill-rules.cjs");
 const { NEWER } = require("../client-build.cjs");
 const newerSystems = require("./newer-systems.cjs");
+const guildFlags = require('./guild-flags.cjs');
 const extraSystems = require("./extra-systems.cjs");
 const bookCombat = require("./kungfu/combat.cjs");
 const monsterFactor = r => (NEWER ? newerSystems.MODULES.medals.monsterFactor(r) : 1);
@@ -241,7 +242,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
       r.combat.mp=Math.min(s.mp,mana(ws)+Math.floor(s.mp*p.mp_regen_max_per_second*seconds));
       // Fractions carry over, so a low level still earns its share.
       const carry=ws.meditation||={exp:0,qi:0};
-      carry.exp+=r.level*m.expPerLevel*x.exp*seconds/60;carry.qi+=r.level*m.qiPerLevel*x.qi*seconds/60;
+      const flag=1+guildFlags.bonus(r).meditation;carry.exp+=r.level*m.expPerLevel*x.exp*flag*seconds/60;carry.qi+=r.level*m.qiPerLevel*x.qi*flag*seconds/60;
       const exp=Math.floor(carry.exp),qi=Math.floor(carry.qi);carry.exp-=exp;carry.qi-=qi;
       const q=r.zhenqi||={now:1000,max:1000000};
       if(qi&&q.now<q.max){q.now=Math.min(q.max,q.now+qi);meridian.qi(ws);}
@@ -571,7 +572,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     return capStats(itemBuffRules.modify(r, formation.apply(r, equipSets.apply(r, {
       hp: Math.floor(
         (1000 + (r.level - 1) * 40 + gear.hp + r.points[3] * 8 + passive.hp + meridianAdd[4] + systems[4]) *
-          (active(58002) ? 1.25 : 1),
+          (active(58002) ? 1.25 : 1) * (1 + guildFlags.bonus(r).hpPct / 100),
       ),
       mp: Math.floor((500 + (r.level - 1) * 10 + r.points[3] * 4 + passive.mp + meridianAdd[5] + systems[5]) * talents.mp),
       pp: Math.floor((100 + r.points[3] + passive.pp + meridianAdd[6] + systems[6]) * talents.pp),
@@ -585,7 +586,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
         (10 + (r.level - 1) * 2 + gear.def + r.points[1] * 2 + passive.def + meridianAdd[1] + systems[1]) *
           (active(52009) ? 1+Math.min(1,skillLevel(r,52009)*.01) : 1) *
           (1 - (status(r,57002) ? (r.combat.effects[57002].stacks || 1) * .1 : 0)) *   // Xuyên Thích Tiễn: 10% a hit, three at most
-          (active(58001) ? 0.75 : 1) * weak(r,'def'),
+          (active(58001) ? 0.75 : 1) * weak(r,'def') * (1 + guildFlags.bonus(r).defPct / 100),
       ),
       crit: Math.floor((r.points[2] + passive.crit + meridianAdd[2] + systems[2])*(status(r,53025)?.8:1)*weak(r,'crit')),
       dodge: Math.floor((r.points[2] * 2 + passive.dodge + meridianAdd[3] + systems[3])*(status(r,53023)?.8:1)*(active(58002)?.75:1)*weak(r,'dodge')),

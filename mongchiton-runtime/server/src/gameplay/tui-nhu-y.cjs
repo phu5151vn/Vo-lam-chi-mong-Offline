@@ -154,7 +154,7 @@ module.exports = function createTuiNhuY({ send, save = () => {}, notice, defs, i
   return {
     use,
     // What a logout left open comes back by itself, once the client has drawn its scene.
-    login(ws) { ws.nhuYAt = now() + RESUME_MS; },
+    login(ws) { if (!ws.nhuYTold) { ws.nhuYTold = true; ws.nhuYAt = now() + RESUME_MS; } },   // once a connection: this also runs on every new map
     tick(ws) { if (ws.nhuYAt && now() >= ws.nhuYAt) { ws.nhuYAt = 0; if (ws.role.tuinhuy) resume(ws); } },
     handle(ws, id, b) {
       const size = packets.sizes[id];

@@ -66,6 +66,8 @@ const CONDITIONS = {
   28: (r) => Object.keys(r.tasks?.completed || {}).length,           // số nhiệm vụ hoàn thành
   63: (r) => (r.wedding?.spouse ? 1 : 0),                            // đã kết hôn
   64: (r) => (r.wedding?.spouse && r.wedding.favor || 0),      // độ thân mật phu thê
+  16: (r) => r.escorts || 0,                                   // số lần vận tiêu
+  59: (r) => r.flagsPut || 0,                                  // số Cờ Bang đã cắm
   // kind 2 — level & cultivation.
   30: (r) => r.level || 1,                                           // cấp nhân vật
   32: (r) => (r.meridian?.process || []).filter((id, i) => id === (i + 1) * 100 + 1).length, // số mạch thông
