@@ -126,8 +126,7 @@ Other client-side behaviour worth matching:
 
 ## Earning danh vọng
 
-Neither Công Thành Chiến Tương Dương nor Hoa Sơn Luận Kiếm exists on this server, so nothing
-earns danh vọng by playing. Where the original would have paid it out, and the **sampled** amount
+Công Thành Chiến pays its own danh vọng (docs/PROTOCOL-CONG-THANH.md). The rest is not earned by playing. Where the original would have paid it out, and the **sampled** amount
 `prestige.cjs` hands out for each (all local balance — no per-event table was captured):
 
 | hook | sale | sampled | what it stands for in the original |

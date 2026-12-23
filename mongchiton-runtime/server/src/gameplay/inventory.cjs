@@ -167,7 +167,7 @@ function writeInstanceTail(w,it){
   if(forge().drills(it))w.u8(forge().holesOf(it)).u8(forge().cfg.holes.max);
 }
 const localPrices=require('../../data/local-shop-items.json').prices||{};
-module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useDrug, useMount, useWeapon, transfer, resources, look, worn, publisherShops }) {
+module.exports = function inventory({ send, save, stats, mana, self, sheet, useBuff, useBook, useDrug, useMount, useWeapon, transfer, resources, look, worn, publisherShops, tax = { of: () => 0, collect() {} } }) {
   const valid = (r, slot) => Number.isInteger(slot) && slot >= 100 && slot < 100 + r.inventory.pages * 30;
   // Ids the local catalog once used and later had to give back to the originals. Each bump remaps
   // what a saved character is carrying, or the item silently becomes whatever now owns that id.
@@ -442,10 +442,10 @@ module.exports = function inventory({ send, save, stats, mana, self, sheet, useB
       // local fixed prices for items that have no buyPrice.
       const unit=pub?priceOf(d):(type===6?(d.id===900020?100:1000):d.buyPrice);
       if(!unit) return true;
-      amount=unit*count;
+      amount=unit*count;const due=tax.of(ws,amount);amount+=due;
       if(r.copper<amount) {notice('Không đủ đồng.');return true;}
       if(!goods.some(g=>g.id===itemId)||!add(r,d,count)){notice('Túi đồ không đủ chỗ hoặc tiệm không bán vật phẩm này.');return true;}
-      r.copper-=amount;
+      r.copper-=amount;tax.collect(due);
     } else {
       const it=inv.slots.find(it=>it.slot===b.readInt16BE(12));
       if(!d.salePrice || !it || it.id!==itemId || it.count<count || !valid(r,it.slot)) return true;

@@ -197,7 +197,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     prefer: (ws) => ws.autoQuest ? autoQuest.wanted(ws) : null,
   });
   const death = require("./death.cjs")({send,world,stats,save,landing,notice,
-    transfer:(ws,scene)=>transfer?.(ws,scene),stay:ws=>arena.inArena(ws)||duel.inDuel(ws),
+    transfer:(ws,scene)=>transfer?.(ws,scene),stay:ws=>arena.inArena(ws)||duel.inDuel(ws)||!!extra.siege?.stay(ws),
     refresh:(ws,bag)=>{self(ws);sheet(ws);resources(ws);if(bag)inventory.snapshot(ws);}});
   // A death ends auto-battle, unless its "dùng hoa hồng" box is ticked and there is a rose to spend: then
   // the player stands up where they fell after a moment and goes on (the option's own promise).
@@ -211,7 +211,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
       if(death.revive(ws,0)){ws.auto=run;send(ws,1131,w=>w.u8(1));}
     }catch(e){console.error('[auto] rose revive failed',e);}},ROSE_REVIVE_MS);timer.unref?.();
   }
-  const guild = require("./guild.cjs")({send,clients,roles,save,changed:ws=>{self(ws);inventory.snapshot(ws);}});
+  const guild = require("./guild.cjs")({send,clients,roles,save,locked:()=>!!extra.siege?.running(),changed:ws=>{self(ws);inventory.snapshot(ws);}});
   // Solo play: offline consent, stand-ins and arena bots. Every rule is in data/solo-rules.json (LOCAL).
   const solo = require("./solo.cjs")({clients,roles,save,createRole,init:r=>init(r)});
   const social = require("./social.cjs")({send,clients,roles,save,scenes,stats,solo,
@@ -256,6 +256,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
   const itemBuffs = itemBuffRules.create({effects,stats,mana,save});
   function sendLook(ws) { const look = w => { w.u32(ws.role.id); require('./appearance.cjs').write(w, ws.role); }; if (ws.entity) for (const peer of world.observers(ws.entity)) send(peer, 116, look); else send(ws, 116, look); }
   const inventory = require("./inventory.cjs")({
+    tax:{of:(ws,n)=>extra.siege?.taxOf(ws,n)||0,collect:n=>extra.siege?.collect(n)},   // thuế Tương Dương (siege.cjs)
     send,
     save,
     stats,

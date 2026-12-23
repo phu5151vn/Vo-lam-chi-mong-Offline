@@ -1,0 +1,11 @@
+{
+  "_comment": "Song tu and trị thương. From the client's own texts (client-data/dazuo.json): the +20 % of song tu, the reach of 5 tiles, no question asked to a player who already sits, and the healer's EXP. LOCAL: everything else. 'Bị thương' is meridian damage (effect 58004, Đạn Chỉ Thần Thông, the client's own case) or, because that lasts only seconds here, sinh lực at or below woundedHpPct.",
+  "gain": 1.2,
+  "reach": 5,
+  "inviteSecs": 30,
+  "pageSize": 5,
+  "woundedHpPct": 60,
+  "healSecs": 10,
+  "healExpPerLevel": 100,
+  "healRewardsPerDay": 10
+}

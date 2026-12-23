@@ -85,7 +85,7 @@ const readable = (file) => fsSync.readFileSync(path.join(__dirname, '../../clien
 test('the quest-gate sites are served as mirrored; only the kungfu names and the auto-quest switch are patched', () => {
   assert.deepEqual(PATCHES.map(p => p.id), ['kf-tab-dugu', 'kf-tab-gl18', 'gl18-title', 'power-gl18', 'power-dugu', 'kf-tab-wrap',
     // Tự làm nhiệm vụ (docs/AUTO-QUEST.md)
-    'aq-kinds', 'aq-runner', 'aq-create', 'aq-died', 'aq-pick', 'aq-run', 'aq-choose', 'aq-button', 'aq-button-state',
+    'loop-refresh', 'aq-kinds', 'aq-runner', 'aq-create', 'aq-died', 'aq-pick', 'aq-run', 'aq-choose', 'aq-button', 'aq-button-state',
     'aq-stop', 'aq-afk', 'aq-switch', 'aq-panel', 'aq-panel-state', 'aq-css']);
   const patcher = createPatcher({ enabled: true, warn: (m) => assert.fail('no warning expected: ' + m) });
   // The quest-gate call sites survive the patching untouched.

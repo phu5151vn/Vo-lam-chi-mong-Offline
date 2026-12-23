@@ -60,7 +60,8 @@ They never become arena bots. Delete them from the save (or set `enabled:false`)
   trưởng mới có quyền mở hoặc thay đổi trận pháp") and most of them count members present
   (docs/PROTOCOL-TRAN-PHAP.md), so alone they give nothing.
 - **Team EXP bonus**: there is no team EXP sharing to fall back from.
-- **Bang chiến / Công Thành**: not implemented. Only the DV Thành Chiến field exists.
+- **Bang chiến**: not implemented. Công Thành runs alone too: Mongol soldiers defend while no rival guild is in the map
+  (docs/PROTOCOL-CONG-THANH.md).
 - **Tàng Kinh Các** and other scheduled group events with no server module.
 - **Hoa Sơn kill income** needs opponents. Bots are only in the arena.
 - Open hours still apply. Liên Đấu: 01:00–02:00, 09:00–12:00, 14:00–17:00, 22:30–23:30. Hoa Sơn

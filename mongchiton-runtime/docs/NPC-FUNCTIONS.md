@@ -120,7 +120,7 @@ Each module's header comment holds the packet layouts and lists which rules are 
 | Thu Hương (1007 Đổi tên) | C2245 → S2262 | `gameplay/rename.cjs` | one Thẻ Đổi Tên per rename, 2–12 characters, unique names, kept old name reserved |
 | Thu thập đồ cổ (17) | C1100 → S1101/S1102 | `gameplay/shouji.cjs` | 25 % drop of a needed good from its named monster, set grade = level needed, points split evenly |
 | Trò Quả Thông (18), items 3003–3006, 3011–3015, 3100–3300 | C260 → S1308/S1305, C1108–C1118 → S1300–S1312 | `gameplay/twitchgift.cjs` | prize pools and weights, hammer success rates, +10 % attribute step capped at 5× |
-| Ngự Sứ (22 Tàng Long Đàm) | C1592 → transfer to 20037 | `gameplay/tasks.cjs` | open at any time (no siege runs) |
+| Ngự Sứ (22 Tàng Long Đàm) | C1592 → transfer to 20037 | `gameplay/tasks.cjs` | open at any time; the siege itself is docs/PROTOCOL-CONG-THANH.md |
 | Lục Tiểu Phụng (56 Thích Khách, 57 Tiền Trang Ngầm) | C1944–C1950 → S1962–S1967 | `gameplay/cisha.cjs` | [PROTOCOL-THICH-KHACH.md](PROTOCOL-THICH-KHACH.md) |
 | Sứ Giả Mê Cung 1740 (24 Nhận thưởng) | C658 → notice | `gameplay/instances.cjs` `bonus` | stands on the last floor of Mê Cung; 30 000 EXP once per won run |
 | Lock boxes 7004, 9180, 9221, 9222 | C260 → S1300, C1109–C1112 → S1301/S1302/S1306 | `gameplay/lock-boxes.cjs` | prize pools and weights (`data/lock-boxes.json`) |

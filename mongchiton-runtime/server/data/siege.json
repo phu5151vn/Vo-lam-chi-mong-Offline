@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Công Thành Chiến (gameplay/siege.cjs, docs/PROTOCOL-CONG-THANH.md).",
+    "Original, from the client's rules page (m-cong-thanh, chunk-CGC5VJEE) and the publisher's notice table: Sunday 20:00-21:00, one Bang Chủ Lệnh from the guild fund, 20 minutes of holding, 20 idle minutes, 20 minutes in the map for the rewards, danh vọng +10/+20 every 10 minutes, level 60, the 8:5 share of the EXP rewards, the gifts of the five offices, +20 % EXP and +5 % chân khí, the stats of Du Long Đao, 10 seconds of loading a cannon.",
+    "LOCAL: the place of Chú Kiếm Đài and of the revive points, seconds to draw the sword, minLevel, the EXP amounts (the original's 8,000,000 and 5,000,000 would be many levels here; `win` and `join` are times the EXP one level needs), the tax limits, cannon numbers and prices, and the whole 'mongols' part."
+  ],
+  "scene": 20037, "city": 20002, "npc": 1680,
+  "schedule": { "days": [0], "start": "20:00", "minutes": 60, "warnMinutes": [30, 10, 5, 1] },
+  "token": 1209,
+  "sword": { "id": 21000, "x": 42, "y": 18, "reach": 4, "drawSecs": 5, "minLevel": 30, "item": 115101, "add": [500, 250, 100, 100, 0, 0, 0] },
+  "holdMinutes": 20, "idleMinutes": 20,
+  "revive": { "defend": { "x": 25, "y": 17 }, "attack": { "x": 126, "y": 149 } },
+  "rewards": { "minLevel": 60, "stayMinutes": 20, "everyMinutes": 10, "holderPrestige": 20, "prestige": 10, "win": 4, "join": 2.5 },
+  "lord": { "exp": 0.2, "expLoyal": 0.25, "loyalDays": 5, "qi": 0.05, "giftItem": 3300, "gifts": { "1": 6, "2": 2, "3": 1, "4": 1, "5": 1 } },
+  "tax": { "min": 0, "max": 5, "take": 50 },
+  "cannons": {
+    "1761": { "ammo": 501, "name": "Nỏ Pháo", "damage": 15, "miss": 2, "scope": 3, "price": 2000 },
+    "1762": { "ammo": 502, "name": "Hỏa Pháo", "damage": 30, "miss": 4, "scope": 5, "price": 5000 }
+  },
+  "cannonReach": 4, "cannonSecs": 10, "maxAmmo": 9999,
+  "_mongols": "LOCAL use of real records (volamcm/monster-models.json: name, model, HP), the Mongol soldiers 14001-14012 and Tướng Mông Cổ 7208. They stand around Chú Kiếm Đài, and attack the holder every waveSecs, only while no rival guild is in the map. Their level is the average of the players there, since the records carry none.",
+  "mongols": {
+    "guard": 10, "waveSecs": 60, "wave": 4, "perPlayer": 2, "max": 16, "captainEvery": 5,
+    "tiers": [
+      { "level": 1, "soldiers": [14001, 14002, 14004], "captain": 14003 },
+      { "level": 60, "soldiers": [14004, 14006, 14008], "captain": 14009 },
+      { "level": 90, "soldiers": [14008, 14010, 14011], "captain": 7208 }
+    ]
+  }
+}
