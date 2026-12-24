@@ -8,7 +8,7 @@
 //                item, str name, i32 icon, i32 count, chân khí, rate / 100 %, 3 x (str text, str colour), str drawer text, str desc),
 //                i32 Thiên Tôn rate %, ms, levels per second, lowest level, cooldown ms, i32 reflected damage cut %
 //   The answer to Learn is S 773 with manual 5. deps.onZhenqi(ws) shows the new chân khí in the other panels.
-const { compile, context, add, skillBonus, used, bits } = require('./engine.cjs');
+const { compile, context, add, skillBonus, used, bits, peek } = require('./engine.cjs');
 const { looks, openHidden, addHidden } = require('./ca.cjs');
 const rules = compile(require('../../../data/kungfu/jy.json'));
 const [LOW, HIGH] = rules.zhenqi;
@@ -23,8 +23,11 @@ const thienTon = r => (used(rules, r, THIEN_TON) ? rules.thienTon : null);
 // Percent taken off the reflected damage its owner suffers in PK.
 const reflectCut = r => (used(rules, r, HO_THE) ? rules.reflectCut : 0);
 
+// The glow of "Hiển thị ngoài", 0 while it is off.
+const auraOf = r => { const b = peek(r, 'jy'); return b.aura && b.g >= rules.rows.length ? rules.aura : 0; };
+
 function create(deps) {
-  const k = context(rules, deps), { send } = k, { onZhenqi = () => {} } = deps, full = b => b.g >= rules.rows.length;
+  const k = context(rules, deps), { send } = k, { onZhenqi = () => {}, onLook = () => {} } = deps, full = b => b.g >= rules.rows.length;
   const qi = r => (r.zhenqi ||= { now: 1000, max: 1000000 }); // meridian.cjs's default
   function state(ws) {
     const r = ws.role, b = k.own(r), has = id => used(rules, r, id) > 0;
@@ -68,11 +71,11 @@ function create(deps) {
     if (id === C_HIDDEN) openHidden(k, ws);
     if (id === C_AURA) {
       const own = k.own(ws.role);
-      if (full(own)) { own.aura = b[0] !== 0; k.save(); } else k.notice(ws, `Cần luyện đủ ${rules.rows.length} tầng ${rules.name}.`);
+      if (full(own)) { own.aura = b[0] !== 0; if (own.aura) ws.role.auraShown = 'jy'; k.save(); onLook(ws); } else k.notice(ws, `Cần luyện đủ ${rules.rows.length} tầng ${rules.name}.`);
     }
     if (id !== C_VIEW || b[0] !== 2) state(ws);
     return true;
   }
   return { handle, use: (ws, it) => k.useExtra(ws, it, state) };
 }
-module.exports = { rules, packets, create, add: r => addHidden(rules, r, add(rules, r)), skillBonus: r => skillBonus(rules, r), thienTon, reflectCut };
+module.exports = { rules, packets, create, auraOf, add: r => addHidden(rules, r, add(rules, r)), skillBonus: r => skillBonus(rules, r), thienTon, reflectCut };

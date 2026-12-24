@@ -367,7 +367,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
   }
   // Trầm Thụy Tiễn (57006): a blow wakes the sleeper and does no damage itself.
   function woken(entity) { if(!effects.has(entity,57006))return false;effects.remove(entity,57006);return true; }
-  const dugu = require("./dugu.cjs")({send,save,onChange:refreshAll,onZhenqi:ws=>meridian.qi(ws)});
+  const dugu = require("./dugu.cjs")({send,save,onChange:refreshAll,onZhenqi:ws=>meridian.qi(ws),onLook:sendLook});
   // The other two tabs of the Công pháp panel; both grant skills, so 211/1212 follow a change.
   const dck = require("./dck.cjs")({send,save,onChange:refreshAll,onSkills:ws=>state(ws)});
   const gl18 = require("./gl18.cjs")({send,save,onChange:refreshAll,onSkills:ws=>state(ws)});
@@ -466,7 +466,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
   const lucLong = require("./luc-long.cjs")({send,save,defs:catalogDefs,onSkills:ws=>state(ws),onChange:afterPanel});
   const thienPhu = require("./thien-phu.cjs")({send,save,grant:(r,id,n)=>inventory.grant(r,id,n),held:(ws,items)=>inventory.held(ws,items),
     onChange:ws=>{afterPanel(ws);meridian.qi(ws);}});
-  const newer = newerSystems({send,save,defs:catalogDefs,grant:(r,id,n)=>inventory.grant(r,id,n),used:ws=>lucLong.used(ws),onSkills:ws=>state(ws),onZhenqi:ws=>meridian.qi(ws),onChange:ws=>{refreshAll(ws);inventory.snapshot(ws);}});
+  const newer = newerSystems({send,save,onLook:sendLook,defs:catalogDefs,grant:(r,id,n)=>inventory.grant(r,id,n),used:ws=>lucLong.used(ws),onSkills:ws=>state(ws),onZhenqi:ws=>meridian.qi(ws),onChange:ws=>{refreshAll(ws);inventory.snapshot(ws);}});
   // The fighting side of the Công pháp pages (kungfu/combat.cjs).
   const books = bookCombat.create({effects,stats,currentHp,mana,resources,notice,save,define:id=>byId.get(id),cleanse:honHoan.cleanse,isBoss:d=>drops.isBoss(d),
     changed:(ws,key)=>newer.books[key]?.state?.(ws),
@@ -726,6 +726,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     info(ws);
     // Every worn-gear change (equip, unequip, upgrade) ends in sheet(); S1214 goes out only on a change.
     equipSets.sync(ws);
+    append(ws);
   }
   function info(ws) {
     let r = ws.role,
@@ -815,9 +816,7 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
           .u32(Math.max(0, (ws.role.combat.cooldowns?.[id] || 0) - Date.now()))
           .u32(timing.cooldown(r,byId.get(+id)||{id:+id}));
     });
-    // S1406: the levels other systems add on top; the client shows them as "+N".
-    const extra=known.map(([id])=>[+id,kungfuBonus(r,+id)]).filter(([,n])=>n>0).slice(0,255);
-    if (extra.length || ws.appendSent) ws.appendSent = true, send(ws, 1406, w => { w.u8(extra.length); for (const [id, n] of extra) w.i32(id).u16(Math.min(65535, n)); });
+    append(ws,true);
     quickBar(ws);
     send(ws, 1212, (w) => {
       w.f64(known.reduce((sum, [, k]) => sum + k.level, 0)).u8(known.length);
@@ -832,6 +831,15 @@ module.exports = function gameplay({ send: sendRaw, clients, save, world, collis
     });
     if(ws.entity)for(const peer of world.observers(ws.entity))send(peer,116,w=>{w.u32(r.id);require('./appearance.cjs').write(w,r)});
 
+  }
+  // S1406: the levels other systems add on top; the client shows them as "+N". sheet() calls it too, since a
+  // new Công pháp tầng, book or jewel changes the sums without changing r.known; it then goes out only on a change.
+  function append(ws,always) {
+    if(!ws.ready&&!always)return;
+    const r=ws.role,extra=Object.keys(r.known).map(id=>[+id,kungfuBonus(r,+id)]).filter(([,n])=>n>0).slice(0,255),key=extra.join(';');
+    if(always?!key&&!ws.appendKey:key===(ws.appendKey||''))return;
+    ws.appendKey=key;
+    send(ws,1406,w=>{w.u8(extra.length);for(const [id,n] of extra)w.i32(id).u16(Math.min(65535,n));});
   }
   // The ten hotbar slots: S1404 u8 n, n x {u8 kind, i32 id}; kind 1 skill, 2 item, 3 couple skill, 0 empty.
   // Skill slots stay on r.known; r.quickBar keeps the item ids dragged there (C1403).

@@ -55,6 +55,9 @@ function init(r) {
 const row = (grade) => rows.find((v) => v.id === grade);
 const next = (d) => row(d.grade + 1);
 const complete = (d) => d.grade >= rows.length;
+// The glow "Hiển thị ngoài" draws around the character: the table's own `effect` of the ninth chiêu,
+// effect/eid10330, the same orb the page plays. 0 while the box is off.
+const auraOf = (r) => (r.dugu?.aura && complete(r.dugu) ? rows.at(-1).effect | 0 : 0);
 // [atk, def, crit, dodge, hp, mp, pp], the vector order gameplay.cjs folds meridian.add into.
 function add(r) {
   const d = init(r),
@@ -91,6 +94,7 @@ module.exports = function createDugu({
   save,
   onChange = () => {},
   onZhenqi = () => {},
+  onLook = () => {},
   random = Math.random,
 }) {
   const notice = (ws, text) => send(ws, 112, (w) => w.u8(1).str(text));
@@ -239,7 +243,9 @@ module.exports = function createDugu({
       return;
     }
     d.aura = !!on;
+    if (on) ws.role.auraShown = "dugu";
     changed(ws);
+    onLook(ws);
   }
   function handle(ws, id, b) {
     if (id !== C_VIEW && id !== C_LEARN && id !== C_HIDDEN && id !== C_AURA) return false;
@@ -278,3 +284,4 @@ module.exports.packets = {
   STATUS,
   sizes: { [C_VIEW]: 1, [C_LEARN]: 1, [C_HIDDEN]: 0, [C_AURA]: 1 },
 };
+module.exports.auraOf = auraOf;

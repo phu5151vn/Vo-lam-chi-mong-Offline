@@ -214,13 +214,17 @@ test("C765 toggles the outward aura only once all nine chiêu are learned", () =
   blocked.m.handle(blocked.ws, C_AURA, byte(1));
   assert.equal(blocked.d.aura, false);
 
-  const h = harness({ grade: 9 });
+  let looks = 0;
+  const h = harness({ grade: 9, onLook: () => looks++ });
   h.m.handle(h.ws, C_AURA, byte(1));
   assert.equal(h.d.aura, true);
   assert.equal(h.last(S_STATE).b[5], 2 | 4);
+  assert.equal(looks, 1, "the new look goes out");
+  assert.equal(create.auraOf(h.role), 10330, "the ninth row's own effect");
   h.m.handle(h.ws, C_AURA, byte(0));
   assert.equal(h.d.aura, false);
   assert.equal(h.last(S_STATE).b[5], 4);
+  assert.deepEqual([looks, create.auraOf(h.role)], [2, 0]);
 });
 
 test("add() sums only the learned rows, in the meridian vector order", () => {

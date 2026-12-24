@@ -6,6 +6,8 @@
   "tickets": [9496, 9497], "ticketNeed": 1000, "hiddenPoints": 999,
   "thienTon": { "rate": 10, "ms": 10000, "cutPerSec": 2, "floor": 1, "cdMs": 30000 },
   "reflectCut": 20,
+  "_aura": "INFERRED by picture: effects 10356-10364 are nine rings in tầng order, and the gold ring 10364 is the one the page plays for tầng 9 (jiuyangshengong/10.swf). No table names them.",
+  "aura": 10364,
   "rows": [
     { "name": "Xích Viêm", "icon": 4829, "desc": "Lửa đỏ nhen lên ở đan điền, hơi ấm lan khắp tứ chi." },
     { "name": "Kim Viêm", "icon": 4831, "desc": "Lửa vàng nung chân khí tinh thuần, da thịt rắn chắc." },

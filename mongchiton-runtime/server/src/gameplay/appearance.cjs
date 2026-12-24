@@ -6,6 +6,10 @@ function entries(role){const look=(role.look||[]).filter(e=>e.kind!==52&&e.kind!
 // Local full-meridian aura uses the existing looping eid2882 effect asset.
 if(role.meridian?.tier===1&&role.meridian?.hoThe&&role.meridian.process?.every((id,i)=>id===(i+1)*100+1)){const i=look.findIndex(e=>e.kind===6);if(i>=0)look.splice(i,1);look.push({kind:6,avatar:2882})}
 const mount=require('./mounts.cjs').ridden(role);const mi=look.findIndex(e=>e.kind===2);if(mi>=0)look.splice(mi,1);if(mount)look.push({kind:2,avatar:require('./mounts.cjs').model({...mount,horseId:role.mounts.rideSkin||mount.horseId}).avatar});
+// "Hiển thị ngoài" of the Công pháp panel. Look kind 6 holds one effect, so the box ticked last wins (role.auraShown),
+// and a ticked box replaces the full-meridian aura, which has no switch of its own.
+const auras={dugu:require('./dugu.cjs').auraOf(role),jy:NEWER?require('./kungfu/jy.cjs').auraOf(role):0},aura=auras[role.auraShown]||auras.dugu||auras.jy;
+if(aura){const i=look.findIndex(e=>e.kind===6);if(i>=0)look.splice(i,1);look.push({kind:6,avatar:aura})}
 // Reuse the shipped ground aura; a full-meridian aura already occupies this slot.
 if(role.pveComboUntil>Date.now()&&!look.some(e=>e.kind===6))look.push({kind:6,avatar:2882});
 const fighting=role.mounts?.list.find(m=>m.id===role.mounts.fightId);const fi=look.findIndex(e=>e.kind===30);if(fi>=0)look.splice(fi,1);if(fighting)look.push({kind:30,avatar:fighting.horseId});

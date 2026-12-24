@@ -70,7 +70,8 @@ page 13 alone counts the Hiên Viên pieces of the bag, which are its collection
 - C1403 `i16 bagSlot, u8 barSlot` puts an item on the hotbar (bag slot 0 clears it) -> S1404 `u8 10, 10 x {u8
   kind, i32 id}` with kind 0 empty, 1 skill, 2 item. Item slots are kept in `role.quickBar`.
 - C1402 `i32 skill` -> S1405 `i32 skill`.
-- S1406 `u8 n, n x {i32 skill, u16 levels}`: levels other systems add on top of the learned one.
+- S1406 `u8 n, n x {i32 skill, u16 levels}`: levels other systems add on top of the learned one. Sent with S211, and
+  after any stat change that alters the sums (`gameplay.cjs append`).
 
 ## Hunting spot
 

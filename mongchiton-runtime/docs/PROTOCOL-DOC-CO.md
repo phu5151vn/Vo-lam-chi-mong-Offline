@@ -137,9 +137,11 @@ Implemented, with the real table. Local decisions, all marked in the source:
   ("phân phối ngẫu nhiên (九剑+九阳)") is not captured.
 - Only `DuguLearn` answers with a Result; `DuguHidden` and `DuguAura` answer with S771 alone,
   because the Độc Cô page feeds every Result straight into the learn drawer.
-- `aura` is stored and echoed in `flags`, but the look entry (`kind`) that draws the outward
-  Độc Cô glow on the character is not identified in this build, so nothing is added to
-  `appearance.cjs`.
+- `aura` is stored, echoed in `flags`, and drawn: S116 look kind 6 with the ninth row's `effect`
+  (`effect/eid10330`, the orb the page itself plays). Cửu Dương's box does the same with 10364
+  (inferred, see `server/data/kungfu/jy.json` `_aura`). Kind 6 holds one effect, so the box ticked
+  last wins (`role.auraShown`), and either replaces the full-meridian aura (`appearance.cjs`).
+  Tử Hà Công's box is disabled in the client itself, whatever the server sends.
 
 Bag counts (`have`, costs) read bag slots only (`slot >= 100`); an earlier version counted the
 worn-gear slots below 100 instead, so items in the bag never showed or paid.

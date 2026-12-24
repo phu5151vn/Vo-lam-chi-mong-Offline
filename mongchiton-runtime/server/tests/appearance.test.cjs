@@ -18,3 +18,11 @@ test('a Hoa Sơn sword carrier shows it in look kind 1, and drops it cleanly',()
   const w=new Writer();write(w,carrier);
   assert.equal(w.bytes()[0],2);
 });
+test('"Hiển thị ngoài" draws the Công pháp aura, the box ticked last first, over the meridian one',()=>{
+  const r={known:{},meridian:{tier:1,hoThe:true,process:Array.from({length:8},(_,i)=>(i+1)*100+1)},dugu:{grade:9,aura:true},books:{jy:{g:9,l:0,x:{},aura:true}}};
+  const aura=()=>entries(r).filter(e=>e.kind===6).map(e=>e.avatar);
+  assert.deepEqual(aura(),[10330]);
+  r.auraShown='jy';assert.deepEqual(aura(),[10364]);
+  r.books.jy.aura=false;assert.deepEqual(aura(),[10330],'the other box is still ticked');
+  r.dugu.grade=8;assert.deepEqual(aura(),[2882],'an unfinished manual shows nothing of its own');
+});
